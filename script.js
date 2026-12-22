@@ -3641,7 +3641,7 @@
     if ((e = $("rbg-page"))) push(e, function () { return clickIn(e, ".rbgg-back"); });
     if ((e = $("rbg-sheet"))) push(e, function () { rbgCloseSheet(); return true; });
     if ((e = $("sys-page"))) push(e, function () { return clickIn(e, ".sysp-back"); });
-    ["rvg-list", "rvg-game", "rvg-menu", "rvg-res", "rvg-wait", "gdl-game", "gdl-wait", "tp-game", "tp-res", "tp-menu"].forEach(function (id) {
+    ["rvdom", "rvg-list", "rvg-game", "rvg-menu", "rvg-res", "rvg-wait", "gdl-game", "gdl-wait", "tp-game", "tp-res", "tp-menu"].forEach(function (id) {
       var g = $(id);
       if (g && (g.classList.contains("on") || (/wait/.test(id) && shown(g)))) push(g, function () { return !!(global.RVGames && global.RVGames.close()); });
     });
