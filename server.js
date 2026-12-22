@@ -132,6 +132,7 @@ async function refund(uid, parts) {
     return patchWallet(w, { balance: cur.balance + parts.main, senderBonusBalance: cur.senderBonusBalance + parts.bonus });
   });
 }
+require("./envelopes-server")({ app, db, auth, adminOnly: (q, r, n) => adminOnly(q, r, n), readWallet, patchWallet });
 function adminOnly(req, res, next) {
   db.ref("users/" + req.uid + "/isAdmin").once("value").then((s) => {
     if (s.val() === true) return next();

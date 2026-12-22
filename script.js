@@ -415,6 +415,8 @@
     try { return await cloud.auth.currentUser.getIdToken(false); } catch (e) { return null; }
   }
 
+  window.RV = { api: callEconomyApi, roomId: function () { return UI.roomId; }, db: function () { return cloud.on && !UI.isGuest ? cloud.db : null; } };
+
   async function callEconomyApi(endpoint, payload) {
     var token = await getIdTokenOrNull();
     if (!token || !ECONOMY_API_BASE) return { ok: false, error: "ابدأ التطبيق أولاً بحساب مسجل" };
