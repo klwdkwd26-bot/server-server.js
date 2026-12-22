@@ -25,6 +25,9 @@ jobs:
           FB_CLIENT_TOKEN: ${{ secrets.FACEBOOK_CLIENT_TOKEN }}
         run: |
           mkdir www
+          # لينك التطبيق = صفحة GitHub Pages بتاعة نفس الريبو اللي بيبني الـ APK
+          node -e 'const fs=require("fs"),f="capacitor.config.json",c=JSON.parse(fs.readFileSync(f));const [o,r]=process.env.GITHUB_REPOSITORY.split("/");const h=o.toLowerCase()+".github.io";c.server.url="https://"+h+(r.toLowerCase()===h?"/":"/"+r+"/");c.server.allowNavigation=[h];fs.writeFileSync(f,JSON.stringify(c,null,2))'
+          echo "=== APK URL ==="; grep '"url"' capacitor.config.json
           echo "=== files in repo ==="
           ls -1
           for f in index.html script.js; do
