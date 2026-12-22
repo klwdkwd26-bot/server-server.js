@@ -1,0 +1,387 @@
+name: Build APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          FB_APP_ID: ${{ secrets.FACEBOOK_APP_ID }}
+          FB_CLIENT_TOKEN: ${{ secrets.FACEBOOK_CLIENT_TOKEN }}
+        run: |
+          mkdir www
+          echo "=== files in repo ==="
+          ls -1
+          for f in index.html script.js; do
+            [ -f "$f" ] || { echo "::error::الملف الأساسي $f مش موجود في الريبو (راجع الاسم)"; exit 1; }
+          done
+          [ -f admin.html ] || { [ -f iadmin.html ] && cp iadmin.html admin.html && echo "::notice::iadmin.html copied to admin.html"; }
+          for f in index.html admin.html admin.css admin.js admin-ui.js frame-fit.js script.js roomframes.js games.js teenpatti.js crash.js manifest.json sw.js ice-theme.css; do
+            b="${f%.*}"; e="${f##*.}"
+            if [ -f "$f" ]; then cp "$f" "www/$f"
+            else
+              alt=$(ls "$b"*."$e" 2>/dev/null | head -1)
+              if [ -n "$alt" ]; then echo "::warning::$f مش موجود، هستخدم $alt بداله"; cp "$alt" "www/$f"
+              else echo "::warning::skip $f (not found)"; fi
+            fi
+          done
+          [ -d games ] && cp -r games www/games || true
+          # أي سكريبت محلي متشاف في index.html لازم يتنسخ في الـ APK (عشان teenpatti.js / crash.js وأي لعبة جديدة)
+          for f in $(grep -oE 'src="\./[A-Za-z0-9_.-]+\.js' index.html | sed 's#src="\./##' | sort -u); do
+            if [ -f "$f" ]; then cp "$f" "www/$f"; else echo "::warning::$f مذكور في index.html بس مش موجود في الريبو"; fi
+          done
+          cp *.png www/ 2>/dev/null || true
+          cp *.webp www/ 2>/dev/null || true
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/app@6 @capacitor/device@6 @capacitor/local-notifications@6 @capacitor/push-notifications@6 @capacitor-firebase/authentication@6 firebase@10
+          if [ -n "$FB_APP_ID" ] && [ -n "$FB_CLIENT_TOKEN" ]; then
+            echo "Facebook native login: ON"
+            node -e 'const fs=require("fs"),f="capacitor.config.json",c=JSON.parse(fs.readFileSync(f));const p=c.plugins.FirebaseAuthentication.providers;if(!p.includes("facebook.com"))p.push("facebook.com");fs.writeFileSync(f,JSON.stringify(c,null,2))'
+          else
+            echo "::warning::FACEBOOK_APP_ID / FACEBOOK_CLIENT_TOKEN مش متضافين في GitHub Secrets — تسجيل فيسبوك في الـ APK مش هيشتغل لحد ما تضيفهم"
+          fi
+          npx cap add android
+          grep -q "POST_NOTIFICATIONS" android/app/src/main/AndroidManifest.xml || sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' android/app/src/main/AndroidManifest.xml
+          sed -i 's/^ext {/ext {\n    rgcfaIncludeGoogle = true/' android/variables.gradle
+          if [ -n "$FB_APP_ID" ] && [ -n "$FB_CLIENT_TOKEN" ]; then
+            sed -i 's/^ext {/ext {\n    rgcfaIncludeFacebook = true/' android/variables.gradle
+            sed -i "s#</resources>#    <string name=\"facebook_app_id\">${FB_APP_ID}</string>\n    <string name=\"fb_login_protocol_scheme\">fb${FB_APP_ID}</string>\n    <string name=\"facebook_client_token\">${FB_CLIENT_TOKEN}</string>\n</resources>#" android/app/src/main/res/values/strings.xml
+            FBM='<meta-data android:name="com.facebook.sdk.ApplicationId" android:value="@string/facebook_app_id"/><meta-data android:name="com.facebook.sdk.ClientToken" android:value="@string/facebook_client_token"/><activity android:name="com.facebook.FacebookActivity" android:configChanges="keyboard|keyboardHidden|screenLayout|screenSize|orientation" android:label="@string/app_name"/><activity android:name="com.facebook.CustomTabActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="@string/fb_login_protocol_scheme"/></intent-filter></activity>'
+            sed -i "s#</application>#${FBM}</application>#" android/app/src/main/AndroidManifest.xml
+            echo "=== facebook config applied ==="; grep -n "facebook" android/app/src/main/res/values/strings.xml android/app/src/main/AndroidManifest.xml android/variables.gradle | cut -c1-160
+          fi
+          mkdir -p ~/.android
+          SRC=""
+          [ -f icon-512.png ] && SRC=icon-512.png
+          [ -f app-icon.png ] && SRC=app-icon.png
+          if [ -n "$SRC" ]; then
+            echo "Using icon: $SRC"
+            sudo apt-get install -y -qq imagemagick || true
+            IM=$(command -v magick || command -v convert || true)
+            if [ -n "$IM" ]; then
+              for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+                n=${d%%:*}; s=${d##*:}
+                $IM "$SRC" -resize ${s}x${s} android/app/src/main/res/mipmap-$n/ic_launcher.png || true
+                $IM "$SRC" -resize ${s}x${s} android/app/src/main/res/mipmap-$n/ic_launcher_round.png || true
+              done
+              rm -rf android/app/src/main/res/mipmap-anydpi-v26
+            fi
+          else
+            echo "No icon file found, using default icon"
+          fi
+          cp debug.keystore ~/.android/debug.keystore
+          cp debug.keystore android/app/debug.keystore
+          echo "=== REPO KEYSTORE ==="
+          keytool -list -v -keystore debug.keystore -storepass android | grep -E "Alias|SHA1" || true
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
+          else
+            echo "::notice::مفيش KEYSTORE secrets — هيتوقّع بـ debug.keystore اللي في الريبو (نفس بصمة Google Sign-In)"
+            cp debug.keystore android/app/release.keystore
+            export KEYSTORE_PASSWORD=android KEY_ALIAS=androiddebugkey KEY_PASSWORD=android
+          fi
+          sed -i '0,/^android {/s//android {\n    signingConfigs {\n        debug {\n            storeFile file("debug.keystore")\n            storePassword "android"\n            keyAlias "androiddebugkey"\n            keyPassword "android"\n        }\n        release {\n            storeFile file("release.keystore")\n            storePassword System.getenv("KEYSTORE_PASSWORD")\n            keyAlias System.getenv("KEY_ALIAS")\n            keyPassword System.getenv("KEY_PASSWORD")\n        }\n    }/' android/app/build.gradle
+          sed -i '/buildTypes {/,/release {/ s/release {/release {\n            signingConfig signingConfigs.release/' android/app/build.gradle
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -n -A8 "signingConfigs" android/app/build.gradle || true
+          cp google-services.json android/app/google-services.json
+          PERMS='<uses-permission android:name="android.permission.RECORD_AUDIO"/><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/><uses-permission android:name="android.permission.POST_NOTIFICATIONS"/><uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/><uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/><uses-permission android:name="android.permission.VIBRATE"/><uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/><uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/><uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/><uses-permission android:name="android.permission.CAMERA"/>'
+          sed -i "s#<application#${PERMS}<application#" android/app/src/main/AndroidManifest.xml
+          # ===== 🎵 إضافة أندرويد بتقرأ كل موسيقى الجهاز (MusicLibrary) =====
+          MAIN=$(find android/app/src/main/java -name MainActivity.java | head -1)
+          PKGDIR=$(dirname "$MAIN")
+          cat > "$PKGDIR/MusicLibraryPlugin.java" <<'JAVAEOF'
+          package com.realvoice.app;
+
+          import android.Manifest;
+          import android.content.ContentUris;
+          import android.database.Cursor;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import com.getcapacitor.JSArray;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.PermissionState;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.getcapacitor.annotation.Permission;
+          import com.getcapacitor.annotation.PermissionCallback;
+          import java.io.InputStream;
+          import java.util.Arrays;
+
+          @CapacitorPlugin(
+              name = "MusicLibrary",
+              permissions = {
+                  @Permission(strings = { Manifest.permission.READ_MEDIA_AUDIO }, alias = "audio33"),
+                  @Permission(strings = { Manifest.permission.READ_EXTERNAL_STORAGE }, alias = "audioLegacy")
+              }
+          )
+          public class MusicLibraryPlugin extends Plugin {
+
+              private String permAlias() {
+                  return Build.VERSION.SDK_INT >= 33 ? "audio33" : "audioLegacy";
+              }
+
+              private boolean granted() {
+                  return getPermissionState(permAlias()) == PermissionState.GRANTED;
+              }
+
+              @PluginMethod
+              public void checkPermission(PluginCall call) {
+                  JSObject r = new JSObject();
+                  r.put("granted", granted());
+                  call.resolve(r);
+              }
+
+              @PluginMethod
+              public void requestPermission(PluginCall call) {
+                  if (granted()) {
+                      JSObject r = new JSObject();
+                      r.put("granted", true);
+                      call.resolve(r);
+                      return;
+                  }
+                  requestPermissionForAlias(permAlias(), call, "permCallback");
+              }
+
+              @PermissionCallback
+              private void permCallback(PluginCall call) {
+                  JSObject r = new JSObject();
+                  r.put("granted", granted());
+                  call.resolve(r);
+              }
+
+              @PluginMethod
+              public void list(final PluginCall call) {
+                  if (!granted()) {
+                      call.reject("no_permission");
+                      return;
+                  }
+                  new Thread(new Runnable() {
+                      @Override
+                      public void run() {
+                          try {
+                              JSArray arr = new JSArray();
+                              Uri coll = Build.VERSION.SDK_INT >= 29
+                                  ? MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+                                  : MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
+                              String[] proj = new String[] {
+                                  MediaStore.Audio.Media._ID,
+                                  MediaStore.Audio.Media.TITLE,
+                                  MediaStore.Audio.Media.ARTIST,
+                                  MediaStore.Audio.Media.DURATION,
+                                  MediaStore.Audio.Media.SIZE
+                              };
+                              String sel = MediaStore.Audio.Media.DURATION + ">=5000 AND "
+                                  + MediaStore.Audio.Media.IS_RINGTONE + "=0 AND "
+                                  + MediaStore.Audio.Media.IS_NOTIFICATION + "=0 AND "
+                                  + MediaStore.Audio.Media.IS_ALARM + "=0";
+                              Cursor c = getContext().getContentResolver().query(coll, proj, sel, null, MediaStore.Audio.Media.DATE_ADDED + " DESC");
+                              if (c != null) {
+                                  while (c.moveToNext()) {
+                                      JSObject o = new JSObject();
+                                      o.put("id", c.getLong(0));
+                                      String t = c.getString(1);
+                                      o.put("title", t == null ? "" : t);
+                                      String a = c.getString(2);
+                                      o.put("artist", (a == null || a.equals("<unknown>")) ? "" : a);
+                                      o.put("dur", c.getLong(3) / 1000.0);
+                                      o.put("size", c.getLong(4));
+                                      arr.put(o);
+                                  }
+                                  c.close();
+                              }
+                              JSObject r = new JSObject();
+                              r.put("items", arr);
+                              call.resolve(r);
+                          } catch (Exception e) {
+                              call.reject("list_failed: " + e.getMessage());
+                          }
+                      }
+                  }).start();
+              }
+
+              @PluginMethod
+              public void readChunk(final PluginCall call) {
+                  if (!granted()) {
+                      call.reject("no_permission");
+                      return;
+                  }
+                  final long id = call.getData().optLong("id", -1);
+                  final int off = call.getData().optInt("offset", 0);
+                  final int len = Math.max(1, Math.min(call.getData().optInt("length", 1048576), 3145728));
+                  new Thread(new Runnable() {
+                      @Override
+                      public void run() {
+                          try {
+                              Uri u = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id);
+                              InputStream in = getContext().getContentResolver().openInputStream(u);
+                              if (in == null) {
+                                  call.reject("open_failed");
+                                  return;
+                              }
+                              long skipped = 0;
+                              while (skipped < off) {
+                                  long s = in.skip(off - skipped);
+                                  if (s <= 0) break;
+                                  skipped += s;
+                              }
+                              byte[] buf = new byte[len];
+                              int n = 0, r;
+                              while (n < len && (r = in.read(buf, n, len - n)) > 0) n += r;
+                              in.close();
+                              byte[] out = (n == len) ? buf : Arrays.copyOf(buf, n);
+                              JSObject res = new JSObject();
+                              res.put("data", Base64.encodeToString(out, Base64.NO_WRAP));
+                              res.put("n", n);
+                              call.resolve(res);
+                          } catch (Exception e) {
+                              call.reject("read_failed: " + e.getMessage());
+                          }
+                      }
+                  }).start();
+              }
+          }
+          JAVAEOF
+          cat > "$PKGDIR/MicService.java" <<'JAVAEOF'
+          package com.realvoice.app;
+
+          import android.Manifest;
+          import android.app.*;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.content.pm.ServiceInfo;
+          import android.os.Build;
+          import android.os.IBinder;
+          import android.os.PowerManager;
+
+          public class MicService extends Service {
+              private PowerManager.WakeLock wl;
+
+              @Override
+              public int onStartCommand(Intent i, int flags, int startId) {
+                  String title = i == null ? null : i.getStringExtra("title");
+                  String text = i == null ? null : i.getStringExtra("text");
+                  Notification.Builder b;
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      getSystemService(NotificationManager.class).createNotificationChannel(
+                          new NotificationChannel("rv_mic", "المايك", NotificationManager.IMPORTANCE_LOW));
+                      b = new Notification.Builder(this, "rv_mic");
+                  } else b = new Notification.Builder(this);
+                  Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
+                  b.setContentTitle(title).setContentText(text).setOngoing(true)
+                   .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                   .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE));
+                  try {
+                      if (Build.VERSION.SDK_INT >= 30) {
+                          int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK;
+                          if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+                              type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+                          startForeground(7001, b.build(), type);
+                      } else startForeground(7001, b.build());
+                      if (wl == null) {
+                          wl = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "rv:mic");
+                          wl.acquire();
+                      }
+                  } catch (Exception e) { stopSelf(); }
+                  return START_NOT_STICKY;
+              }
+
+              @Override public void onTaskRemoved(Intent root) { stopSelf(); }
+              @Override public void onDestroy() { if (wl != null && wl.isHeld()) wl.release(); super.onDestroy(); }
+              @Override public IBinder onBind(Intent i) { return null; }
+          }
+          JAVAEOF
+          cat > "$PKGDIR/MicServicePlugin.java" <<'JAVAEOF'
+          package com.realvoice.app;
+
+          import android.content.Intent;
+          import androidx.core.content.ContextCompat;
+          import com.getcapacitor.*;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+
+          @CapacitorPlugin(name = "MicService")
+          public class MicServicePlugin extends Plugin {
+              @PluginMethod
+              public void start(PluginCall call) {
+                  try {
+                      Intent i = new Intent(getContext(), MicService.class);
+                      i.putExtra("title", call.getString("title"));
+                      i.putExtra("text", call.getString("text"));
+                      ContextCompat.startForegroundService(getContext(), i);
+                      call.resolve();
+                  } catch (Exception e) { call.reject(e.getMessage()); }
+              }
+              @PluginMethod
+              public void stop(PluginCall call) {
+                  getContext().stopService(new Intent(getContext(), MicService.class));
+                  call.resolve();
+              }
+          }
+          JAVAEOF
+          cat > "$MAIN" <<'JAVAEOF'
+          package com.realvoice.app;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(MusicLibraryPlugin.class);
+                  registerPlugin(MicServicePlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+              @Override
+              public void onPause() {
+                  super.onPause();
+                  try { if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().resumeTimers(); } catch (Exception e) { }
+              }
+          }
+          JAVAEOF
+          sed -i 's#<application#<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/><uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/><uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/><uses-permission android:name="android.permission.WAKE_LOCK"/><application#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</application>#<service android:name=".MicService" android:exported="false" android:foregroundServiceType="microphone|mediaPlayback"/></application>#' android/app/src/main/AndroidManifest.xml
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
+          def mirror = "https://maven-central.storage-download.googleapis.com/maven2/"
+          gradle.allprojects { p ->
+            p.buildscript.repositories { maven { url mirror } }
+            p.repositories { maven { url mirror } }
+          }
+          EOF
+          ok=0
+          for i in 1 2 3 4; do
+            echo "=== gradle attempt $i ==="
+            if ./gradlew assembleRelease --no-daemon; then ok=1; break; fi
+            sleep 60
+          done
+          [ "$ok" = "1" ] || exit 1
+      - name: Show APK signing SHA-1
+        continue-on-error: true
+        run: |
+          echo "=== APK SIGNATURE ==="
+          keytool -printcert -jarfile android/app/build/outputs/apk/release/app-release.apk | grep -E "SHA1|SHA-1|Owner"
+          echo "=== google-services client ==="
+          grep -E "package_name|certificate_hash" android/app/google-services.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RealVoice-APK-release
+          path: android/app/build/outputs/apk/release/app-release.apk
