@@ -1648,7 +1648,7 @@
   /* مايك واحد بس: لو طلبين جم مع بعض ياخدوا نفس التراك */
   var micCreating = null;
   function createMicOnce() {
-    if (!micCreating) micCreating = AgoraRTC.createMicrophoneAudioTrack({ AEC: true, ANS: true, AGC: true })
+    if (!micCreating) micCreating = AgoraRTC.createMicrophoneAudioTrack({ AEC: true, ANS: true, AGC: true, encoderConfig: "music_standard" })
       .finally(function () { micCreating = null; });
     return micCreating;
   }
@@ -1697,7 +1697,7 @@
       startLocalVoiceMeter();
       resumeAllRemoteAudioTracks();
       return true;
-    } catch (e) { toast("\u062a\u0639\u0630\u0631 \u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u0645\u064a\u0643\u0631\u0648\u0641\u0648\u0646 \u2014 \u062a\u0623\u0643\u062f \u0645\u0646 \u0625\u0639\u0637\u0627\u0621 \u0635\u0644\u0627\u062d\u064a\u0629 \u0627\u0644\u0645\u064a\u0643\u0631\u0648\u0641\u0648\u0646"); return false; }
+    } catch (e) { toast("\u062a\u0639\u0630\u0631 \u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u0645\u064a\u0643\u0631\u0648\u0641\u0648\u0646 \u2014 \u062a\u0623\u0643\u062f \u0645\u0646 \u0625\u0639\u0637\u0627\u0621 \u0635\u0644\u0627\u062d\u064a\u0629 \u0627\u0644\u0645\u064a\u0643\u0631\u0648\u0641\u0648\u0646" + " (" + String((e && (e.code || e.name || e.message)) || e).slice(0, 60) + ")"); return false; }
   }
   /* يُنفَّذ بالتسلسل (قفل) كي لا تتداخل ضغطات الكتم/فك الكتم السريعة */
   var micSyncBusy = false, micSyncAgain = false;
@@ -2493,12 +2493,25 @@
     return Object.keys(obj).filter(function (k) { return !!obj[k]; });
   }
 
+  /* ⚡ تحميل سريع للغرف من السيرفر لحد ما Firebase يخلص المزامنة الكاملة */
+  async function rvQuickRooms() {
+    try {
+      var t = await getIdTokenOrNull(); if (!t) return;
+      var res = await fetch(ECONOMY_API_BASE + "/rooms-lite", { headers: { "Authorization": "Bearer " + t }, cache: "no-store" });
+      var d = await res.json();
+      if (UI.roomsSynced || !res.ok || !d.ok || !Array.isArray(d.rooms) || !d.rooms.length) return;
+      S.rooms = dedupeRoomsList(d.rooms.map(function (r) { return normalizeRoom(r.id, r); }));
+      scheduleRenderAll();
+    } catch (e) { /* نكمل بالطريقة العادية */ }
+  }
+
   function attachRealtimeListeners(myId) {
     if (!cloud.on || !cloud.db || cloud.synced || UI.isGuest) return;
     cloud.synced = true;
     UI.loadingRooms = true;
     initializeMyWallet();
     try { rvWarmApi(); } catch (e) { /* */ }
+    rvQuickRooms();
 
     onDb("wallet_balance", cloud.db.ref("economy/wallets/" + myId), "value", function (snap) {
       var w = snap.val() || {};
@@ -6314,6 +6327,13 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   }
 
   async function openRoom(id) {
+    /* قبل ما المزامنة تخلص: نجيب بيانات الغرفة كاملة (كلمة السر/الحظر/المقاعد) */
+    if (cloud.on && cloud.db && !UI.isGuest && !UI.roomsSynced) {
+      try {
+        var full = (await roomRef(id).once("value")).val();
+        if (full) { var nr = normalizeRoom(id, full); S.rooms = (S.rooms || []).filter(function (x) { return x.id !== id; }).concat([nr]); }
+      } catch (e) { toast("لسه بنحمّل الغرفة، حاول تاني"); return; }
+    }
     var r = getRoom(id);
     if (!r) { toast("\u0627\u0644\u063a\u0631\u0641\u0629 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d\u0629"); return; }
     if (UI.floatingRoomId === id) { UI.roomId = id; UI.floatingRoomId = null; showRoomView(); if (RBG.roomId !== id) rbgWatch(id); return; }

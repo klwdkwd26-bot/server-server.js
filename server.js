@@ -202,6 +202,30 @@ function buildRtc(req, res, body, forceAudience) {
   } catch (e) { console.error("[rtc-token]", e); return res.status(500).json({ ok: false, error: "فشل إنشاء تصريح الصوت" }); }
 }
 /* GET: للضيوف أو لو فشل الـ POST — بدون تسجيل دخول يُعطى دور مستمع فقط */
+/* ⚡ قائمة غرف خفيفة: السيرفر ماسك نسخة في الذاكرة (بتتحدث لوحدها) عشان التطبيق يعرض الغرف فوراً */
+let roomsLive = null, roomsLiveReady = null;
+function watchRooms() {
+  if (roomsLiveReady) return roomsLiveReady;
+  roomsLiveReady = new Promise((resolve, reject) => {
+    db.ref("rooms").on("value", s => { roomsLive = s; resolve(); }, e => { roomsLiveReady = null; reject(e); });
+  });
+  return roomsLiveReady;
+}
+app.get("/rooms-lite", auth, async (_req, res) => {
+  try {
+    await watchRooms();
+    const all = roomsLive.val() || {}, rooms = [];
+    for (const [id, r] of Object.entries(all)) {
+      if (!r || typeof r !== "object" || r.priv) continue;
+      const o = { id, hasPass: !!r.passcode };
+      for (const k of ["name", "owner", "roomPhoto", "color", "icon", "country", "seatCount", "listeners", "created"]) if (r[k] != null) o[k] = r[k];
+      o.seats = Object.values(r.seats || {}).length ? Array.from({ length: Number(r.seatCount) || 9 }, (_, i) => ({ uid: (r.seats[i] && r.seats[i].uid) || null })) : [];
+      rooms.push(o);
+    }
+    res.json({ ok: true, rooms });
+  } catch (e) { console.error("[rooms-lite]", e); res.status(500).json({ ok: false }); }
+});
+
 app.get("/rtc-token", async (req, res) => {
   let isUser = false;
   try {

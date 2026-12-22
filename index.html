@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="REAL VOICE" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="preload" as="script" href="./script.js?v=195" />
+  <link rel="preload" as="script" href="./script.js?v=197" />
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 
@@ -2793,6 +2793,9 @@ img.pf2-wi{width:46px;height:46px;object-fit:contain;flex:0 0 46px;filter:drop-s
         <button class="btn sm ghost" id="refresh-rooms" type="button">🔄 تحديث</button>
       </div>
       <div id="home-rooms" class="rooms-grid"></div>
+      <script>/* ⚡ نعرض غرف آخر فتح فوراً قبل تحميل باقي التطبيق */
+      try { var h = localStorage.getItem("rv_home_snap_v1"); if (h) { document.getElementById("home-rooms").innerHTML = h; var sp = document.getElementById("splash-screen"); if (sp) sp.style.display = "none"; } } catch (e) {}
+      </script>
     </section>
 
     <!-- صفحة الغرف -->
@@ -3597,7 +3600,7 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
 #chat-msgs .dm-bubble.me{min-height:0;padding:8px 12px;color:#fff;background:var(--brand-grad)}
 #chat-msgs .dm-bubble{max-width:74%}
 </style>
-<script src="./script.js?v=195"></script>
+<script src="./script.js?v=197"></script>
   <script src="./teenpatti.js?v=6"></script>
   <script src="./games.js?v=18"></script>
 <script src="./crash.js?v=11"></script>
