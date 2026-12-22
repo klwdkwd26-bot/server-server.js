@@ -840,7 +840,7 @@
         if (cRes.ok && cData.token && cData.appId) return cData;
         try { console.error("[voice] /rtc-token رفض:", cRes.status, cData); } catch (x) { /* */ }
         voice.lastError = (cData && cData.error) || ("HTTP " + cRes.status);
-      } catch (e) { voice.lastError = "تعذر الوصول للسيرفر"; try { console.error("[voice] /rtc-token network", e); } catch (x) { /* */ } }
+      } catch (e) { voice.lastError = "تعذر الوصول للسيرفر [" + String((e && e.message) || e).slice(0, 40) + "]"; try { console.error("[voice] /rtc-token network", e); } catch (x) { /* */ } }
     }
 
     var url = new URL(FALLBACK_TOKEN_URL);
