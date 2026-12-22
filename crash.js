@@ -35,7 +35,7 @@ var pend=[0,0],sending=[0,0],polling=0;
 function add(i){if(!S)return;if(Date.now()+off>S.betEnd-400)return B.toast("انتظر الجولة التالية");pend[i]+=sel[i];flush(i)}
 function flush(i){if(busy[i]||!pend[i]||!S)return;var amt=pend[i],id=S.id;pend[i]=0;sending[i]=amt;busy[i]=true;
  B.api("crash/bet",{slot:i,amount:amt,auto:esc_(i)}).then(function(r){if(!r.ok)return B.toast(r.error||"تعذر الرهان");if(!S||S.id!==id)return;var b=mine(i),me=B.me()||{};if(b)b.amt+=amt;else S.players.push({me:true,slot:i?"b":"a",amt:amt,name:me.name||"أنت",photo:me.photo||""})}).catch(function(){B.toast("تعذر الاتصال")}).then(function(){busy[i]=false;sending[i]=0;flush(i);poll()})}
-function pic(u){var p=String(u.photo||"");if(!/^(https?:|data:image)/.test(p))p=u.uid?"https://rv-api-prince12yua.vercel.app/greedylion/avatar/"+encodeURIComponent(u.uid):"";return p?'<img src="'+esc(p)+'" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML=\'👤\'">':"👤"}
+function pic(u){var p=String(u.photo||"");if(!/^(https?:|data:image)/.test(p))p=u.uid?"https://real-voice-vercel-production.up.railway.app/greedylion/avatar/"+encodeURIComponent(u.uid):"";return p?'<img src="'+esc(p)+'" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML=\'👤\'">':"👤"}
 function act(i){if(!S||busy[i])return;var b=mine(i),fly=Date.now()+off>S.betEnd;if(b&&fly&&!b.out&&!S.point)return send("crash/cashout",{id:S.id,slot:i},i);if(!b&&!fly){last[i]=sel[i];send("crash/bet",{slot:i,amount:sel[i],auto:esc_(i)},i)}}
 function at(m){var t=Math.min(1,Math.log(m)/Math.log(2.6)),u=1-t;return [u*u*8+2*u*t*55+t*t*84,u*u*86+2*u*t*84+t*t*28]}
 function place(n,p){n.style.left=p[0]+"%";n.style.top=p[1]+"%"}

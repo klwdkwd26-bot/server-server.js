@@ -489,7 +489,7 @@
     w.className="on out";setTimeout(function(){if(w.classList.contains("out"))w.className="";},300);
   }
   function gdClean(m){return String(m==null?"":m).replace(/\s*\[[^\]]*HTTP[^\]]*\]\s*/g," ").replace(/^\s*\[(?:Vercel|Railway)[^\]]*\]\s*/,"").trim();}
-  function gdAvBase(){try{if(B.base)return B.base();}catch(e){}return "https://rv-api-prince12yua.vercel.app";}
+  function gdAvBase(){try{if(B.base)return B.base();}catch(e){}return "https://real-voice-vercel-production.up.railway.app";}
   /* صورة اللاعب: رابط قصير لو موجود، وإلا من مسار الصور في السيرفر (بكاش) — ولو فشلت بتظهر 👤 */
   function gdImg(x){var u=x&&x.photo&&/^https?:\/\//i.test(x.photo)?x.photo:(x&&x.uid?gdAvBase()+"/greedylion/avatar/"+encodeURIComponent(x.uid):"");return u?'<img src="'+esc(u)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.outerHTML=\'👤\'">':"👤";}
   function gdStatus(m){var e=$("gdl-status");if(e)e.textContent=gdClean(m);}

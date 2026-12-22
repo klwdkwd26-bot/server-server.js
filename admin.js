@@ -650,7 +650,7 @@ $("rp-body").onclick=e=>{const s=e.target.closest("[data-rs]"),d=e.target.closes
   if(s)run(()=>db.ref("reports/"+s.dataset.rs+"/status").set("resolved"));if(d)run(()=>db.ref("reports/"+d.dataset.rd).remove())};
 
 /* ===== الشحن + الماسات + متجر الإطارات ===== */
-const ECON="https://rv-api-prince12yua.vercel.app";
+const ECON="https://real-voice-vercel-production.up.railway.app";
 let TP={};
 /* إرسال العنصر الجديد من المكتبة لكل السوبر أدمن (الاختيار بيتحفظ على الجهاز) */
 function saAutoInit(){
