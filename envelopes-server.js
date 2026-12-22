@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 module.exports = ({ app, db, auth, adminOnly, readWallet, patchWallet }) => {
-  const DEF = { enabled: true, who: "all", min: 1000, max: 1000000, minCount: 1, maxCount: 50, minShare: 10, maxShare: 1000000, delay: 10, duration: 60, jackpot: 10, royalMin: 100000, rooms: "" };
+  const DEF = { enabled: true, who: "all", min: 1000, max: 1000000, minCount: 1, maxCount: 50, minShare: 10, maxShare: 1000000, delay: 50, duration: 12, jackpot: 10, royalMin: 100000, rooms: "" };
+  const GRACE = 3000; /* مهلة للضغطات اللي اتأخرت في الشبكة */
   const val = async (p) => (await db.ref(p).once("value")).val();
   const settings = async () => Object.assign({}, DEF, await val("envelopeSettings"));
   const fail = (m) => { throw Object.assign(new Error(m), { user: true }); };
@@ -57,7 +58,7 @@ module.exports = ({ app, db, auth, adminOnly, readWallet, patchWallet }) => {
     if (type === "royal" && total < s.royalMin) fail("المغلف الملكي يبدأ من " + s.royalMin);
     const openAt = Date.now() + s.delay * 1000, endAt = openAt + s.duration * 1000;
     const shares = split(total, count, Math.max(1, s.minShare), s.maxShare, type === "lucky" && crypto.randomInt(100) < s.jackpot);
-    const meta = { roomId, sender: uid, name: (user && user.name) || "مستخدم", avatar: (user && (user.avatar || user.photo)) || "", type, total, count, openAt, endAt };
+    const meta = { roomId, roomName: String(room.name || "REAL VOICE").slice(0, 40), sender: uid, name: (user && user.name) || "مستخدم", avatar: (user && (user.avatar || user.photo)) || "", type, total, count, openAt, endAt };
     const st = await db.ref("envelopeState/" + id).transaction((x) => x || { meta, shares });
     const m = st.snapshot.val().meta;
     if (!(await move(uid, -m.total, id + "_send"))) { await db.ref("envelopeState/" + id).remove(); fail("رصيدك غير كافي"); }
@@ -74,7 +75,7 @@ module.exports = ({ app, db, auth, adminOnly, readWallet, patchWallet }) => {
       why = "";
       if (!x) return x;
       const claims = x.claims || {}, n = Object.keys(claims).length;
-      if (x.closed || Date.now() > x.meta.endAt) why = "انتهى المغلف";
+      if (x.closed || Date.now() > x.meta.endAt + GRACE) why = "انتهى المغلف";
       else if (Date.now() < x.meta.openAt) why = "استنى العد التنازلي";
       else if (claims[uid] == null && n >= x.shares.length) why = "المغلفات خلصت";
       if (why) return;
@@ -93,7 +94,7 @@ module.exports = ({ app, db, auth, adminOnly, readWallet, patchWallet }) => {
   async function settle(id, force) {
     const r = await db.ref("envelopeState/" + id).transaction((x) => {
       if (!x) return x;
-      if (!force && Date.now() <= x.meta.endAt && Object.keys(x.claims || {}).length < x.shares.length) return;
+      if (!force && Date.now() <= x.meta.endAt + GRACE && Object.keys(x.claims || {}).length < x.shares.length) return;
       x.closed = true; return x;
     });
     const x = r.snapshot.val();
@@ -109,6 +110,19 @@ module.exports = ({ app, db, auth, adminOnly, readWallet, patchWallet }) => {
     try { for (const id of Object.keys((await val("envelopeActive")) || {})) await settle(id); }
     catch (e) { console.error("[envelope sweep]", e.message); }
   }, 10000);
+
+  /* المغلفات الشغالة في كل الغرف (للشريط العلوي). كاش 3 ثواني عشان كثرة المستخدمين ما تضغطش على القاعدة */
+  let cache = { at: 0, list: [] };
+  async function liveList() {
+    if (Date.now() - cache.at < 3000) return cache.list;
+    cache.at = Date.now();
+    const ids = Object.keys((await val("envelopeActive")) || {});
+    const metas = await Promise.all(ids.map((id) => val(`envelopeState/${id}/meta`)));
+    cache.list = metas.map((m, i) => m && { id: ids[i], roomId: m.roomId, roomName: m.roomName || "غرفة", name: m.name, total: m.total, openAt: m.openAt, endAt: m.endAt })
+      .filter((m) => m && m.endAt > Date.now()).sort((a, b) => a.openAt - b.openAt);
+    return cache.list;
+  }
+  route("/envelope/live", [auth], async () => ({ now: Date.now(), list: await liveList() }));
 
   route("/admin/envelope/get", [auth, adminOnly], async () => {
     const h = (await db.ref("envelopeState").orderByChild("meta/openAt").limitToLast(50).once("value")).val() || {};

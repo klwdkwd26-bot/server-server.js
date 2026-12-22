@@ -4,7 +4,7 @@
   box.innerHTML = "<summary><b>🧧 RED ENVELOPES</b></summary><div></div>";
   document.body.appendChild(box);
   var body = box.lastChild;
-  var L = { enabled: "تشغيل (true/false)", who: "المرسلين (all / mods / admins)", min: "أقل مبلغ", max: "أعلى مبلغ", minCount: "أقل عدد", maxCount: "أعلى عدد (= الفائزين)", minShare: "أقل جائزة", maxShare: "أعلى جائزة", delay: "العد التنازلي (ثانية)", duration: "مدة الظهور (ثانية)", jackpot: "نسبة الجائزة النادرة %", royalMin: "أقل مبلغ للملكي", rooms: "الغرف المسموحة (فارغ = الكل)" };
+  var L = { enabled: "تشغيل (true/false)", who: "المرسلين (all / mods / admins)", min: "أقل مبلغ", max: "أعلى مبلغ", minCount: "أقل عدد", maxCount: "أعلى عدد (= الفائزين)", minShare: "أقل جائزة", maxShare: "أعلى جائزة", delay: "العد التنازلي (ثانية)", duration: "مدة نزول المغلفات (ثانية)", jackpot: "نسبة الجائزة النادرة %", royalMin: "أقل مبلغ للملكي", rooms: "الغرف المسموحة (فارغ = الكل)" };
   async function call(path, data) {
     var t = await firebase.auth().currentUser.getIdToken();
     var r = await (await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + t }, body: JSON.stringify(data || {}) })).json();
