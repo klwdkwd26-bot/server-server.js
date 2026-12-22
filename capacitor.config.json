@@ -1,0 +1,16 @@
+{
+  "appId": "com.realvoice.app",
+  "appName": "REAL VOICE",
+  "webDir": "www",
+  "server": {
+    "url": "https://prince12e.github.io/server-server.js/",
+    "androidScheme": "https",
+    "allowNavigation": ["prince12e.github.io"]
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": ["google.com"]
+    }
+  }
+}
