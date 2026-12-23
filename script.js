@@ -277,6 +277,23 @@
 
   /* ✂️ محرر قص صورة البروفايل (1:1): تحريك بالإصبع + تكبير/تصغير + "ملء الإطار" أو "الصورة كاملة" */
   function cropPhotoFile(file, outSize, quality) {
+    /* بعض الموبايلات بترجع ملف مبيتقريش من أول مرة: ننسخه في الذاكرة الأول ونعيد المحاولة */
+    return copyPickedFile(file, 2).then(function (copy) { return cropPhotoBlob(copy, outSize, quality); });
+  }
+  function copyPickedFile(file, retries) {
+    if (!file) return Promise.resolve(file);
+    if (file.size > 12 * 1024 * 1024) return Promise.resolve(file); /* رسالة الحجم بتطلع بعدها */
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () { resolve(new Blob([fr.result], { type: file.type || "image/jpeg" })); };
+      fr.onerror = function () {
+        if (retries > 0) { setTimeout(function () { copyPickedFile(file, retries - 1).then(resolve, reject); }, 700); return; }
+        reject(new Error("تعذر قراءة الصورة — نزّلها على الموبايل أو خد لها سكرين شوت واختارها تاني"));
+      };
+      fr.readAsArrayBuffer(file);
+    });
+  }
+  function cropPhotoBlob(file, outSize, quality) {
     outSize = outSize || 320; quality = quality || 0.75;
     return new Promise(function (resolve, reject) {
       if (!file || !file.type || file.type.indexOf("image/") !== 0) { reject(new Error("اختر ملف صورة صحيح")); return; }
@@ -5314,18 +5331,57 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       if (m.cbReq && !mine) inner += '<br><span class="cb-req-btns"><button type="button" class="invite-join-chip" data-cbr="' + esc(m.cbReq) + '" data-acc="1">✅ قبول</button> <button type="button" class="invite-join-chip" data-cbr="' + esc(m.cbReq) + '" data-acc="0">✖ رفض</button></span>';
       var who = mine ? S.me : u;
       var av = who.photo ? '<img src="' + esc(who.photo) + '" alt="">' : esc(initials(who.name));
-      return '<div class="dm-row ' + (mine ? "me-row" : "them-row") + '"><div class="dm-av">' + av + '</div><div class="dm-bubble ' + (mine ? "me" : "them") + '">' + inner + "</div></div>";
+      var cp = !m.img && m.text ? ' data-copy="' + esc(m.text) + '"' : "";
+      return '<div class="dm-row ' + (mine ? "me-row" : "them-row") + '"><div class="dm-av">' + av + '</div><div class="dm-bubble ' + (mine ? "me" : "them") + '"' + cp + '>' + inner + "</div></div>";
     }).join("");
     if (near || !box.__rvInit) box.scrollTop = box.scrollHeight;
     box.__rvInit = true;
     if (!box.__cbBound) {
       box.__cbBound = true;
+      bindDmCopy(box);
       box.addEventListener("click", function (e) {
         var b = e.target.closest ? e.target.closest("[data-cbr]") : null; if (!b) return;
         e.stopPropagation();
         cbRespond(b.getAttribute("data-cbr"), b.getAttribute("data-acc") === "1");
       });
     }
+  }
+  /* 📋 ضغطة مطوّلة على رسالة الخاص ← زرار نسخ */
+  function copyPlainText(t) {
+    function old() {
+      var a = document.createElement("textarea"); a.value = t; a.setAttribute("readonly", ""); a.style.cssText = "position:fixed;opacity:0;top:0";
+      document.body.appendChild(a); a.select();
+      var ok = false; try { ok = document.execCommand("copy"); } catch (e) { /* */ }
+      a.remove(); toast(ok ? "تم النسخ ✅" : "تعذر النسخ");
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { toast("تم النسخ ✅"); }, old);
+    else old();
+  }
+  function bindDmCopy(box) {
+    var timer = null, x = 0, y = 0;
+    function cancel() { if (timer) { clearTimeout(timer); timer = null; } }
+    function hide() { var b = $("dm-copy-btn"); if (b) b.remove(); }
+    function show(el) {
+      hide();
+      var text = el.getAttribute("data-copy"), r = el.getBoundingClientRect(), b = document.createElement("button");
+      b.id = "dm-copy-btn"; b.type = "button"; b.textContent = "📋 نسخ";
+      b.style.cssText = "position:fixed;z-index:100002;border:0;border-radius:20px;padding:9px 22px;background:#fff;color:#2b1260;font:700 14px inherit;box-shadow:0 4px 16px rgba(0,0,0,.45)";
+      b.style.top = Math.max(8, r.top - 46) + "px";
+      b.style.left = Math.max(8, Math.min(window.innerWidth - 110, r.left + r.width / 2 - 50)) + "px";
+      b.onclick = function () { hide(); copyPlainText(text); };
+      document.body.appendChild(b);
+    }
+    box.addEventListener("pointerdown", function (e) {
+      cancel();
+      var el = e.target.closest ? e.target.closest("[data-copy]") : null; if (!el) return;
+      x = e.clientX; y = e.clientY;
+      timer = setTimeout(function () { timer = null; try { if (navigator.vibrate) navigator.vibrate(20); } catch (z) { /* */ } show(el); }, 450);
+    });
+    box.addEventListener("pointermove", function (e) { if (Math.abs(e.clientX - x) > 10 || Math.abs(e.clientY - y) > 10) cancel(); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { box.addEventListener(n, cancel); });
+    box.addEventListener("scroll", function () { cancel(); hide(); });
+    box.addEventListener("contextmenu", function (e) { if (e.target.closest && e.target.closest("[data-copy]")) e.preventDefault(); });
+    document.addEventListener("pointerdown", function (e) { if (e.target.id !== "dm-copy-btn") hide(); }, true);
   }
   function sendDM() {
     var inp = $("chat-input");
