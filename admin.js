@@ -663,9 +663,19 @@ async function saAutoSend(type,itemId){
   catch(e){toast("اتحفظ، بس ما نزلش للسوبر أدمن: "+(e.message||""))}
 }
 saAutoInit();
+/* لما الطلب يفشل من غير رد: نعرف هو واقف فين (من غير ما نعيد تنفيذ العملية) */
+async function netDiag(path,ms){
+  const ok=async(u,o)=>{try{await fetch(ECON+u,Object.assign({cache:"no-store"},o));return true}catch(e){return false}};
+  const get=await ok("/health");
+  const post=await ok("/diag-ping",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+  const why=!get?"الجهاز مش واصل للسيرفر":!post?"طلبات POST بتتمنع":"السيرفر واصل بس قطع الطلب ده";
+  return why+" | "+path+" | "+(ms/1000).toFixed(1)+"ث | GET:"+(get?"✅":"❌")+" POST:"+(post?"✅":"❌");
+}
 async function callApi(path,body){
   const t=await auth.currentUser.getIdToken();
-  const r=await fetch(ECON+path,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+t},body:JSON.stringify(body||{})});
+  const t0=Date.now();let r;
+  try{r=await fetch(ECON+path,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+t},body:JSON.stringify(body||{})})}
+  catch(e){throw new Error(await netDiag(path,Date.now()-t0))}
   let d=null;try{d=await r.json()}catch(e){}
   if(!d||!r.ok||!d.ok)throw new Error((d&&d.error)||("HTTP "+r.status));
   return d;
