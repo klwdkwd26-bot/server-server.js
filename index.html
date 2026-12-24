@@ -19,7 +19,7 @@ d.querySelector("button").onclick=function(){location.reload()};d.querySelector(
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="REAL VOICE" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="preload" as="script" href="./script.js?v=210" />
+  <link rel="preload" as="script" href="./script.js?v=211" />
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 
@@ -2781,9 +2781,19 @@ img.pf2-wi{width:46px;height:46px;object-fit:contain;flex:0 0 46px;filter:drop-s
 #room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view .room-fab .rv-gift{width:76px!important;height:100px!important;min-width:76px!important}
 #room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view .rv-join,#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view .rv-ch-name{cursor:pointer}
 </style>
-<style id="rv-frame-size">
-/* صاحب الإطار بحجمه الكامل، والاسم تحته */
-#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view #room-seats:not(.yt-mode)[data-n] .seat.has-frame .seat-orb{transform:none!important;margin:calc(var(--A)*.1) auto calc(var(--A)*.2)!important}
+<style id="rv-clear">
+/* كل مقعد له خانة بمقاس الإطار (1.4) فمفيش تداخل */
+#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view #room-seats:not(.yt-mode)[data-n]{gap:3px 2px!important}
+#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view #room-seats:not(.yt-mode)[data-n][data-n="5"],#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view #room-seats:not(.yt-mode)[data-n][data-n="10"]{--A:clamp(46px,13.6vw,54px)!important}
+#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view #room-seats:not(.yt-mode)[data-n][data-n="20"]{--A:clamp(44px,13vw,50px)!important}
+#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view #room-seats:not(.yt-mode)[data-n][data-n="30"]{--A:clamp(38px,11.1vw,44px)!important}
+#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view #room-seats:not(.yt-mode)[data-n] .seat .seat-orb,#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view #room-seats:not(.yt-mode)[data-n] .seat.occ .seat-orb,#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view #room-seats:not(.yt-mode)[data-n] .seat.has-frame .seat-orb{transform:none!important;margin:calc(var(--A)*.2) auto!important}
+#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view #room-seats:not(.yt-mode)[data-n] .seat .seat-name,#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view #room-seats:not(.yt-mode)[data-n] .seat .seat-heart{width:fit-content!important;max-width:100%!important;margin:0 auto!important;padding:0 5px!important;border-radius:8px!important;background:rgba(14,5,38,.82)!important;color:#fff!important;text-shadow:0 1px 2px #000!important}
+#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view #room-seats:not(.yt-mode)[data-n] .seat .seat-heart{margin-top:1px!important}
+/* نص الشات والأزرار باينين على أي خلفية */
+#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .rv-card,#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .rv-pill-sys{background:rgba(14,5,38,.82)!important;color:#fff!important;text-shadow:0 1px 2px #000!important}
+#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .rv-pill-sys{color:#a5f3fc!important}
+#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view .rv-tabs{background:rgba(14,5,38,.82)!important;border-radius:999px!important}
 </style>
 </head>
 <body>
@@ -3660,7 +3670,7 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
 #chat-msgs .dm-bubble.me{min-height:0;padding:8px 12px;color:#fff;background:var(--brand-grad)}
 #chat-msgs .dm-bubble{max-width:74%}
 </style>
-<script src="./script.js?v=210"></script>
+<script src="./script.js?v=211"></script>
   <script src="./teenpatti.js?v=8"></script>
   <script src="./domino.js?v=1"></script>
   <script src="./games.js?v=21"></script>

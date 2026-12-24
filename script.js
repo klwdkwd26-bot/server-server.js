@@ -1947,6 +1947,14 @@
     giftRankListeners = {}; giftRankEvents = {};
   }
 
+  /* 100000 → 100K ، 1000000 → 1M */
+  function shortNum(n) {
+    n = Number(n) || 0;
+    if (n < 1000) return String(n);
+    var m = n >= 1e6, v = Math.floor(n / (m ? 1e5 : 100)) / 10;
+    return v + (m ? "M" : "K");
+  }
+
   function makeSeats(n) {
     var arr = [];
     for (var i = 0; i < n; i++) arr.push({ uid: null, locked: false, muted: false, vip: i === 0 });
@@ -6490,7 +6498,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       var speaking = false;
       var hearts = Number((r.seatHearts && s.uid && r.seatHearts[s.uid]) || 0);
       return '<div class="seat' + (u ? ' occ' : '') + (speaking ? ' speak' : '') + (s.locked ? ' locked' : '') + (i === 0 ? ' host' : '') + (hasFrame ? ' has-frame' : '') + '" data-seat="' + i + '" data-uid="' + esc(s.uid || '') + '"><div class="seat-orb' + (u ? "" : " empty") + (hasFrame ? " has-profile-frame" : "") + '">' + inner + "</div>" + ((s.uid && (s.muted || s.selfMuted || (s.uid === S.me.id && UI.micMuted))) ? '<span class="seat-mutebadge"></span>' : "") +
-        '<div class="seat-name">' + (u ? esc(u.name) : (i + 1)) + '</div><div class="seat-heart">' + fmtCoins(hearts) + ' <i>\ud83d\udc97</i></div></div>';
+        '<div class="seat-name">' + (u ? esc(u.name) : (i + 1)) + '</div><div class="seat-heart">' + shortNum(hearts) + ' <i>\ud83d\udc97</i></div></div>';
     }).join("");
     if (seatsGrid && seatsGrid.__rvHtml !== seatsHtml) { seatsGrid.innerHTML = seatsHtml; seatsGrid.__rvHtml = seatsHtml; }
     cbDecorateSeats(r);
