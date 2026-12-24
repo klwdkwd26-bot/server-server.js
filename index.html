@@ -2754,6 +2754,21 @@ img.pf2-wi{width:46px;height:46px;object-fit:contain;flex:0 0 46px;filter:drop-s
 #room-view#room-view#room-view #room-seats.yt-mode[data-n="30"]{--A:clamp(26px,7.6vw,32px)!important;grid-template-columns:repeat(10,minmax(0,1fr))!important}
 #room-view#room-view#room-view #room-seats.yt-mode[data-n="30"] .seat-heart{display:none!important}
 </style>
+<style id="rv-seats-glass">
+/* مقعد فاضي شفاف */
+#room-view#room-view#room-view#room-view#room-view #room-seats:not(.yt-mode) .seat:not(.occ)::before{display:none!important}
+#room-view#room-view#room-view#room-view#room-view #room-seats:not(.yt-mode) .seat:not(.occ) .seat-orb{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-opacity%3D%27.8%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%3E%3Crect%20x%3D%279%27%20y%3D%273%27%20width%3D%276%27%20height%3D%2711%27%20rx%3D%273%27/%3E%3Cpath%20d%3D%27M5%2011a7%207%200%200%200%2014%200M12%2018v3%27/%3E%3C/svg%3E") center/46% no-repeat,rgba(255,255,255,.09)!important;border:1px solid rgba(255,255,255,.38)!important;box-shadow:none!important;border-radius:50%!important;font-size:0!important}
+#room-view#room-view#room-view#room-view#room-view #room-seats:not(.yt-mode) .seat.locked:not(.occ) .seat-orb{background:rgba(10,5,30,.35)!important;font-size:16px!important}
+#room-view#room-view#room-view#room-view#room-view #room-seats:not(.yt-mode) .seat:not(.occ) .seat-name{background:transparent!important;border:0!important;box-shadow:none!important;color:#fff!important}
+/* 30 مقعد: 6×5 مضغوطين */
+#room-view#room-view#room-view#room-view#room-view #room-seats[data-n="30"]:not(.yt-mode){--A:clamp(40px,11.6vw,52px)!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;grid-auto-rows:auto!important;align-content:start!important;gap:7px 2px!important;padding:10px 6px 2px!important;height:auto!important;min-height:0!important;max-height:none!important;flex:0 0 auto!important}
+#room-view#room-view#room-view#room-view#room-view #room-seats[data-n="30"]:not(.yt-mode) .seat{height:auto!important;min-height:0!important;width:100%!important;gap:2px!important}
+#room-view#room-view#room-view#room-view#room-view #room-seats[data-n="30"]:not(.yt-mode) .seat .seat-orb,#room-view#room-view#room-view#room-view#room-view #room-seats[data-n="30"]:not(.yt-mode) .seat.occ .seat-orb{width:var(--A)!important;height:var(--A)!important;min-width:0!important;min-height:0!important;margin:0 auto!important;padding:0!important}
+#room-view#room-view#room-view#room-view#room-view #room-seats[data-n="30"]:not(.yt-mode) .seat .seat-name{margin:0!important;width:100%!important;height:13px!important;line-height:12px!important;font-size:9px!important}
+#room-view#room-view#room-view#room-view#room-view #room-seats[data-n="30"]:not(.yt-mode) .seat .seat-heart{margin:0!important;height:11px!important;line-height:11px!important}
+#room-view#room-view#room-view#room-view#room-view #room-seats[data-n="30"]:not(.yt-mode) .seat.host::after{top:-9px!important;width:18px!important;height:14px!important}
+#room-view:has(#room-seats[data-n="30"]) .room-fab{zoom:.6}
+</style>
 </head>
 <body>
   <div id="splash-screen">
