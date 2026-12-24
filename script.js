@@ -419,6 +419,9 @@
     getActiveGifts().forEach(function (g) { byId[g.id] = g; byEmoji[g.e] = g; });
     return { byId: byId, byEmoji: byEmoji };
   }
+  /* إطارات VIP تتحمل من نفس موقع التطبيق أياً كان الرابط المحفوظ */
+  function vipSrc(url) { return String(url || "").replace(/^https?:\/\/.*\/vip\/(frame[1-4]\.gif)$/, "vip/$1"); }
+
   function getEffectiveVip(u) {
     if (!u) return 0;
     var lv = Number(u.vip || 0);
@@ -3561,7 +3564,7 @@
     var photo = u && u.photo ? '<img class="avatar-photo" src="' + esc(u.photo) + '" alt="' + esc(u.name || "avatar") + '" loading="lazy" onerror="this.style.display=\'none\';" />' : '<span>' + esc(initials(u && u.name)) + '</span>';
     var f = u && u.activeProfileFrame;
     var validFrame = f && f.imageUrl && (!Number(f.expiresAt) || Number(f.expiresAt) > Date.now());
-    return photo + (validFrame ? '<img class="profile-frame-overlay" src="' + esc(f.imageUrl) + '" alt="" aria-hidden="true" onload="rvFrameFit(this)" />' : '');
+    return photo + (validFrame ? '<img class="profile-frame-overlay" src="' + esc(vipSrc(f.imageUrl)) + '" alt="" aria-hidden="true" onload="rvFrameFit(this)" />' : '');
   }
   function avatarHTML(u, cls) {
     var vipCls = getEffectiveVip(u) > 0 ? " vip-ring" : "";
@@ -4904,7 +4907,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     var owned = {}; getOwnedProfileFrames().forEach(function (f) { owned[f.id] = true; });
     box.innerHTML = list.map(function (f) {
       var has = !!owned[f.id], days = Number(f.days || 0);
-      return '<div class="pf-frame-item"><div class="pf-frame-preview"><img src="' + esc(f.imageUrl) + '" alt="' + esc(f.name || "إطار") + '" loading="lazy"></div>' +
+      return '<div class="pf-frame-item"><div class="pf-frame-preview"><img src="' + esc(vipSrc(f.imageUrl)) + '" alt="' + esc(f.name || "إطار") + '" loading="lazy"></div>' +
         '<div class="pf-frame-info"><b>' + esc(f.name || "إطار") + '</b><small>' + (days ? "مدة " + days + " يوم" : "دائم") + '</small><small>🪙 ' + fmtCoins(Number(f.price || 0)) + '</small></div>' +
         (has ? '<button class="btn sm ghost" type="button" disabled>✅ مملوك</button>'
              : '<button class="btn sm ok" type="button" data-buy-frame="' + esc(f.id) + '" data-price="' + esc(Number(f.price || 0)) + '" data-name="' + esc(f.name || "إطار") + '">شراء</button>') + '</div>';
@@ -5088,7 +5091,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     box.innerHTML = frames.map(function (f) {
       var isActive = !!(active && active.id === f.id);
       var expiry = Number(f.expiresAt) ? '\u064a\u0646\u062a\u0647\u064a: ' + esc(new Date(Number(f.expiresAt)).toLocaleDateString('ar-EG')) : '\u0628\u062f\u0648\u0646 \u0627\u0646\u062a\u0647\u0627\u0621';
-      return '<div class="pf-frame-item"><div class="pf-frame-preview"><img src="' + esc(f.imageUrl) + '" alt="' + esc(f.name || '\u0625\u0637\u0627\u0631') + '" loading="lazy"></div>' +
+      return '<div class="pf-frame-item"><div class="pf-frame-preview"><img src="' + esc(vipSrc(f.imageUrl)) + '" alt="' + esc(f.name || '\u0625\u0637\u0627\u0631') + '" loading="lazy"></div>' +
         '<div class="pf-frame-info"><b>' + esc(f.name || '\u0625\u0637\u0627\u0631 \u0634\u062e\u0635\u064a') + '</b><small>' + expiry + '</small><small>' + (isActive ? '\u2705 \u0645\u0633\u062a\u062e\u062f\u0645 \u062d\u0627\u0644\u064a\u0627\u064b' : '\ud83d\udce6 \u062f\u0627\u062e\u0644 \u0627\u0644\u062d\u0642\u064a\u0628\u0629') + '</small></div>' +
         '<button class="btn sm ' + (isActive ? 'ghost' : 'ok') + '" type="button" data-frame-action="' + (isActive ? 'remove' : 'equip') + '" data-frame-id="' + esc(f.id) + '">' + (isActive ? '\u062e\u0644\u0639 \u2716' : '\u0644\u0628\u0633 \ud83d\udc51') + '</button></div>';
     }).join('');
