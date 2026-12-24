@@ -624,6 +624,19 @@ body,button,input,select,textarea{font-family:RVFancy,"Segoe UI",Tahoma,"Noto Sa
       <div class="card"><h3>📚 مكتبة الموشن</h3><div class="scroll"><table><thead><tr><th>الصورة</th><th>الاسم</th><th>المدة</th><th>الحالة</th><th></th></tr></thead><tbody id="em-body"></tbody></table></div></div>
     </section>
 
+    <section data-sec="vip" class="hidden">
+      <div class="card">
+        <h2>👑 منح VIP</h2>
+        <p class="mut">المستخدم بياخد الشارة والإطار، والإطار بيتركّب فوراً.</p>
+        <div class="row">
+          <label class="grow">ID المستخدم<input id="vip-user" type="text" dir="ltr" /></label>
+          <label class="grow">المستوى<select id="vip-level"><option value="1">VIP1</option><option value="2">VIP2</option><option value="3">VIP3</option><option value="4">VIP4</option><option value="0">سحب VIP</option></select></label>
+          <label class="grow">المدة بالأيام (0 = دائم)<input id="vip-days" type="number" min="0" value="30" /></label>
+        </div>
+        <button class="btn ok" id="vip-apply" type="button">✅ تطبيق</button>
+      </div>
+    </section>
+
     <section data-sec="badges" class="hidden">
       <div class="card">
         <h2>🏅 الشارات المخصصة</h2>
@@ -823,8 +836,8 @@ body,button,input,select,textarea{font-family:RVFancy,"Segoe UI",Tahoma,"Noto Sa
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="./roomframes.js?v=4"></script>
-<script src="./admin.js?v=10"></script>
-<script src="./admin-ui.js?v=2"></script>
+<script src="./admin.js?v=11"></script>
+<script src="./admin-ui.js?v=3"></script>
 <script src="./envelopes-admin.js?v=3"></script>
 </body>
 </html>

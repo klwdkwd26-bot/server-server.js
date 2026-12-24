@@ -19,7 +19,7 @@ d.querySelector("button").onclick=function(){location.reload()};d.querySelector(
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="REAL VOICE" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="preload" as="script" href="./script.js?v=213" />
+  <link rel="preload" as="script" href="./script.js?v=214" />
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 
@@ -2801,6 +2801,18 @@ img.pf2-wi{width:46px;height:46px;object-fit:contain;flex:0 0 46px;filter:drop-s
 .seat-name,.seatname-full,.gs-nm,.gx-nm,.rv-ch-name{unicode-bidi:plaintext}
 #room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view #room-seats .seat .seat-name,.seatname-full,.gs-nm,.gx-nm,.rv-ch-name{overflow:clip!important;overflow-clip-margin:6px}</style>
 <link rel="preconnect" href="https://www.gstatic.com" />
+<style>
+#vip-page{position:fixed;inset:0;z-index:250;display:flex;flex-direction:column;color:#fff;background:#1a0536 url(vip/bg.jpg) center/cover no-repeat}
+#vip-page .vp-top{display:flex;align-items:center;justify-content:center;position:relative;padding:calc(14px + var(--safe-top,0px)) 16px 10px;font-size:18px}
+#vip-page .vp-x{position:absolute;right:12px;background:none;border:0;color:#fff;font-size:34px;line-height:1}
+#vip-page .vp-tabs{display:flex;gap:4px;overflow-x:auto;flex:none;padding:0 8px;background:rgba(15,0,35,.55)}
+#vip-page .vp-tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;color:#d8c8f0;font-weight:800;padding:10px 12px}
+#vip-page .vp-tabs button.on{color:#ffd76a;border-bottom-color:#ffd76a}
+#vip-page .vp-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding-bottom:10vh}
+#vip-page .vp-badge{width:min(70vw,300px)}
+#vip-page .vp-frame img{width:min(55vw,230px);height:min(55vw,230px);object-fit:contain}
+#vip-page p{margin:0;background:rgba(15,0,35,.7);padding:8px 18px;border-radius:999px;color:#ffd76a;font-weight:700}
+</style>
 </head>
 <body>
   <div id="splash-screen">

@@ -4152,7 +4152,12 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       toast(hide ? 'اتخفت الشارة من البروفايل' : 'الشارة ظهرت في البروفايل تاني');
     } catch (e) { toast('تعذر تحديث الشارة'); }
   }
-  function ubBadgeHTML(id) {
+  function vipBadgeHTML(id) {
+    var lv = getEffectiveVip(resolveLiveUser(id));
+    return lv >= 1 && lv <= 4 ? "<img class='rv-ub' src='vip/badge" + lv + ".webp' alt='VIP" + lv + "' style='height:30px;width:auto'>" : "";
+  }
+  function ubBadgeHTML(id) { return vipBadgeHTML(id) + customBadgeHTML(id); }
+  function customBadgeHTML(id) {
     try {
       var ty = ((cloud && cloud.userBadges) || {})[id]; if (!ty) return "";
       var b = (cloud.badgeTypes || {})[ty]; if (!b || !b.url) return "";
@@ -4337,7 +4342,6 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     hon += roleBadgesHTML(id, "m", true);
     if (u.isAdmin && !badgeHidden(id, "admin")) hon += "<span class='pv-hb'>" + RVB.admin() + "</span>";
     if (u.verified) hon += "<span class='pv-hb'>\u2705 \u0645\u0648\u062b\u0642</span>";
-    if (vip) hon += "<span class='pv-hb'>\ud83d\udc51 VIP" + vip + "</span>";
     hon += "<span class='pv-hb'>" + RVB.charm(ch) + "</span>"; /* المستوى موجود تحت في الإحصائيات — مش بنكرره */
     var items = getGiftWallItems(u), total = 0; items.forEach(function (x) { total += x.c; });
     var canGift = !!(r && inRoom(r, id) && (mine || !isBlockedEitherWay(id)));
@@ -5149,6 +5153,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     $("pf-user-level").innerHTML = RVB.level(computeLevelFromXp(u.xp || 0));
     $("pf-charm-level").innerHTML = RVB.charm(getCharmLevel(u.charm || 0));
     var agHost = $("pf-agent-badge");
+    var vl = document.querySelector("#pf-vip-btn .me-vip-lv"); if (vl) vl.textContent = "VIP " + getEffectiveVip(S.me);
     if (agHost) { var agk = agentBadgeOf(S.me.id); var ubx = badgeHidden(S.me.id, "custom") ? "" : ubBadgeHTML(S.me.id); agHost.innerHTML = (agk && !badgeHidden(S.me.id, "agent") ? RVB.agent(agk) : "") + (gmBadgeOf(S.me.id) && !badgeHidden(S.me.id, "gm") ? RVB.gm() : "") + (bdBadgeOf(S.me.id) && !badgeHidden(S.me.id, "bd") ? RVB.bd() : "") + roleBadgesHTML(S.me.id, "l", false) + (u.isAdmin && !badgeHidden(S.me.id, "admin") ? RVB.admin() : "") + (ubx ? "<span class='rv-ub-w'>" + ubx + "</span>" : ""); }
     $("pf-vip-badge").textContent = "VIP " + (getEffectiveVip(u) || 0);
     renderProfileFramesBag();
@@ -9201,7 +9206,26 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   }
 
   function openVipSheet() {
-    toast("👑 VIP قريباً الإضافة");
+    var old = $("vip-page"); if (old) old.remove();
+    var mine = getEffectiveVip(S.me), pg = document.createElement("div");
+    pg.id = "vip-page"; pg.dir = "rtl";
+    var tabs = ""; for (var i = 1; i <= 10; i++) tabs += "<button type='button' data-v='" + i + "'>VIP" + i + "</button>";
+    pg.innerHTML = "<div class='vp-top'><button type='button' class='vp-x' aria-label='رجوع'>›</button><b>امتيازات VIP</b></div>" +
+      "<div class='vp-tabs'>" + tabs + "</div><div class='vp-body'><img class='vp-badge' alt=''><div class='vp-frame'><img alt=''></div><p></p></div>";
+    document.body.appendChild(pg);
+    function show(n) {
+      pg.querySelectorAll("[data-v]").forEach(function (b) { b.classList.toggle("on", Number(b.getAttribute("data-v")) === n); });
+      pg.querySelector(".vp-badge").src = "vip/badge" + n + ".webp";
+      pg.querySelector(".vp-frame img").src = "vip/frame" + n + ".gif";
+      pg.querySelector("p").textContent = mine === n ? "✅ مستواك الحالي" : "يُمنح من إدارة التطبيق";
+    }
+    pg.onclick = function (e) {
+      if (e.target.closest(".vp-x")) return pg.remove();
+      var b = e.target.closest("[data-v]"); if (!b) return;
+      var n = Number(b.getAttribute("data-v"));
+      if (n > 4) toast("VIP" + n + " يتوفر قريباً ✨"); else show(n);
+    };
+    show(mine >= 1 && mine <= 4 ? mine : 1);
   }
 
   /* ===== صفحات كاملة لكل أيقونة في حسابي ===== */

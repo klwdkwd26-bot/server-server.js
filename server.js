@@ -4050,6 +4050,33 @@ app.post("/admin/badgeSet", auth, adminOnly, async (req, res) => {
   } catch (e) { console.error("[badgeSet]", e); res.status(500).json({ ok: false, error: "تعذر تنفيذ العملية" }); }
 });
 
+/* ---------- 👑 VIP: منح/سحب من لوحة التحكم (شارة + إطار) ---------- */
+const VIP_MAX = 4, VIP_BASE = "https://prince12e.github.io/server-server.js/vip/";
+app.post("/admin/vipSet", auth, adminOnly, async (req, res) => {
+  try {
+    const u = await findUserByAny(req.body && req.body.user);
+    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    const level = Math.floor(Number(req.body && req.body.level));
+    if (!(level >= 0 && level <= VIP_MAX)) return res.status(400).json({ ok: false, error: "المستوى المتاح من 0 لـ 4" });
+    const days = saDays(req.body && req.body.days), expiresAt = level ? saExpiry(days) : 0;
+    const up = {};
+    for (let n = 1; n <= VIP_MAX; n++) up["users/" + u.uid + "/profileFrames/vip" + n] = null;
+    for (const root of ["users/", "publicProfiles/"]) { up[root + u.uid + "/vip"] = level; up[root + u.uid + "/vipExpiresAt"] = expiresAt; }
+    if (level) {
+      const frame = { id: "vip" + level, name: "إطار VIP" + level, imageUrl: VIP_BASE + "frame" + level + ".gif", expiresAt, grantedAt: Date.now(), source: "vip" };
+      up["users/" + u.uid + "/profileFrames/vip" + level] = frame;
+      up["users/" + u.uid + "/activeProfileFrame"] = frame;
+      up["publicProfiles/" + u.uid + "/activeProfileFrame"] = frame;
+    } else {
+      const cur = (await db.ref("publicProfiles/" + u.uid + "/activeProfileFrame").once("value")).val();
+      if (cur && /^vip\d+$/.test(cur.id)) { up["users/" + u.uid + "/activeProfileFrame"] = null; up["publicProfiles/" + u.uid + "/activeProfileFrame"] = null; }
+    }
+    await db.ref().update(up);
+    audit({ action: level ? "vipSet" : "vipRemove", adminUid: req.uid, targetUid: u.uid, note: "VIP" + level + " — " + (days ? days + " يوم" : "دائم") });
+    res.json({ ok: true, uid: u.uid, level });
+  } catch (e) { console.error("[vipSet]", e); res.status(500).json({ ok: false, error: "تعذر تنفيذ العملية" }); }
+});
+
 /* ---------- 💞 نظام CB: ارتباط بين شخصين (لشخص واحد بس) ----------
    - المرسل بيدفع 5000 عملة قبل ما الطلب يتبعت. الرفض بيرجّع الـ 5000، والقبول بيربطهم.
    - الطلب بيتبعت كرسالة خاصة في dms (نفس مكان الرسايل)، وكل البيانات دي للسيرفر بس (الرولز مقفولة). */

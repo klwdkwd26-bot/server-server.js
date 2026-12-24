@@ -64,6 +64,7 @@
     entrances: ["الدخوليات", "car", "دخولية عربية"],
     emotions: ["الموشن", "smile", "ايموجي حركة"],
     badges: ["الشارات", "medal", "شارة"],
+    vip: ["VIP", "star", "VIP"],
     sounds: ["الأصوات", "volume", "صوت mp3"],
     roombg: ["خلفيات الغرف", "image", "خلفية"],
     grant: ["منح إطار / دخولية", "star", "منح اهداء"],
@@ -88,7 +89,7 @@
   var GROUPS = [
     { id: "home", t: "الرئيسية", i: "home", h: "#a78bfa", s: ["dash"] },
     { id: "people", t: "المجتمع", i: "users", h: "#60a5fa", s: ["users", "levels", "bans", "rooms", "reports"] },
-    { id: "store", t: "المتجر والمحتوى", i: "store", h: "#fbbf24", s: ["store", "gifts", "frames", "entrances", "emotions", "badges", "sounds", "roombg", "grant"] },
+    { id: "store", t: "المتجر والمحتوى", i: "store", h: "#fbbf24", s: ["store", "gifts", "frames", "entrances", "emotions", "badges", "vip", "sounds", "roombg", "grant"] },
     { id: "money", t: "المالية", i: "coins", h: "#34d399", s: ["topup", "agents", "hostagency", "resetcoins"] },
     { id: "play", t: "الألعاب والفعاليات", i: "gamepad", h: "#f472b6", s: ["games", "lucky", "cup", "checkin"] },
     { id: "team", t: "الفريق", i: "shield", h: "#c084fc", s: ["superadmins", "gm", "bd"] },
