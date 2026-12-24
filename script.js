@@ -5251,22 +5251,34 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     var head = "";
     if (tab === "all") {
       head = '<div class="rv-card rv-ann"><b>\ud83d\udce2 \u0625\u0639\u0644\u0627\u0646 \u0631\u0633\u0645\u064a: REAL VOICE</b><br>' + esc(r.pinned || "\u0623\u0647\u0644\u0627\u064b \u0628\u0643 \u0641\u064a REAL VOICE \u2014 \u063a\u0631\u0641 \u0635\u0648\u062a\u064a\u0629 \u0648\u062f\u0631\u062f\u0634\u0629 \u0645\u0628\u0627\u0634\u0631\u0629. \u0627\u0644\u062a\u0632\u0645 \u0628\u0627\u0644\u0622\u062f\u0627\u0628 \u0627\u0644\u0639\u0627\u0645\u0629\u060c \u0648\u062a\u062c\u0646\u0628 \u0645\u0634\u0627\u0631\u0643\u0629 \u0628\u064a\u0627\u0646\u0627\u062a\u0643 \u0627\u0644\u0634\u062e\u0635\u064a\u0629 \u0623\u0648 \u0627\u0644\u062a\u062d\u0648\u064a\u0644\u0627\u062a \u0627\u0644\u0645\u0627\u0644\u064a\u0629.") + '</div>' +
-        '<div class="rv-card rv-row">\ud83d\udea9 \u0623\u0628\u0644\u063a \u0627\u0644\u0645\u0639\u062c\u0628\u064a\u0646 \u0644\u0644\u0645\u0633\u0627\u0639\u062f\u0629 \u0641\u064a \u062c\u0639\u0644 \u0627\u0644\u063a\u0631\u0641\u0629 \u0623\u0643\u062b\u0631 \u0634\u0639\u0628\u064a\u0629</div>' +
-        '<div class="rv-pill-sys">\ud83d\udc4b \u062f\u062e\u0644 \u0627\u0644\u063a\u0631\u0641\u0629 <b>' + esc(r.name || "REAL VOICE") + '</b></div>' +
         '<div class="rv-card rv-row">\u270f\ufe0f \u0645\u0648\u0627\u0636\u064a\u0639 \u0644\u0645\u0634\u0627\u0631\u0643\u062a\u0647\u0627 \u0645\u0639 \u0627\u0644\u062c\u0645\u064a\u0639</div>';
     }
     var base = UI.chatBase || {};
-    var allMsgs = (r.msgs || []).concat(UI.lwLocal && UI.lwLocal.length ? UI.lwLocal : []);
+    /* إشعار دخول: أي حد جديد في الغرفة (سامع أو على مقعد) */
+    var ls = Array.isArray(r.listeners) ? r.listeners : Object.keys(r.listeners || {}).filter(function (k) { return r.listeners[k]; });
+    var here = {};
+    ls.concat((r.seats || []).map(function (s) { return s.uid; })).forEach(function (id) { if (id) here[id] = 1; });
+    var J = UI.joins;
+    if (!J || J.room !== r.id || J.base !== UI.chatBase) {
+      J = UI.joins = { room: r.id, base: UI.chatBase, seen: here, list: [] };
+      if (S.me && S.me.id) { J.list.push({ join: S.me.id, t: Date.now() }); here[S.me.id] = 1; }
+    } else {
+      Object.keys(here).forEach(function (id) { if (!J.seen[id]) J.list.push({ join: id, t: Date.now() }); });
+      J.seen = here; J.list = J.list.slice(-20);
+    }
+    var allMsgs = (r.msgs || []).concat(J.list, UI.lwLocal && UI.lwLocal.length ? UI.lwLocal : []);
     if (allMsgs.length > (r.msgs || []).length) allMsgs.sort(function (a, b) { return (Number(a.t) || 0) - (Number(b.t) || 0); });
     var body = allMsgs.slice(-40).filter(function (m) {
+      if (m.join) return tab !== "gifts";
       if (base[msgSig(m)]) return false; /* رسائل قبل دخولي مش بتظهر */
       if (m.type === "gift" && !m.lw) return false; /* رسائل "أرسل هدية" و"ربحت" اتشالت — بيفضل بس كارت مكسب ×5 فما فوق */
       if (tab === "gifts") return m.type === "gift";
       if (tab === "chat") return m.type !== "gift";
       return true;
     }).map(function (m) {
-      var id = m.uid || m.from, u = id ? resolveLiveUser(id) : null;
+      var id = m.join || m.uid || m.from, u = id ? resolveLiveUser(id) : null;
       if (id && isBlockedEitherWay(id)) return "";
+      if (m.join) return u ? '<div class="rv-pill-sys rv-join" data-uid="' + esc(id) + '">👋 <b>' + esc(u.name) + '</b> دخل الغرفة</div>' : "";
       if (m.lw) return lwCardHTML(m);
       var body2 = m.img ? '<br><img class="rv-msg-img" src="' + esc(m.img) + '" alt="">' : (m.type === "sticker" ? '<span class="rv-sticker">' + esc(m.text || "") + "</span>" : esc(m.text || ""));
       if (!u) return '<div class="room-msg sys">' + body2 + "</div>";
@@ -8983,8 +8995,8 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
 
   function wireRoomExtras() {
     on("room-chat", function (e) {
-      var av = e.target.closest(".rv-ch-av"); if (!av) return;
-      var row = av.closest(".rv-chatrow"), uid = row && row.getAttribute("data-uid");
+      var av = e.target.closest(".rv-ch-av, .rv-ch-name, .rv-join"); if (!av) return;
+      var row = av.closest(".rv-chatrow, .rv-join"), uid = row && row.getAttribute("data-uid");
       if (uid) showUserSheet(uid);
     });
     on("room-seats", function (e) { var s = e.target.closest(".seat"); if (s) seatTapped(Number(s.getAttribute("data-seat"))); });
@@ -9123,12 +9135,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   }
 
   function openVipSheet() {
-    var lv = getEffectiveVip(S.me), exp = Number(S.me.vipExpiresAt || 0);
-    openSheet("<h3>👑 مستويات VIP</h3><div class='notice'>مستواك الحالي: <b>VIP " + lv + "</b>" +
-      (lv && exp ? " — ينتهي في " + esc(dateTimeStr(exp)) : "") + "</div><div class='list' style='margin-top:10px'>" +
-      VIP_TIERS.map(function (t) {
-        return "<div class='glass' style='padding:10px 12px'><b>" + esc(t.badge) + " — " + esc(t.name) + "</b><div class='meta'>" + t.perks.map(esc).join(" • ") + "</div></div>";
-      }).join("") + "</div><div class='meta' style='margin-top:8px'>تُمنح عضوية VIP من الإدارة.</div>");
+    toast("👑 VIP قريباً الإضافة");
   }
 
   /* ===== صفحات كاملة لكل أيقونة في حسابي ===== */
