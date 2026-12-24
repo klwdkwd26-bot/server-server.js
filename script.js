@@ -2525,12 +2525,23 @@
   }
 
   /* ⚡ تحميل سريع للغرف من السيرفر لحد ما Firebase يخلص المزامنة الكاملة */
+  /* طلب واحد بس للقائمة السريعة، بيبدأ أول ما الحساب يتعرف من غير ما يستنى تحميل البروفايل */
+  var roomsLite = null;
+  function rvFetchRoomsLite() {
+    if (!roomsLite || Date.now() - roomsLite.t > 15000) {
+      var p = getIdTokenOrNull().then(function (t) {
+        if (!t) return null;
+        return fetch(ECONOMY_API_BASE + "/rooms-lite", { headers: { "Authorization": "Bearer " + t }, cache: "no-store" })
+          .then(function (res) { return res.ok ? res.json() : null; });
+      }).catch(function () { return null; });
+      roomsLite = { t: Date.now(), p: p };
+    }
+    return roomsLite.p;
+  }
   async function rvQuickRooms() {
     try {
-      var t = await getIdTokenOrNull(); if (!t) return;
-      var res = await fetch(ECONOMY_API_BASE + "/rooms-lite", { headers: { "Authorization": "Bearer " + t }, cache: "no-store" });
-      var d = await res.json();
-      if (UI.roomsSynced || !res.ok || !d.ok || !Array.isArray(d.rooms) || !d.rooms.length) return;
+      var d = await rvFetchRoomsLite();
+      if (UI.roomsSynced || !d || !d.ok || !Array.isArray(d.rooms) || !d.rooms.length) return;
       S.rooms = dedupeRoomsList(d.rooms.map(function (r) { return normalizeRoom(r.id, r); }));
       scheduleRenderAll();
     } catch (e) { /* نكمل بالطريقة العادية */ }
@@ -3040,6 +3051,7 @@
     if (!gUser || !gUser.uid) return;
     rvPrefetchProfile(gUser.uid);
     rvPrefetchRoom(UI.pendingRoom);
+    rvFetchRoomsLite();
     if (await rvBanCheck(gUser)) { rvForgetLast(); UI.pendingRoom = ""; return; }
     setAuthError(""); setGuestSession(false); UI.googleUser = gUser;
     var uidVal = gUser.uid;
@@ -3049,6 +3061,7 @@
     if (gUser.displayName && !S.me.name) S.me.name = clean(gUser.displayName);
     if (gUser.photoURL && !S.me.photo) S.me.photo = gUser.photoURL;
 
+    rvQuickRooms(); /* من غير await: الغرف تظهر والبروفايل لسه بيتحمّل */
     await syncUserCloudProfile(uidVal);
     if (gUser.isAnonymous && (!S.me.name || !String(S.me.name).trim())) {
       UI.authReady = false;
@@ -3709,6 +3722,7 @@
   }
   /* زر الرجوع: خطوة واحدة لورا كل مرة — أعلى نافذة ← شاشة الشات ← الغرفة ← الصفحة السابقة ← (الرئيسية: ضغطتين للخروج) */
   function handleBack() {
+    if (global.RVPromo && global.RVPromo.back()) return true;
     var L = backLayers();
     for (var i = 0; i < L.length; i++) { var r; try { r = L[i].close(); } catch (er) { r = false; } if (r !== false) return true; }
     try { if (global.RVGames && global.RVGames.close && global.RVGames.close()) return true; } catch (e) { /* */ }
@@ -6279,7 +6293,11 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     } else { hideSplash(); showAuthGate(true, "login"); }
     setTimeout(function () {
       hideSplash();
-      if (!UI.authReady && (!$("auth-gate") || $("auth-gate").classList.contains("hidden"))) {
+      /* المستخدم المسجّل (والنت بطيء) يفضل في مكانه، مش نرجّعه لصفحة الدخول */
+      var hasSession = !!(UI.googleUser || rvLastUid() || (cloud.auth && cloud.auth.currentUser));
+      if (!UI.authReady && hasSession) {
+        if (!$("auth-gate") || $("auth-gate").classList.contains("hidden")) toast("الاتصال بطيء… جاري التحميل");
+      } else if (!UI.authReady && (!$("auth-gate") || $("auth-gate").classList.contains("hidden"))) {
         showAuthGate(true, "login");
         setAuthError("\u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0628\u0642\u0627\u0639\u062f\u0629 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0628\u0637\u064a\u0621 \u0623\u0648 \u0642\u0648\u0627\u0639\u062f Firebase \u062a\u0631\u0641\u0636 \u0627\u0644\u0642\u0631\u0627\u0621\u0629. \u062c\u0631\u0651\u0628 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u062e\u0648\u0644 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649.");
       }
