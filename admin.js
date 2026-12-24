@@ -1692,3 +1692,35 @@ $("org-box").onclick=async e=>{
   $("fid-prev").onclick=async()=>{try{out("جاري الفحص...");const d=await callApi("/admin/fillMissingIds",{dryRun:true});out(d.total?fmt(d):"✅ كل المستخدمين عندهم ID")}catch(e){out("❌ "+(e.message||e))}};
   $("fid-run").onclick=async()=>{try{if(!await rbAsk("تنفيذ إصلاح الـ IDs الناقصة لكل المستخدمين؟"))return;out("جاري التنفيذ...");const d=await callApi("/admin/fillMissingIds",{dryRun:false});out("✅ تم — "+fmt(d));toast("تم إصلاح "+d.fixed+" ID ✅")}catch(e){out("❌ "+(e.message||e))}};
 })();
+
+/* ===== 🖼️ صورة الغرفة الخارجية بالـ ID ===== */
+async function rcFindRoom(input){
+  const rooms=(await db.ref("rooms").once("value")).val()||{};
+  if(Object.prototype.hasOwnProperty.call(rooms,input))return input;
+  const ids=Object.keys(rooms);
+  for(const v of [input,Number(input)]){
+    if(typeof v==="number"&&!Number.isFinite(v))continue;
+    const us=(await db.ref("users").orderByChild("specialId").equalTo(v).limitToFirst(1).once("value")).val();
+    const uid=us&&Object.keys(us)[0];
+    const rid=uid&&ids.find(id=>rooms[id]&&rooms[id].owner===uid);
+    if(rid)return rid;
+  }
+  /* نفس رقم الغرفة اللي التطبيق بيعرضه لو صاحبها ملوش ID مميز */
+  return ids.find(id=>{let n=0;for(let i=0;i<id.length;i++)n=(n*31+id.charCodeAt(i))%9000000;return String(1000000+n)===input})||null;
+}
+function rcShrink(file){return new Promise((ok,no)=>{
+  const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const k=Math.min(1,480/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",0.75))};
+  im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("الصورة مش مقروءة"))};
+  im.src=u;
+})}
+$("rc-set").onclick=async()=>{const btn=$("rc-set");btn.disabled=true;try{
+  const input=$("rc-room").value.trim();if(!input)return toast("اكتب ID الغرفة");
+  const file=$("rc-file").files[0],url=$("rc-url").value.trim();
+  if(!file&&!/^https:\/\//i.test(url))return toast("اختار صورة أو حط رابط https");
+  const id=await rcFindRoom(input);if(!id)return toast("مفيش غرفة بالـ ID ده");
+  await db.ref("rooms/"+id+"/roomPhoto").set(file?await rcShrink(file):url);
+  await audit({action:"setRoomPhoto",target:id});
+  $("rc-file").value="";$("rc-url").value="";
+  toast("تم تغيير صورة الغرفة ✅");
+}catch(e){toast("تعذر التنفيذ: "+(e.message||e.code))}finally{btn.disabled=false}};

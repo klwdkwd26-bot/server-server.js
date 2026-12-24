@@ -9535,7 +9535,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   function initSwUpdate() {
     if (!("serviceWorker" in navigator)) return;
     var hadController = !!navigator.serviceWorker.controller;
-    function show(w) { waitingServiceWorker = w; var b = $("update-app-bar"); if (b) b.classList.remove("hidden"); }
+    function show(w) { waitingServiceWorker = w; w.postMessage({ type: "SKIP_WAITING" }); }   /* التحديث بيتطبق لوحده من غير رسالة للمستخدم */
     navigator.serviceWorker.getRegistration().then(function (reg) {
       if (!reg) return;
       if (reg.waiting) show(reg.waiting);
@@ -10058,14 +10058,31 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
 
   /* ===== ⚡ أداء الرجوع للتطبيق: مفيش رسم ثقيل وانت بره التطبيق، ورسمة واحدة بس لما ترجع (بدل عشرات الرسمات المتراكمة اللي كانت بتهنّج) ===== */
   (function () {
-    var dirty = false;
-    function guard(fn) { return function () { if (document.hidden) { dirty = true; return; } return fn.apply(this, arguments); }; }
+    var dirty = false, calmUntil = 0;
+    /* أول 3 ثواني بعد الرجوع: التحديثات المتراكمة بتوصل ورا بعض، فبنجمع كل نوع رسم في رسمة واحدة */
+    function guard(fn) {
+      var timer = null, self, args;
+      function run() {
+        timer = null;
+        if (document.hidden) { dirty = true; return; }
+        try { fn.apply(self, args); } catch (e) { console.error(e); }
+      }
+      return function () {
+        if (document.hidden) { dirty = true; return; }
+        self = this; args = arguments;
+        if (Date.now() < calmUntil) { if (!timer) timer = setTimeout(run, 500); return; }
+        return fn.apply(this, arguments);
+      };
+    }
     renderRoom = guard(renderRoom); renderRooms = guard(renderRooms); renderHome = guard(renderHome);
     renderDM = guard(renderDM); renderProfile = guard(renderProfile); renderCurrentPage = guard(renderCurrentPage); renderAll = guard(renderAll);
     document.addEventListener("visibilitychange", function () {
-      if (document.hidden || !dirty) return;
+      if (document.hidden) return;
+      calmUntil = Date.now() + 3000;
+      if (!dirty) return;
       dirty = false;
-      setTimeout(function () { try { renderAll(); } catch (e) { /* */ } }, 350);   /* بعد ما resume() يخلص شغله الأساسي */
+      /* بنرسم اللي ظاهر بس، مش كل الصفحات */
+      setTimeout(function () { if (UI.roomId) renderRoom(); else renderCurrentPage(); if (UI.dmId) renderDM(); }, 350);
     });
     /* الخدمة لازم تتأكد لما ندخل/نخرج من أي غرفة */
     setInterval(function () { try { rvMicNotifSync(); } catch (e) { /* */ } }, 5000);

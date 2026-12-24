@@ -214,6 +214,13 @@
         <p class="mut">أي صورة يرفعها مالك غرفة <b>مش بتظهر</b> غير بعد موافقتك. اضغط «معاينة» وراجع الصورة (ممنوع المحتوى الجنسي/المسيء)، بعدها «موافق» أو «رفض» — الرفض بيرجّع العملات للمستخدم تلقائياً.</p>
         <div class="scroll"><table><thead><tr><th>المستخدم / الغرفة</th><th>السعر</th><th>الوقت</th><th>الحالة</th><th></th></tr></thead><tbody id="rb-body"></tbody></table></div>
       </div>
+      <div class="card"><h3>🖼️ تغيير صورة الغرفة (اللي بتظهر برا)</h3>
+        <p class="mut">اكتب ID الغرفة (أو ID مالكها) واختار صورة. بتتغير فوراً في الصفحة الرئيسية.</p>
+        <label>ID الغرفة<input id="rc-room" type="text" autocomplete="off" placeholder="مثال: 1000001"></label>
+        <label>اختار صورة من الجهاز<input id="rc-file" type="file" accept="image/*"></label>
+        <label>أو رابط صورة (https)<input id="rc-url" type="url" dir="ltr" placeholder="https://..."></label>
+        <button class="btn ok" id="rc-set" type="button">✅ تغيير صورة الغرفة</button>
+      </div>
       <div class="card"><h3>🎯 تغيير خلفية غرفة بالـ ID</h3>
         <p class="mut">اكتب ID الغرفة (أو ID مالكها اللي ظاهر في الغرفة) وحط صورة. بتظهر فوراً ومجاناً بدون مراجعة.</p>
         <div class="row"><label class="grow">ID الغرفة<input id="rb-room" type="text" autocomplete="off" placeholder="مثال: 1000001"></label>
@@ -814,8 +821,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="./roomframes.js?v=4"></script>
-<script src="./admin.js?v=9"></script>
+<script src="./admin.js?v=10"></script>
 <script src="./admin-ui.js?v=2"></script>
-<script src="./envelopes-admin.js?v=2"></script>
+<script src="./envelopes-admin.js?v=3"></script>
 </body>
 </html>
