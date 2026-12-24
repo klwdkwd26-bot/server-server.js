@@ -95,7 +95,7 @@
         </div>
         <div class="row">
           <label class="grow">نوع الهدية<select id="g-type"><option value="normal">🎁 هدية عادية</option><option value="lucky">🍀 هدية حظ</option></select></label>
-          <label class="w130">القسم في الصندوق<select id="g-cat"><option value="">عادة</option><option>هدايا</option><option>فعالية</option><option>مشاهير</option><option>VIP</option><option>CB</option></select></label>
+          <label class="w130">القسم في الصندوق<select id="g-cat"><option value="">عادة</option><option>هدايا</option><option>فعالية</option><option>العالم</option><option>مشاهير</option><option>VIP</option><option>CB</option></select></label>
           <label id="g-recv-wrap" style="width:170px">يصل للمستلم % من السعر<input id="g-recv" type="number" min="0" max="100" value="100" /></label>
         </div>
         <div class="mut" id="g-recv-note" style="margin:2px 0 8px">مثال: هدية سعرها 100 و النسبة 100% → المستلم ياخد 100 في حسابه.</div>
@@ -114,7 +114,8 @@
         <div class="row"><label class="m0"><input id="g-active" type="checkbox" checked class="wauto"> مفعّلة</label>
           <button class="btn ok" id="g-save" type="button">حفظ الهدية</button><button class="btn ghost" id="g-reset" type="button">جديد</button></div>
       </div>
-      <div id="g-lists">
+      <div class="row" style="margin:10px 0"><button type="button" class="btn ok" id="g-world">🌍 إضافة هدايا العالم (1000 عملة)</button></div>
+<div id="g-lists">
       <div class="card"><h2>🎁 الهدايا العادية</h2>
         <div class="mut mb6">عدّل السعر ونسبة وصولها للمستلم مباشرة من الجدول واضغط 💾.</div>
         <div class="scroll"><table><thead><tr><th>الهدية</th><th>السعر 🪙</th><th>يصل للمستلم %</th><th>المستلم ياخد</th><th>الترتيب</th><th>الحالة</th><th></th></tr></thead><tbody id="g-body-normal"></tbody></table></div>
@@ -813,7 +814,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="./roomframes.js?v=4"></script>
-<script src="./admin.js?v=8"></script>
+<script src="./admin.js?v=9"></script>
 <script src="./admin-ui.js?v=2"></script>
 <script src="./envelopes-admin.js?v=2"></script>
 </body>

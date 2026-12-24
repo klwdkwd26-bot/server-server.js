@@ -8509,12 +8509,12 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
 
     var TABS = [
       { k: "عادة", t: "🎁 عادية" }, { k: "الحظ", t: "🍀 الحظ", lk: 1 }, { k: "هدايا", t: "💝 هدايا" },
-      { k: "فعالية", t: "🎉 فعالية" }, { k: "مشاهير", t: "⭐ مشاهير" }, { k: "VIP", t: "👑 VIP" }, { k: "CB", t: "💞 CB" }
+      { k: "فعالية", t: "🎉 فعالية" }, { k: "العالم", t: "🌍 العالم" }, { k: "مشاهير", t: "⭐ مشاهير" }, { k: "VIP", t: "👑 VIP" }, { k: "CB", t: "💞 CB" }
     ];
     function tabOf(g) {
       if (isLuckyGift(g)) return "الحظ";
       var c = String(g.category || g.cat || "").trim();
-      return (c === "هدايا" || c === "فعالية" || c === "مشاهير" || c === "VIP" || c === "CB") ? c : "عادة";
+      return (c === "العالم" || c === "هدايا" || c === "فعالية" || c === "مشاهير" || c === "VIP" || c === "CB") ? c : "عادة";
     }
     var counts = {}; gifts.forEach(function (g) { var k = tabOf(g); counts[k] = (counts[k] || 0) + 1; });
     var tabs = TABS.filter(function (x) { return x.k === "عادة" || x.k === "الحظ" || counts[x.k]; });

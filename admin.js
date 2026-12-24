@@ -145,7 +145,7 @@ function gifts(){
   const price=g=>Number(g.price!=null?g.price:(g.p||0));
   const st=g=>`<td><span class="pill ${g.active===false?"off":""}">${g.active===false?"متوقفة":"مفعّلة"}</span></td>`;
   const btn=g=>`<td><div class="row"><button class="btn ok sm" data-gq="${esc(g._k)}">💾</button><button class="btn sm" data-ge="${esc(g._k)}">تعديل</button><button class="btn bad sm" data-gd="${esc(g._k)}">حذف</button></div></td>`;
-  const nm=g=>`<td>${ico(g)} <b>${esc(g.name||g.n)}</b></td>`;
+  const nm=g=>`<td>${ico(g)} <b>${esc(g.name||g.n)}</b>${(g.cat||g.category)==="العالم"?" 🌍":""}</td>`;
   const inp=(c,v,mx)=>`<input class="${c}" type="number" min="0"${mx?` max="${mx}"`:""} value="${v}" style="width:84px">`;
   const N=l.filter(g=>!isL(g)),L=l.filter(isL);
   $("g-body-normal").innerHTML=N.map(g=>{const r=g.recvPct!=null?Number(g.recvPct):100,p=price(g);
@@ -215,6 +215,20 @@ $("g-type").onchange=gType;
 lkFill(null);gType();
 function gReset(){editId=null;lkFill(null);$("lk-simout").textContent="";["g-name","g-emoji","g-price","g-img"].forEach(i=>$(i).value="");$("g-order").value=1;$("g-active").checked=true;$("g-type").value="normal";$("g-cat").value="";$("g-sound").value="";$("g-full").checked=true;$("g-recv").value=100;gType();$("g-title").textContent="🎁 إضافة هدية"}
 $("g-reset").onclick=gReset;
+/* ===== 🌍 هدايا العالم ===== */
+$("g-world").onclick=()=>{
+  const list=[["earth","🌍","كوكب الأرض"],["eiffel","🗼","برج باريس"],["liberty","🗽","تمثال الحرية"],["fuji","🗻","جبل فوجي"],["castle","🏰","القلعة الملكية"],["wheel","🎡","عجلة لندن"],["island","🏝️","جزر المالديف"],["plane","✈️","رحلة حول العالم"]];
+  run(async()=>{
+    const up={};
+    list.forEach(([id,emoji,name],i)=>{const k="world_"+id;if(!G[k])up[k]={name,emoji,price:1000,image:"",order:100+i,active:true,type:"normal",cat:"العالم",sound:"",full:true,recvPct:100,luck:{enabled:false,odds:[]}}});
+    const n=Object.keys(up).length;
+    if(!n)return toast("هدايا العالم مضافة بالفعل");
+    await db.ref("gifts").update(up);
+    await audit({action:"addWorldGifts",note:n+" × 1000"});
+    toast("تمت إضافة "+n+" هدايا 🌍");
+  });
+};
+
 $("g-save").onclick=()=>{
   const name=$("g-name").value.trim(),price=Math.floor(Number($("g-price").value));
   if(!name||!(price>=0))return toast("اكتب اسم الهدية وسعرها");
@@ -226,7 +240,7 @@ $("g-save").onclick=()=>{
 $("g-lists").onclick=e=>{
   const ed=e.target.closest("[data-ge]"),de=e.target.closest("[data-gd]"),qs=e.target.closest("[data-gq]");
   if(qs){const k=qs.dataset.gq,tr=qs.closest("tr"),pr=Math.max(0,Math.floor(Number(tr.querySelector(".gi-p").value)||0)),rEl=tr.querySelector(".gi-r"),up={price:pr};if(rEl)up.recvPct=Math.min(100,Math.max(0,Number(rEl.value)||0));run(async()=>{await db.ref("gifts/"+k).update(up);await audit({action:"quickEditGift",target:k,note:JSON.stringify(up)});toast("تم الحفظ ✅")});return}
-  if(ed){const g=G[ed.dataset.ge]||{};editId=ed.dataset.ge;$("g-name").value=g.name||g.n||"";$("g-emoji").value=g.emoji||g.e||"";$("g-price").value=g.price!=null?g.price:g.p;$("g-img").value=g.image||g.gifUrl||"";$("g-order").value=g.order||0;$("g-active").checked=g.active!==false;$("g-type").value=g.type||((g.luck&&g.luck.enabled)?"lucky":"normal");$("g-recv").value=g.recvPct!=null?g.recvPct:100;$("g-sound").value=g.sound||"";sounds();$("g-full").checked=g.full!==false;{const c=g.cat||g.category||"";$("g-cat").value=["هدايا","فعالية","مشاهير","VIP","CB"].includes(c)?c:""}lkFill(g.luck);gType();$("g-title").textContent="✏️ تعديل هدية";scrollTo({top:0,behavior:"smooth"})}
+  if(ed){const g=G[ed.dataset.ge]||{};editId=ed.dataset.ge;$("g-name").value=g.name||g.n||"";$("g-emoji").value=g.emoji||g.e||"";$("g-price").value=g.price!=null?g.price:g.p;$("g-img").value=g.image||g.gifUrl||"";$("g-order").value=g.order||0;$("g-active").checked=g.active!==false;$("g-type").value=g.type||((g.luck&&g.luck.enabled)?"lucky":"normal");$("g-recv").value=g.recvPct!=null?g.recvPct:100;$("g-sound").value=g.sound||"";sounds();$("g-full").checked=g.full!==false;{const c=g.cat||g.category||"";$("g-cat").value=["العالم","هدايا","فعالية","مشاهير","VIP","CB"].includes(c)?c:""}lkFill(g.luck);gType();$("g-title").textContent="✏️ تعديل هدية";scrollTo({top:0,behavior:"smooth"})}
   if(de&&confirm("حذف الهدية؟"))run(async()=>{await db.ref("gifts/"+de.dataset.gd).remove();await audit({action:"deleteGift",target:de.dataset.gd});toast("تم الحذف")});
 };
 
