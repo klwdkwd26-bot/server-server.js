@@ -9822,7 +9822,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
    * شريط وضع الغرفة: غرفة عادية ⇄ يوتيوب + عدد المايكات (5 / 10 / 20) للمالك
    * + تصغير البروفايلات في الغرفة، وفي وضع اليوتيوب المايكات تصغر والشات يبان
    * =================================================================== */
-  var RM_COUNTS = [5, 10, 20];
+  var RM_COUNTS = [5, 10, 20, 30];
   function ensureRoomModeStyle() {
     if ($("rv-rm-style")) return;
     var st = document.createElement("style"); st.id = "rv-rm-style";

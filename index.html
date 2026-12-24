@@ -19,7 +19,7 @@ d.querySelector("button").onclick=function(){location.reload()};d.querySelector(
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="REAL VOICE" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="preload" as="script" href="./script.js?v=205" />
+  <link rel="preload" as="script" href="./script.js?v=206" />
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 
@@ -2737,6 +2737,23 @@ img.pf2-wi{width:46px;height:46px;object-fit:contain;flex:0 0 46px;filter:drop-s
 <style id="rv-avatar-tap">#pf-avatar{cursor:pointer}</style>
 <style>/* rv-perf: أخف داخل الغرفة */#room-view *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}#room-view #room-seats .seat.speak::before{filter:none!important}</style>
 
+<style id="rv-seats-10-30">
+/* 10 و 30 مقعد: كل مقعد في خانته من غير تداخل */
+#room-view#room-view#room-view #room-seats[data-n="10"]:not(.yt-mode){--A:clamp(54px,15.5vw,68px)!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-rows:auto!important;gap:14px 4px!important;padding:14px 6px 6px!important}
+#room-view#room-view#room-view #room-seats[data-n="30"]:not(.yt-mode){--A:clamp(40px,11.8vw,52px)!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;grid-auto-rows:auto!important;gap:5px 2px!important;padding:8px 4px 4px!important}
+#room-view#room-view#room-view #room-seats[data-n="10"]:not(.yt-mode) .seat,#room-view#room-view#room-view #room-seats[data-n="30"]:not(.yt-mode) .seat{height:auto!important;width:100%!important}
+#room-view#room-view#room-view #room-seats[data-n="10"]:not(.yt-mode) .seat::before,#room-view#room-view#room-view #room-seats[data-n="30"]:not(.yt-mode) .seat::before{left:50%}
+#room-view#room-view#room-view #room-seats[data-n="10"]:not(.yt-mode) .seat:not(.occ) .seat-orb,#room-view#room-view#room-view #room-seats[data-n="30"]:not(.yt-mode) .seat:not(.occ) .seat-orb{margin:calc(var(--A)*.31) auto!important}
+#room-view#room-view#room-view #room-seats[data-n="10"]:not(.yt-mode) .seat.occ .seat-orb,#room-view#room-view#room-view #room-seats[data-n="30"]:not(.yt-mode) .seat.occ .seat-orb{margin:calc(var(--A)*.06) auto!important}
+#room-view#room-view#room-view #room-seats[data-n="10"]:not(.yt-mode) .seat .seat-name,#room-view#room-view#room-view #room-seats[data-n="30"]:not(.yt-mode) .seat .seat-name{display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;min-height:0!important;height:16px!important;line-height:14px!important;margin:0!important;padding:0 3px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#room-view#room-view#room-view #room-seats[data-n="10"]:not(.yt-mode) .seat .seat-heart,#room-view#room-view#room-view #room-seats[data-n="30"]:not(.yt-mode) .seat .seat-heart{margin:2px 0 0!important}
+#room-view#room-view#room-view #room-seats[data-n="10"]:not(.yt-mode) .seat:not(.occ) .seat-heart,#room-view#room-view#room-view #room-seats[data-n="30"]:not(.yt-mode) .seat:not(.occ) .seat-heart{display:none!important}
+#room-view#room-view#room-view #room-seats[data-n="30"]:not(.yt-mode) .seat-name{font-size:8.5px!important;height:14px!important;line-height:12px!important}
+#room-view#room-view#room-view #room-seats[data-n="30"]:not(.yt-mode) .seat-heart{font-size:8px!important;height:11px!important;line-height:11px!important;padding:0 2px!important}
+#room-view:has(#room-seats[data-n="30"]) #room-chat{flex:1 1 0!important;min-height:0!important}
+#room-view#room-view#room-view #room-seats.yt-mode[data-n="30"]{--A:clamp(26px,7.6vw,32px)!important;grid-template-columns:repeat(10,minmax(0,1fr))!important}
+#room-view#room-view#room-view #room-seats.yt-mode[data-n="30"] .seat-heart{display:none!important}
+</style>
 </head>
 <body>
   <div id="splash-screen">
@@ -3612,7 +3629,7 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
 #chat-msgs .dm-bubble.me{min-height:0;padding:8px 12px;color:#fff;background:var(--brand-grad)}
 #chat-msgs .dm-bubble{max-width:74%}
 </style>
-<script src="./script.js?v=205"></script>
+<script src="./script.js?v=206"></script>
   <script src="./teenpatti.js?v=8"></script>
   <script src="./domino.js?v=1"></script>
   <script src="./games.js?v=21"></script>
