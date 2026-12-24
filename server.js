@@ -132,7 +132,7 @@ async function refund(uid, parts) {
     return patchWallet(w, { balance: cur.balance + parts.main, senderBonusBalance: cur.senderBonusBalance + parts.bonus });
   });
 }
-require("./envelopes-server")({ app, db, auth, adminOnly: (q, r, n) => adminOnly(q, r, n), readWallet, patchWallet });
+try { require("./envelopes-server")({ app, db, auth, adminOnly: (q, r, n) => adminOnly(q, r, n), readWallet, patchWallet }); } catch (e) { console.error("[envelope] الملف ما اتحملش:", e.message); }
 function adminOnly(req, res, next) {
   db.ref("users/" + req.uid + "/isAdmin").once("value").then((s) => {
     if (s.val() === true) return next();
@@ -160,32 +160,18 @@ app.get("/", (_req, res) => res.json({ ok: true, service: "real-voice", version:
 /* ---------- Agora token ---------- */
 /* App ID في Agora مش سر (بيظهر في الكلاينت أصلاً) فبنثبّته كقيمة افتراضية.
    ده بيصلّح الغلطة الشائعة على Vercel: لصق الـ Certificate في AGORA_APP_ID أو العكس. */
-const DEFAULT_AGORA_APP_ID = "fdfa1443d6c64326bfe61199d1e9c2d4";
-/* شهادة مشروع Agora الحالي (Default Project) — مثبّتة كأول احتمال عشان الصوت ما يقعش لو متغيرات Vercel قديمة أو في مشروع غلط.
-   المتغيرات (لو متظبطة صح) بتتجرّب بعدها كاحتياطي. */
-const DEFAULT_AGORA_CERT = "ca0d32eaa04f4672885fa3688ead1fe2";
-const SERVER_BUILD = "agora-pinned-1";
+const DEFAULT_AGORA_APP_ID = "6f2c4b10f8ef4c66934a76345b4579df";
+const DEFAULT_AGORA_CERTS = ["2aacfe979af54dfbaed8d4940b2abfe3"];
+const SERVER_BUILD = "agora-new-3";
 function agoraCreds() {
   const clean = (v) => String(v || "").trim().replace(/^["']|["']$/g, "");
-  const isKey = (v) => /^[0-9a-fA-F]{32}$/.test(v);
+  const appId = DEFAULT_AGORA_APP_ID;
   const a = clean(process.env.AGORA_APP_ID), c = clean(process.env.AGORA_APP_CERTIFICATE);
-  const known = clean(process.env.AGORA_REAL_APP_ID) || DEFAULT_AGORA_APP_ID;
-  const eq = (x, y) => String(x).toLowerCase() === String(y).toLowerCase();
-  /* App ID و Certificate الاتنين 32 حرف hex ومينفعش نفرّق بينهم بالشكل، فبنجهّز كل الاحتمالات المنطقية
-     والتطبيق بيجرّبهم بالترتيب لحد ما Agora تقبل واحد (بدل ما كل الصوت يقع بسبب لصق متغير مكان التاني). */
-  const pairs = [];
-  const add = (appId, cert) => { if (isKey(appId) && isKey(cert) && !eq(appId, cert) && !pairs.some((p) => eq(p.appId, appId) && eq(p.cert, cert))) pairs.push({ appId, cert }); };
-  add(known, DEFAULT_AGORA_CERT);   /* الأول دايماً: المشروع الحالي المثبّت */
-  if (a && c) {
-    if (eq(a, known)) add(a, c);
-    else if (eq(c, known)) add(c, a);
-    else { add(a, c); add(c, a); add(known, c); add(known, a); }   /* مشروع Agora جديد: نثق في أسماء المتغيرات أولاً */
-  } else if (a || c) {
-    const x = a || c;
-    add(known, x);
-  }
-  const first = pairs[0] || { appId: known, cert: "" };
-  return { appId: first.appId, cert: first.cert, pairs, swapped: !!a && !eq(a, first.appId) };
+  const certs = [...DEFAULT_AGORA_CERTS];
+  /* لو متغيرات Railway متظبطة على نفس المشروع، قيمتها المنسوخة هي الأولى */
+  if (a.toLowerCase() === appId && /^[0-9a-fA-F]{32}$/.test(c)) certs.unshift(c.toLowerCase());
+  const pairs = [...new Set(certs)].map((cert) => ({ appId, cert }));
+  return { appId, cert: pairs[0].cert, pairs, swapped: !!a && a.toLowerCase() !== appId };
 }
 function buildRtc(req, res, body, forceAudience) {
   try {
@@ -198,7 +184,7 @@ function buildRtc(req, res, body, forceAudience) {
     const role = (forceAudience || (body && body.role) === "audience") ? RtcRole.SUBSCRIBER : RtcRole.PUBLISHER;
     /* مهم: مكتبة agora-token v2 بتاخد المدة بالثواني من دلوقتي (مش وقت UNIX مطلق). */
     const ttl = 6 * 3600;
-    const list = pairs.slice(0, 4).map((p) => ({ appId: p.appId, token: RtcTokenBuilder.buildTokenWithUid(p.appId, p.cert, channelName, uid, role, ttl, ttl) }));
+    const list = pairs.slice(0, 5).map((p) => ({ appId: p.appId, token: RtcTokenBuilder.buildTokenWithUid(p.appId, p.cert, channelName, uid, role, ttl, ttl) }));
     return res.json({ ok: true, token: list[0].token, appId: list[0].appId, uid, channelName, expiresIn: ttl, alts: list.slice(1) });
   } catch (e) { console.error("[rtc-token]", e); return res.status(500).json({ ok: false, error: "فشل إنشاء تصريح الصوت" }); }
 }
