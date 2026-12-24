@@ -6,13 +6,13 @@
   "use strict";
   var B = window.RV_BRIDGE;
   if (!B) { return; }
-  window.RV_TEEN_ICON = "https://prince12e.github.io/server-server.js/rv-dbb13245d0.webp";
+  window.RV_TEEN_ICON = "https://klwdkwd26-bot.github.io/server-server.js/rv-dbb13245d0.webp";
   var IMG = {
-    "stage": "https://prince12e.github.io/server-server.js/rv-b67cd720d0.webp",
-    "chip-red": "https://prince12e.github.io/server-server.js/rv-1b26e9bc98.webp",
-    "chip-purple": "https://prince12e.github.io/server-server.js/rv-029d13e124.webp",
-    "chip-gold": "https://prince12e.github.io/server-server.js/rv-fa7d95ab4a.webp",
-    "chip-black": "https://prince12e.github.io/server-server.js/rv-cba1bdc810.webp"
+    "stage": "https://klwdkwd26-bot.github.io/server-server.js/rv-b67cd720d0.webp",
+    "chip-red": "https://klwdkwd26-bot.github.io/server-server.js/rv-1b26e9bc98.webp",
+    "chip-purple": "https://klwdkwd26-bot.github.io/server-server.js/rv-029d13e124.webp",
+    "chip-gold": "https://klwdkwd26-bot.github.io/server-server.js/rv-fa7d95ab4a.webp",
+    "chip-black": "https://klwdkwd26-bot.github.io/server-server.js/rv-cba1bdc810.webp"
   };
   var ROUND = 30000, BET = 20000, REVEAL = 27500;
   var SUITS = ["♠", "♥", "♦", "♣"], RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];

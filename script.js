@@ -4075,7 +4075,7 @@ var RVB = (function () {
   var BD_IMG = "https://res.cloudinary.com/plxoihz0/image/upload/v1797394506/file_00000000b25c8210abe87022a46cfbaa.png";
   function bd() { ensure(); return "<img class='rvb-bd' src='" + BD_IMG + "' alt='BD'>"; }
   function gm() { ensure(); return pill("ag", { a: "#f59e0b", b: "#78350f", c: "#fde68a", t: "#fff" }, icoCrown(), "مدير عام"); }
-  var ROLE_IMG = { sa: ["https://prince12e.github.io/server-server.js/rv-629f58d344.gif", "Super Admin"], ag: ["https://prince12e.github.io/server-server.js/rv-04981153a4.gif", "Agency"], host: ["https://prince12e.github.io/server-server.js/rv-3333a41746.gif", "Host"] };
+  var ROLE_IMG = { sa: ["https://klwdkwd26-bot.github.io/server-server.js/rv-629f58d344.gif", "Super Admin"], ag: ["https://klwdkwd26-bot.github.io/server-server.js/rv-04981153a4.gif", "Agency"], host: ["https://klwdkwd26-bot.github.io/server-server.js/rv-3333a41746.gif", "Host"] };
   function role(k, size) { ensure(); var r = ROLE_IMG[k]; return "<img class='rvb-img " + (size || "m") + "' src='" + r[0] + "' alt='" + r[1] + "'>"; }
   function admin() { ensure(); return pill("ag", { a: "#3b82f6", b: "#1e3a8a", c: "#bfdbfe", t: "#fff" }, icoShield("#60a5fa", "#1d4ed8", "#e0f2fe"), "Admin"); }
   /* مستوى الثروة: درع بجوهرة، اللون يتغير حسب المدى */
@@ -4516,7 +4516,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
 
   /* ===== 🏢 كارت الوكالة في البروفايل + قبول/رفض الدعوات والطلبات ===== */
   var HA_CARDS = {};
-  var HA_BADGE_IMG = "https://prince12e.github.io/server-server.js/rv-e9dffbad80.webp";
+  var HA_BADGE_IMG = "https://klwdkwd26-bot.github.io/server-server.js/rv-e9dffbad80.webp";
   function genderChip(u) {
     var g = u && u.gender; if (!g) return "";
     var f = g === "أنثى";
@@ -5199,13 +5199,13 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   var LW_THEME = { 5: ["#6d3fd8", "#2b1475", "#d9ceff", "rgba(150,120,255,.55)"], 10: ["#1fa352", "#0a4a25", "#ffe27a", "rgba(60,255,120,.45)"], 20: ["#e2570f", "#5c1600", "#ffd27a", "rgba(255,130,30,.55)"],
     30: ["#dc2896", "#560a42", "#ffd8f3", "rgba(255,60,200,.5)"], 50: ["#1f9be8", "#0a2a6a", "#c9f1ff", "rgba(60,210,255,.55)"], 100: ["#cf1a24", "#58020a", "#ffd95a", "rgba(255,70,40,.55)"], 1000: ["#a86a00", "#3a1c00", "#fff2a8", "rgba(255,205,60,.75)"] };
   var LW_IMG = {
-    5: "https://prince12e.github.io/server-server.js/rv-8984d81a9c.webp",
-    10: "https://prince12e.github.io/server-server.js/rv-45414303a0.webp",
-    20: "https://prince12e.github.io/server-server.js/rv-9038ab3d72.webp",
-    30: "https://prince12e.github.io/server-server.js/rv-b352132249.webp",
-    50: "https://prince12e.github.io/server-server.js/rv-035d281521.webp",
-    100: "https://prince12e.github.io/server-server.js/rv-ef25f47d12.webp",
-    1000: "https://prince12e.github.io/server-server.js/rv-3c31f9b487.webp"
+    5: "https://klwdkwd26-bot.github.io/server-server.js/rv-8984d81a9c.webp",
+    10: "https://klwdkwd26-bot.github.io/server-server.js/rv-45414303a0.webp",
+    20: "https://klwdkwd26-bot.github.io/server-server.js/rv-9038ab3d72.webp",
+    30: "https://klwdkwd26-bot.github.io/server-server.js/rv-b352132249.webp",
+    50: "https://klwdkwd26-bot.github.io/server-server.js/rv-035d281521.webp",
+    100: "https://klwdkwd26-bot.github.io/server-server.js/rv-ef25f47d12.webp",
+    1000: "https://klwdkwd26-bot.github.io/server-server.js/rv-3c31f9b487.webp"
   };
   function ensureLwStyle() {
     if ($("rv-lwc-style")) return;
@@ -6222,7 +6222,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   }
 
   /* ===== 🌄 خلفية الغرفة (7000 عملة / 15 يوم — للمالك فقط) ===== */
-  var RBG_DEFAULT_IMG = "https://prince12e.github.io/server-server.js/rv-1de890c351.webp";
+  var RBG_DEFAULT_IMG = "https://klwdkwd26-bot.github.io/server-server.js/rv-1de890c351.webp";
   var RBG = { roomId: "", data: null, timer: null, def: "", defLoaded: false };
   function rbgApply() {
     var layer = $("room-bg-layer"); if (!layer) return;
@@ -7408,8 +7408,8 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
    * =================================================================== */
   /* ===== شريط الفوز بهدايا الحظ (Lucky Win Banner) — تصميم CSS احترافي بدون صور ===== */
   /* صور نافذة هدية الحظ مدمجة جوه الملف (مفيش ملفات صور لوحدها) */
-  var LP_FRAME_SRC = "https://prince12e.github.io/server-server.js/rv-41ee4d3641.webp";
-  var LP_TIGER_SRC = "https://prince12e.github.io/server-server.js/rv-bf07040c88.webp";
+  var LP_FRAME_SRC = "https://klwdkwd26-bot.github.io/server-server.js/rv-41ee4d3641.webp";
+  var LP_TIGER_SRC = "https://klwdkwd26-bot.github.io/server-server.js/rv-bf07040c88.webp";
   var gbQueue = [], gbBusy = false, gbSeen = {};
   function ensureGiftBannerStyle() {
     if ($("rv-gb-style")) return;
@@ -7475,13 +7475,13 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   /* [لون المبلغ, لون التوهج, لون شارة ×] */
   var GB_TIER_COL = {5:["#e9e1ff","rgba(150,120,255,.9)","#8a6bff"],10:["#c8ffc4","rgba(60,255,120,.85)","#18b857"],20:["#fff0b3","rgba(255,130,30,.95)","#ff7a1a"],30:["#ffe1f6","rgba(255,60,200,.9)","#e61ea8"],50:["#e0fbff","rgba(60,210,255,.95)","#1aa8ff"],100:["#fff2a8","rgba(255,70,40,.95)","#d4151f"],1000:["#fff2a8","rgba(255,205,60,1)","#ff9d00"]};
   var GB_TIER_IMG = {
-    5: "https://prince12e.github.io/server-server.js/rv-e29feb806e.webp",
-    10: "https://prince12e.github.io/server-server.js/rv-2c7cd75c84.webp",
-    20: "https://prince12e.github.io/server-server.js/rv-fb6a836dd0.webp",
-    30: "https://prince12e.github.io/server-server.js/rv-2518b2331b.webp",
-    50: "https://prince12e.github.io/server-server.js/rv-1159ae45af.webp",
-    100: "https://prince12e.github.io/server-server.js/rv-4940bce64d.webp",
-    1000: "https://prince12e.github.io/server-server.js/rv-25a691d2ee.webp"
+    5: "https://klwdkwd26-bot.github.io/server-server.js/rv-e29feb806e.webp",
+    10: "https://klwdkwd26-bot.github.io/server-server.js/rv-2c7cd75c84.webp",
+    20: "https://klwdkwd26-bot.github.io/server-server.js/rv-fb6a836dd0.webp",
+    30: "https://klwdkwd26-bot.github.io/server-server.js/rv-2518b2331b.webp",
+    50: "https://klwdkwd26-bot.github.io/server-server.js/rv-1159ae45af.webp",
+    100: "https://klwdkwd26-bot.github.io/server-server.js/rv-4940bce64d.webp",
+    1000: "https://klwdkwd26-bot.github.io/server-server.js/rv-25a691d2ee.webp"
   };
   function ensureTierBannerStyle() {
     if ($("rv-tb-style")) return;
@@ -9908,7 +9908,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     var r = getRoom(UI.roomId); if (!r) return;
     if (!ytCanControl(r)) { toast(r.yt && r.yt.on ? "التحكم في الفيديو للمالك والمشرفين فقط" : "تشغيل اليوتيوب للمالك والمشرفين فقط"); return; }
     var on = !!(r.yt && r.yt.on);
-    openSheet("<h3><img src='https://prince12e.github.io/server-server.js/rv-64e737e934.webp' alt='' style='width:26px;height:auto;vertical-align:middle;margin-inline-end:6px'>يوتيوب</h3><div class='actlist'>" +
+    openSheet("<h3><img src='https://klwdkwd26-bot.github.io/server-server.js/rv-64e737e934.webp' alt='' style='width:26px;height:auto;vertical-align:middle;margin-inline-end:6px'>يوتيوب</h3><div class='actlist'>" +
       "<input id='yt-url' type='text' dir='ltr' autocomplete='off' autocapitalize='off' placeholder='الصق رابط الفيديو هنا' style='width:100%;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:inherit;font-size:14px;font-family:inherit' />" +
       "<button id='yt-go' type='button'>▶️ " + (on ? "تغيير الفيديو" : "تشغيل في الغرفة") + "</button>" +
       (on ? "<button class='danger' id='yt-off' type='button'>✖ إغلاق وضع اليوتيوب</button>" : "") + "</div>");
@@ -10093,7 +10093,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     if (av && S && S.me && !UI.isGuest) { e.preventDefault(); openUserProfile(S.me.id); }
   });
 
-  var CB_IMG = { heart: "https://prince12e.github.io/server-server.js/rv-10a327e2b6.webp", banner: "https://prince12e.github.io/server-server.js/rv-661e8645e1.webp" };
+  var CB_IMG = { heart: "https://klwdkwd26-bot.github.io/server-server.js/rv-10a327e2b6.webp", banner: "https://klwdkwd26-bot.github.io/server-server.js/rv-661e8645e1.webp" };
   /* 💞 CB في الروم: قلب نابض لو الاتنين جنب بعض، وسلسلة قلوب لو بعيد */
   var CB_SEAT_CSS = "#room-seats{position:relative}.cb-mid{position:absolute;width:52px;height:auto;transform:translate(-50%,-50%);pointer-events:none;z-index:7;will-change:transform}.cb-flow{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:visible}.cb-flow i{position:absolute;left:0;top:0;font-style:normal;font-size:15px;line-height:1;color:#ff4d8d;text-shadow:0 0 8px rgba(255,77,141,.9);opacity:0;will-change:transform,opacity;animation:cbFlow 1.8s linear infinite}@keyframes cbFlow{0%{opacity:0;transform:translate(var(--x0),var(--y0)) scale(.5)}12%{opacity:1}88%{opacity:1}100%{opacity:0;transform:translate(var(--x1),var(--y1)) scale(.9)}}";
   if (!$("cb-seat-style")) { var cbss = document.createElement("style"); cbss.id = "cb-seat-style"; cbss.textContent = CB_SEAT_CSS; document.head.appendChild(cbss); }
@@ -10251,7 +10251,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     /* الكرة الكريستال الأصلية (بدون تغيير) */
     crystal: { img: null, pill: null },
     /* 🛋️ كرسي بنفسجي زجاجي */
-    sofa: { img: "https://prince12e.github.io/server-server.js/rv-a1629add77.webp", glow: "rgba(167,139,250,.75)",
+    sofa: { img: "https://klwdkwd26-bot.github.io/server-server.js/rv-a1629add77.webp", glow: "rgba(167,139,250,.75)",
             pill: { border: "#a78bfa", bg: "linear-gradient(180deg,#2e1773,#14083f)", glow: "rgba(167,139,250,.6)", color: "#ffffff", font: "10.5px" } },
     /* 🎙️ مايك نيون صغير للغرف الكبيرة */
     neon: { img: "data:image/svg+xml," + encodeURIComponent(RV_NEON_SVG).replace(/'/g, "%27"), glow: "rgba(244,114,182,.7)",
