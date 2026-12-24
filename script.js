@@ -1989,6 +1989,7 @@
   function resetInMemoryStateForSession(userId, isGuestVal) {
     S = baseEmptyState(userId, isGuestVal);
     global.S = S;
+    UI.profileSynced = false;
     UI.dmId = null; UI.roomId = null; UI.floatingRoomId = null; UI.dmLimits = {}; UI.activeDmListenerLimits = {};
     UI.pfSocialQ = ""; UI.pfSocialLimit = CONFIG.socialPageSize; UI.pendingSeatActionAt = 0;
     if ($("chat-view")) $("chat-view").classList.remove("open");
@@ -2104,7 +2105,7 @@
 
   function save() {
     saveLocal();
-    if (!S || !S.me || !S.me.id || UI.isGuest) return;
+    if (!S || !S.me || !S.me.id || UI.isGuest || !UI.profileSynced) return;
     var xpVal = Math.max(Number(S.me.xp || 0), Number(((cloud.usersMap || {})[S.me.id] || {}).xp || 0)), charmVal = Number(S.me.charm || 0);
     S.me.xp = xpVal;
     var lv = computeLevelFromXp(xpVal), cLv = getCharmLevel(charmVal);
@@ -2533,6 +2534,7 @@
   }
 
   function attachRealtimeListeners(myId) {
+    UI.profileSynced = true;
     if (!cloud.on || !cloud.db || cloud.synced || UI.isGuest) return;
     cloud.synced = true;
     UI.loadingRooms = true;
@@ -2883,6 +2885,16 @@
     });
   }
 
+  var profilePrefetch = null;
+  function rvPrefetchProfile(uid) {
+    if (!cloud.on || !cloud.db) return null;
+    if (!profilePrefetch || profilePrefetch.uid !== uid || Date.now() - profilePrefetch.t > 15000) {
+      var p = Promise.all([cloud.db.ref("users/" + uid).once("value"), cloud.db.ref("publicProfiles/" + uid).once("value")]);
+      p.catch(function () { profilePrefetch = null; });
+      profilePrefetch = { uid: uid, t: Date.now(), p: p };
+    }
+    return profilePrefetch.p;
+  }
   async function syncUserCloudProfile(targetId) {
     var myId = targetId;
     if (!myId) return;
@@ -2893,10 +2905,8 @@
       return;
     }
     try {
-      var results = await Promise.all([
-        cloud.db.ref("users/" + myId).once("value"),
-        cloud.db.ref("publicProfiles/" + myId).once("value")
-      ]);
+      var results = await rvPrefetchProfile(myId);
+      profilePrefetch = null;
       var priv = results[0].val() || {}, pub = results[1].val() || {};
       S.me = Object.assign({}, S.me, pub, priv, {
         id: myId, num: uidToAgoraNum(myId),
@@ -3025,7 +3035,9 @@
 
   async function handleAuthenticatedUserInner(gUser) {
     if (!gUser || !gUser.uid) return;
-    if (await rvBanCheck(gUser)) return;
+    rvPrefetchProfile(gUser.uid);
+    rvPrefetchRoom(UI.pendingRoom);
+    if (await rvBanCheck(gUser)) { rvForgetLast(); UI.pendingRoom = ""; return; }
     setAuthError(""); setGuestSession(false); UI.googleUser = gUser;
     var uidVal = gUser.uid;
     loadUserLocalCache(uidVal, false);
@@ -3051,6 +3063,8 @@
     ensureAutoPersonalRoom(uidVal, S.me.name);
     scheduleRenderAll();
     hideSplash();
+    try { localStorage.setItem(LAST_UID_KEY, uidVal); } catch (e) { /* */ }
+    rvFlushPendingRoom();
     ckAutoOpen();
   }
 
@@ -3173,7 +3187,7 @@
     S.me.id = guestId; S.me.num = uidToAgoraNum(guestId); S.me.specialId = formatSpecialId(CONFIG.initialSpecialIdNumber);
     hideSplash();
     if (isOnboardDoneForUser(guestId, true)) {
-      UI.authReady = true; showAuthGate(false); saveLocal(); scheduleRenderAll();
+      UI.authReady = true; showAuthGate(false); saveLocal(); scheduleRenderAll(); rvFlushPendingRoom();
       toast("\u062a\u0645 \u0627\u0644\u062f\u062e\u0648\u0644 \u0643\u0632\u0627\u0626\u0631");
     } else {
       showAuthGate(true, "onboard");
@@ -3813,7 +3827,17 @@
     if (!box) return;
     box.innerHTML = list.length ? list.map(roomCardHTML).join("") : (cloud && cloud.on && !UI.isGuest && !UI.roomsSynced ? '<div class="gift-showcase-empty">\u062c\u0627\u0631\u064a \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u063a\u0631\u0641\u2026</div>' : '<div class="gift-showcase-empty">\u0644\u0627 \u062a\u0648\u062c\u062f \u063a\u0631\u0641 \u062d\u0627\u0644\u064a\u0627\u064b</div>');
     bindRoomCards(box);
+    if (boxId === "home-rooms") rvSaveHomeSnap(box, list);
     if ((boxId === "home-rooms" || (boxId === "rooms-list" && UI.rfilter !== "mine")) && global.RVRoomFrames) global.RVRoomFrames.apply(box, list.map(function (r) { return { id: String(r.id), owner: String(r.owner || ""), uid: roomDisplayId(r), n: count(r) }; }), cloud && cloud.db);
+  }
+
+  var homeSnapTimer = null;
+  function rvSaveHomeSnap(box, list) {
+    if (!UI.roomsSynced || UI.country || UI.query || !list.length) return;
+    clearTimeout(homeSnapTimer);
+    homeSnapTimer = setTimeout(function () {
+      try { var h = box.innerHTML; if (h.length < 400000) localStorage.setItem("rv_home_snap_v1", h); } catch (e) { /* */ }
+    }, 1500); /* بعد ما إطارات الغرف تترسم */
   }
 
   var bannerTimer = null;
@@ -6206,6 +6230,26 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     initBackButton();
   }
 
+  var LAST_UID_KEY = "rv_last_uid";
+  function rvLastUid() { try { return localStorage.getItem(LAST_UID_KEY) || ""; } catch (e) { return ""; } }
+  function rvForgetLast() { try { localStorage.removeItem(LAST_UID_KEY); } catch (e) { /* */ } }
+  function rvInstantOpen() {
+    var uid = rvLastUid(); if (!uid) return;
+    try {
+      loadUserLocalCache(uid, false);
+      S.me.id = uid; S.me.num = uidToAgoraNum(uid);
+      seedRoomsFromCache();
+      scheduleRenderAll();
+      hideSplash();
+    } catch (e) { /* نكمل بالطريقة العادية */ }
+  }
+  /* الضغطة اللي حصلت قبل ما الاتصال يجهز تتنفذ أول ما يجهز */
+  function rvFlushPendingRoom() {
+    var id = UI.pendingRoom; if (!id || !UI.authReady) return;
+    UI.pendingRoom = "";
+    openRoom(id);
+  }
+
   function boot() {
     global.__RV_BOOTED = true;
     resetInMemoryStateForSession("guest_session", false);
@@ -6215,12 +6259,14 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     /* 🔔 أول ما أي مستخدم (جديد أو قديم) يفتح التطبيق نطلب منه إذن الإشعارات */
     setTimeout(function () { try { rvAskStartupPermissions().catch(function () { /* */ }); } catch (e) { /* */ } }, 2500);
     if (isGuestSession()) setGuestSession(false);
+    UI.pendingRoom = global.__rvPendingRoom || "";
+    rvInstantOpen();
     if (cloudOk && cloud.auth) {
       cloud.auth.getRedirectResult().catch(function () {});
       cloud.auth.onAuthStateChanged(function (u) {
         if (u && u.isAnonymous) { try { cloud.auth.signOut(); } catch (e) { /* */ } hideSplash(); showAuthGate(true, "login"); }
         else if (u) handleAuthenticatedUser(u);
-        else { hideSplash(); showAuthGate(true, "login"); }
+        else { rvForgetLast(); UI.pendingRoom = ""; hideSplash(); showAuthGate(true, "login"); }
       });
     } else { hideSplash(); showAuthGate(true, "login"); }
     setTimeout(function () {
@@ -6404,11 +6450,23 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     body.querySelectorAll(".rbgg-card[data-i]").forEach(function (b) { b.onclick = function () { rbgOpenPreview(RBG.items[Number(b.getAttribute("data-i"))]); }; });
   }
 
+  /* نقرأ بيانات الغرفة المطلوبة بالتوازي مع تجهيز الحساب بدل ما نستنى بعده */
+  var roomPrefetch = null;
+  function rvPrefetchRoom(id) {
+    if (!id || !cloud.db || (roomPrefetch && roomPrefetch.id === id && Date.now() - roomPrefetch.t < 5000)) return;
+    var p = roomRef(id).once("value"); p.catch(function () { roomPrefetch = null; });
+    roomPrefetch = { id: id, t: Date.now(), p: p };
+  }
   async function openRoom(id) {
+    UI.userPicked = true;
+    if (cloud.on && !UI.isGuest && !UI.authReady) { UI.pendingRoom = id; if (UI.googleUser) rvPrefetchRoom(id); toast("جاري دخول الغرفة…"); return; }
+    if (cloud.on && !UI.isGuest && !UI.roomsSynced) toast("جاري دخول الغرفة…");
     /* قبل ما المزامنة تخلص: نجيب بيانات الغرفة كاملة (كلمة السر/الحظر/المقاعد) */
     if (cloud.on && cloud.db && !UI.isGuest && !UI.roomsSynced) {
       try {
-        var full = (await roomRef(id).once("value")).val();
+        rvPrefetchRoom(id);
+        var full = (await roomPrefetch.p).val();
+        roomPrefetch = null;
         if (full) { var nr = normalizeRoom(id, full); S.rooms = (S.rooms || []).filter(function (x) { return x.id !== id; }).concat([nr]); }
       } catch (e) { toast("لسه بنحمّل الغرفة، حاول تاني"); return; }
     }
@@ -10052,6 +10110,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       if (bootTried) return true;
       if (!S || !S.me || !S.me.id || !UI.roomsSynced) return false;
       bootTried = true;
+      if (UI.userPicked) return true; /* المستخدم اختار غرفة بنفسه */
       var d = null; try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { /* */ }
       if (!d || d.uid !== S.me.id || Date.now() - Number(d.t || 0) > 30 * 60 * 1000) { clearSaved(); return true; }
       var r = getRoom(d.id); if (!r || UI.roomId || UI.floatingRoomId) return true;
