@@ -3315,6 +3315,14 @@ async function gdlSettle(id) {
   await sumRef.set(summary);
   GDL_MEM.settled.set(id, summary); GDL_MEM.hist = null;
   await db.ref("greedylion/history/" + id).set({ winner, t: Date.now() }).catch(()=>{});
+  /* 📣 بانر الفايزين لكل المستخدمين (أعلى 3) — مرة واحدة لكل جولة */
+  try {
+    const bc = await db.ref("greedylion/rounds/" + id + "/bannerDone").transaction((v) => (v ? undefined : true));
+    if (bc.committed && winners.length) {
+      const minW = Math.max(0, Number(await getSetting("gdlBannerMin", 0)) || 0);
+      for (const w of winners.filter((w) => w.win >= minW).slice(0, 3)) await pushGameWinBanner("gdl", "GREEDY LION", w, { round: id });
+    }
+  } catch (e) { console.error("[greedylion banner]", e.message); }
   { const o = gdlLbKeys(Date.now() - 3 * 86400000), w = gdlLbKeys(Date.now() - 21 * 86400000); db.ref("greedylion/lb/day/" + o.day).remove().catch(() => {}); db.ref("greedylion/lb/week/" + w.week).remove().catch(() => {}); }
   if (pot || paid) db.ref("greedylion/rounds/" + id + "/statsDone").transaction((v) => (v ? undefined : true)).then((sc) => { if (!sc.committed) return; return db.ref("greedylion/stats").transaction((st) => { st = st || {}; return { bets: (Number(st.bets) || 0) + pot, paid: (Number(st.paid) || 0) + paid, rounds: (Number(st.rounds) || 0) + 1 }; }); }).catch(() => {});
   db.ref("greedylion/rounds/" + (id - 200)).remove().catch(() => {});

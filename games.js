@@ -1244,5 +1244,5 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
     return closeList();
   }
 
-  window.RVGames = { open: openList, close: closeTop, openLucky: openLucky, openGreedyLion: openGreedyLion, symImg: function (k) { return (SYM[k] && SYM[k].img) || ""; } };
+  window.RVGames = { icon: function (k) { var g = gamesCfg().filter(function (x) { return x.id === k; })[0]; return (g && g.icon) || (BUILTIN[k] && BUILTIN[k].icon) || ""; }, open: openList, close: closeTop, openLucky: openLucky, openGreedyLion: openGreedyLion, symImg: function (k) { return (SYM[k] && SYM[k].img) || ""; } };
 })();

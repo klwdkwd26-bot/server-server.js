@@ -7748,6 +7748,34 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       renderRoomChat();
     } catch (e) { /* */ }
   }
+  /* 🏆 بانر فايز الألعاب: تحت الشاشة، صورة اللعبة + اسم المستخدم، لكل المستخدمين */
+  var GW_ID = { l77: "lucky77", gdl: "greedylion", tpt: "teenpatti", crash: "crash" };
+  var gwQueue = [], gwBusy = false;
+  function gwNext() {
+    if (gwBusy || !gwQueue.length) return;
+    gwBusy = true;
+    var ev = gwQueue.shift();
+    if (!$("rv-gw-style")) {
+      var st = document.createElement("style"); st.id = "rv-gw-style";
+      st.textContent = "#rv-gw{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);z-index:100000;pointer-events:none;display:flex;justify-content:center}" +
+        "#rv-gw .b{position:relative;width:min(98vw,460px);aspect-ratio:2172/724;container-type:inline-size;background:url(./win-banner.webp) center/100% 100% no-repeat}" +
+        "#rv-gw .g{position:absolute;left:81%;top:37%;width:13.4%;height:38%;display:grid;place-items:center;overflow:hidden;border-radius:18%;background:#2a0766;font-size:7cqw}" +
+        "#rv-gw .g img{width:100%;height:100%;object-fit:cover}" +
+        "#rv-gw .n{position:absolute;left:27%;width:48%;top:54%;height:24%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:5cqw;text-shadow:0 1px 3px #000}" +
+        "#rv-gw .n b{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;unicode-bidi:plaintext}";
+      document.head.appendChild(st);
+    }
+    var layer = $("rv-gw");
+    if (!layer) { layer = document.createElement("div"); layer.id = "rv-gw"; document.body.appendChild(layer); }
+    var el = document.createElement("div"); el.className = "b";
+    el.innerHTML = '<div class="g">🎮</div><div class="n"><b>' + esc(String(ev.fromName || "") || "مستخدم") + '</b></div>';
+    var icon = global.RVGames && global.RVGames.icon ? global.RVGames.icon(GW_ID[ev.kind]) : "";
+    if (icon) { var im = document.createElement("img"); im.alt = ""; im.src = icon; el.firstChild.textContent = ""; el.firstChild.appendChild(im); }
+    layer.appendChild(el);
+    playWinSound();
+    if (el.animate) el.animate([{ transform: "translateX(-110vw)" }, { transform: "translateX(0)", offset: 0.15 }, { transform: "translateX(0)", offset: 0.85 }, { transform: "translateX(110vw)" }], { duration: 4000, fill: "both", easing: "ease-in-out" });
+    setTimeout(function () { el.remove(); gwBusy = false; setTimeout(gwNext, 150); }, 4000);
+  }
   function queueGiftBanner(ev) {
     var isWin = !!ev && Number(ev.win) > 0;
     var isGift = !!ev && !ev.kind && ev.win == null && !!ev.giftId && Number(ev.p) > 0; /* هدية عادية */
@@ -7761,6 +7789,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     gbSeen["sig:" + sig] = { t: tn, app: fromApp };
     lwLocalAdd(ev); /* كارت المكسب يظهر في شات أي غرفة مفتوحة، مش بس غرفة الفايز */
     if (!winBannerOn()) return; /* المستخدم قفل الشريط العلوي */
+    if (GW_ID[ev.kind]) { if (gwQueue.length >= 8) gwQueue.shift(); gwQueue.push(ev); gwNext(); return; }
     if (isWin) gbQueue = gbQueue.filter(function (q) { return !(Number(q.win) > 0 && q.from && q.from === ev.from && (q.giftId || q.gid) === (ev.giftId || ev.gid)); });
     if (gbQueue.length >= 8) gbQueue.shift(); /* منع التكدس */
     if (!ev.kind && Number(ev.tier) >= 100) gbQueue.unshift(ev); else gbQueue.push(ev);
