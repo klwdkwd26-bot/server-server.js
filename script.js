@@ -3080,6 +3080,7 @@
     scheduleRenderAll();
     hideSplash();
     try { localStorage.setItem(LAST_UID_KEY, uidVal); } catch (e) { /* */ }
+    if (global.rvAd) global.rvAd.afterLogin();
     rvFlushPendingRoom();
     ckAutoOpen();
   }
@@ -3722,6 +3723,7 @@
   }
   /* زر الرجوع: خطوة واحدة لورا كل مرة — أعلى نافذة ← شاشة الشات ← الغرفة ← الصفحة السابقة ← (الرئيسية: ضغطتين للخروج) */
   function handleBack() {
+    if (global.rvAd && global.rvAd.close()) return true;
     if (global.RVPromo && global.RVPromo.back()) return true;
     var L = backLayers();
     for (var i = 0; i < L.length; i++) { var r; try { r = L[i].close(); } catch (er) { r = false; } if (r !== false) return true; }
