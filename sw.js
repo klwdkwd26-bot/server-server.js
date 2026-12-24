@@ -1,7 +1,7 @@
 // Service worker: تحديثات تلقائية بدون ما تغيّر رقم النسخة كل مرة.
 // - الصفحات وملفات الكود (js/css): الشبكة أولاً (مع تحقق سريع من التغيير) ولو النت بطيء/مقطوع نرجع للكاش.
 // - الصور/الخطوط/الأصوات: من الكاش فوراً + تحديث في الخلفية.
-const CACHE = "rv-static-v13";
+const CACHE = "rv-static-v14";
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("rv-static-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())
@@ -15,7 +15,12 @@ self.addEventListener("fetch", e => {
   const isCode = /\.(js|css|json)$/i.test(u.pathname);
   const isMedia = /\.(png|webp|gif|jpe?g|svg|ico|mp3|woff2?)$/i.test(u.pathname);
   if (r.mode === "navigate" || (!isCode && !isMedia)) {            /* HTML: الشبكة أولاً */
-    e.respondWith(fetch(r).catch(() => caches.match(r)));
+    e.respondWith(caches.open(CACHE).then(async c => {
+      const key = keyOf(r), hit = await c.match(key);
+      const net = fetch(r).then(res => { if (res && res.ok) c.put(key, res.clone()); return res; });
+      if (!hit) return net;
+      return Promise.race([net, new Promise(ok => setTimeout(() => ok(hit), 3500))]).catch(() => hit);
+    }));
     return;
   }
   if (isCode) {
