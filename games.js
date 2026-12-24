@@ -1,3 +1,4 @@
+function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){return Array.from(new Intl.Segmenter().segment(s),function(x){return x.segment}).slice(0,n).join("")}return Array.from(s).slice(0,n).join("")}
 /* REAL VOICE — قسم الألعاب + لعبة LUCKY 77 🎰
    - بيتحمّل بعد script.js وبيستخدم RV_BRIDGE (api / toast / me / settings).
    - ترتيب الألعاب وإظهارها/إخفاؤها من لوحة التحكم ← 🎮 الألعاب (app_settings/games).
@@ -522,7 +523,7 @@
     $("gdl-cup").addEventListener("click",function(e){var t=e.target.closest("[data-cr]");if(t)gdShowCup(t.getAttribute("data-cr"));});
     gdRenderChips();gdAvatar();
   }
-  function gdAvatar(){var m=B.me()||{},el=$("gdl-av");if(!el)return;el.innerHTML=m.photo?`<img src="${esc(m.photo)}" alt="" style="width:100%;height:100%;object-fit:cover">`:esc((m.name||"👤").slice(0,1));}
+  function gdAvatar(){var m=B.me()||{},el=$("gdl-av");if(!el)return;el.innerHTML=m.photo?`<img src="${esc(m.photo)}" alt="" style="width:100%;height:100%;object-fit:cover">`:esc(rvCut(m.name||"👤",1));}
   function gdRenderChips(){
     var host=$("gdl-chips");if(!host)return;
     if(GD.chip>=GD.chips.length)GD.chip=0;
@@ -578,7 +579,7 @@
     var list=(r&&r.list)||[];
     if(!list.length)return '<div class="gdl-hl" style="display:block;text-align:center">لا يوجد فائزون بعد — كن أول مركز 🥇</div>';
     var pic=function(x){return '<div class="pic">'+gdImg(x)+'</div>';};
-    var pod='<div class="gdl-pd">'+[1,0,2].map(function(i){var x=list[i];if(!x)return '<div class="pdi"></div>';return '<div class="pdi p'+(i+1)+'">'+(i===0?'<div class="crown">👑</div>':'')+pic(x)+'<div class="pn">'+esc(String(x.name).slice(0,10))+'</div><div class="pw">🪙 '+gdK(x.win)+'</div><div class="pb">'+(i+1)+'</div></div>';}).join("")+'</div>';
+    var pod='<div class="gdl-pd">'+[1,0,2].map(function(i){var x=list[i];if(!x)return '<div class="pdi"></div>';return '<div class="pdi p'+(i+1)+'">'+(i===0?'<div class="crown">👑</div>':'')+pic(x)+'<div class="pn">'+esc(rvCut(x.name,10))+'</div><div class="pw">🪙 '+gdK(x.win)+'</div><div class="pb">'+(i+1)+'</div></div>';}).join("")+'</div>';
     var rows=list.slice(3).map(function(x){return '<div class="gdl-lr'+(x.me?' me':'')+'"><span class="rk">'+x.rank+'</span>'+pic(x)+'<span class="ln">'+esc(x.name)+'</span><b>🪙 '+gdFmt(x.win)+'</b></div>';}).join("");
     var me=r.me?'<div class="gdl-lr me" style="margin-top:8px"><span class="rk">'+r.me.rank+'</span><span></span><span class="ln">ترتيبك أنت</span><b>🪙 '+gdFmt(r.me.win)+'</b></div>':'<div class="gdl-lr" style="margin-top:8px;display:block;text-align:center;border:0">لسه ملكش مركز — اكسب جولة وادخل الكاس</div>';
     return pod+rows+me;
@@ -601,7 +602,7 @@
   }
   function gdShowResult(last){
     var f=gdFood(last.winner),mine=last.mine||{},ws=last.winners||[];
-    var top=ws.slice(0,3).map(function(w,i){var nm=esc(String(w.name||"لاعب").slice(0,10));var pic=gdImg(w);return `<div class="gdl-w"><div class="pic">${pic}</div><div class="nm2">${nm}</div><div style="margin-top:2px;color:#ffe14a">🪙 ${gdK(w.win)}</div></div>`;}).join("")||'<div style="opacity:.8;font-weight:800">لا يوجد فائزون في هذه الجولة</div>';
+    var top=ws.slice(0,3).map(function(w,i){var nm=esc(rvCut(w.name||"لاعب",10));var pic=gdImg(w);return `<div class="gdl-w"><div class="pic">${pic}</div><div class="nm2">${nm}</div><div style="margin-top:2px;color:#ffe14a">🪙 ${gdK(w.win)}</div></div>`;}).join("")||'<div style="opacity:.8;font-weight:800">لا يوجد فائزون في هذه الجولة</div>';
     var p=$("gdl-pop"),left=4;
     p.innerHTML=`<div class="gdl-rc"><div class="gdl-burst"></div><div class="gdl-cd" id="gdl-cd">(4s)</div>
       <img class="gdl-wimg" src="${f?f.img:''}" alt=""><h4>${f?f.name:''} — نتائج الجولة ${last.id%1000000}</h4>
@@ -677,7 +678,7 @@
   function gdShowStand(last){
     var el=$("gdl-stand");if(!el)return;
     var f=gdFood(last.winner),ws=(last.winners||[]).slice(0,6),wc=Number(last.wc)||ws.length;
-    var body=ws.length?'<div class="sr">'+ws.map(function(w,i){return '<div class="si" style="--i:'+i+'"><div class="sp">'+gdImg(w)+'</div><span>'+esc(String(w.name||"لاعب").slice(0,8))+'</span><b>+'+gdK(w.win)+'</b></div>';}).join("")+'</div>':'<div class="sn">مفيش حد كان واقف على الرهان ده</div>';
+    var body=ws.length?'<div class="sr">'+ws.map(function(w,i){return '<div class="si" style="--i:'+i+'"><div class="sp">'+gdImg(w)+'</div><span>'+esc(rvCut(w.name||"لاعب",8))+'</span><b>+'+gdK(w.win)+'</b></div>';}).join("")+'</div>':'<div class="sn">مفيش حد كان واقف على الرهان ده</div>';
     var more=wc>ws.length?'<div class="sm">+ '+(wc-ws.length)+' لاعب آخرين</div>':'';
     el.innerHTML='<div class="st">🏆 الواقفون على الرهان</div><div class="sh"><img src="'+(f?f.img:'')+'" alt=""><span>'+(f?f.name:'')+'</span><em>×'+(f?f.mult:'')+'</em></div>'+body+more;
     el.classList.add("on");GD.standOn=true;

@@ -6,7 +6,7 @@
 <script>
 /* شاشة أمان بدل البياض: لو التطبيق ما فتحش، نوضّح السبب ونعرض إعادة المحاولة */
 (function(){var err="";window.addEventListener("error",function(e){if(!err&&e&&e.message)err=e.message+" @"+String(e.filename||"").split("/").pop()+":"+e.lineno;});
-setTimeout(function(){if(window.RV)return;var d=document.createElement("div");d.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#14082b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font:16px sans-serif;direction:rtl";
+setTimeout(function(){if(window.RV)return;var d=document.createElement("div");d.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#14082b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font:16px RVFancy,sans-serif;direction:rtl";
 d.innerHTML="<p>التطبيق بياخد وقت في التحميل. تأكد من النت وحاول تاني.</p><button style='padding:12px 28px;border:0;border-radius:24px;background:#8b3dff;color:#fff;font-size:16px'>إعادة المحاولة</button><small style='margin-top:18px;opacity:.6;direction:ltr;word-break:break-all'></small>";
 d.querySelector("button").onclick=function(){location.reload()};d.querySelector("small").textContent=(err||"")+" | "+((navigator.userAgent.match(/Chrome\/\d+/)||[""])[0]);
 (document.body||document.documentElement).appendChild(d);var t=setInterval(function(){if(window.RV){d.remove();clearInterval(t)}},1000);},25000);})();
@@ -19,7 +19,7 @@ d.querySelector("button").onclick=function(){location.reload()};d.querySelector(
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="REAL VOICE" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="preload" as="script" href="./script.js?v=211" />
+  <link rel="preload" as="script" href="./script.js?v=212" />
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 
@@ -62,7 +62,7 @@ d.querySelector("button").onclick=function(){location.reload()};d.querySelector(
       min-height: 100%;
       background-color: var(--bg);
       color: var(--ink);
-      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      font-family: RVFancy,"Segoe UI", Tahoma, Arial, sans-serif;
       overflow-x: hidden;
     }
 
@@ -1788,7 +1788,7 @@ d.querySelector("button").onclick=function(){location.reload()};d.querySelector(
 /* ===== RV FINAL DESIGN SYSTEM v38 (آخر قواعد = الأعلى أولوية) ===== */
 :root{--frame-scale:1.1;--r-sm:10px;--r-md:16px;--r-lg:22px;--shadow-1:0 6px 20px rgba(0,0,0,.28);--shadow-2:0 14px 40px rgba(0,0,0,.38);--brand-grad:linear-gradient(135deg,var(--brand),var(--brand-2))}
 html,body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
-body{font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","Cairo",system-ui,sans-serif;line-height:1.5}
+body{font-family:RVFancy,"Segoe UI",Tahoma,"Noto Sans Arabic","Cairo",system-ui,sans-serif;line-height:1.5}
 button,input,select,textarea{font-family:inherit}
 .meta{font-size:12px;color:var(--muted)}
 /* الإطار: 110% من الصورة، متمركز، من الخارج فقط */
@@ -2539,7 +2539,7 @@ html,body{overscroll-behavior-y:auto}
 .me-st b{display:block;font-size:22px;font-weight:900}.me-st span{font-size:12.5px;color:#7c6aa6}
 .me-vip{display:flex;align-items:center;gap:12px;width:100%;min-height:104px;padding:14px 16px;border:2px solid #d8c3ff;border-radius:22px;background:linear-gradient(120deg,#2e1065,#6d28d9 55%,#a855f7);color:#fff!important;text-align:right;box-shadow:0 10px 22px rgba(91,33,182,.35)}
 .me-vip>i{width:54px;height:54px;flex:none;color:#fde68a}.me-vip svg,.me-tile svg,.me-row svg{width:100%;height:100%}
-.me-vip-tx{flex:1;min-width:0}.me-vip-tx b{display:block;font-size:30px;font-weight:900;font-family:serif;letter-spacing:2px}.me-vip-tx small{font-size:11.5px;color:#e9d5ff}
+.me-vip-tx{flex:1;min-width:0}.me-vip-tx b{display:block;font-size:30px;font-weight:900;font-family:RVFancy,serif;letter-spacing:2px}.me-vip-tx small{font-size:11.5px;color:#e9d5ff}
 .me-vip-lv{font-size:12px;font-weight:900;background:rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;white-space:nowrap}
 .me-card{margin-top:10px;background:#fff;border:1px solid #ddd0fb;border-radius:20px;overflow:hidden;box-shadow:0 6px 16px rgba(91,33,182,.08)}
 .me-tiles{display:grid;grid-template-columns:repeat(4,1fr);padding:14px 4px}
@@ -2702,7 +2702,7 @@ img.pf2-wi{width:46px;height:46px;object-fit:contain;flex:0 0 46px;filter:drop-s
 </style>
 <style id="rv-social">
 #room-view #room-mail-btn{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M3 5h13v9H9l-4 3v-3H3z' fill='%23c4a6ff'/%3E%3Cpath d='M18 9h3v9h-2v3l-4-3h-5v-1'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:center!important;background-size:62%!important;position:relative!important;overflow:visible!important}
-#room-mail-n{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 4px;box-sizing:border-box;border-radius:99px;background:#ef4444;color:#fff;font:900 11px/19px system-ui,sans-serif;border:1px solid #fff}
+#room-mail-n{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 4px;box-sizing:border-box;border-radius:99px;background:#ef4444;color:#fff;font:900 11px/19px RVFancy,system-ui,sans-serif;border:1px solid #fff}
 #room-mail-n.hidden{display:none!important}
 #rv-inbox{position:fixed;inset:0;z-index:205;background:rgba(5,2,18,.55);display:flex;align-items:flex-end;direction:rtl}
 .rvi-card{width:100%;height:72%;display:flex;flex-direction:column;border-radius:26px 26px 0 0;background:linear-gradient(180deg,#2b1166,#110828);color:#fff;border-top:1px solid #8b5cf6;padding:12px 12px var(--safe-bot,0px);box-sizing:border-box}
@@ -2795,6 +2795,11 @@ img.pf2-wi{width:46px;height:46px;object-fit:contain;flex:0 0 46px;filter:drop-s
 #room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .rv-pill-sys{color:#a5f3fc!important}
 #room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view .rv-tabs{background:rgba(14,5,38,.82)!important;border-radius:999px!important}
 </style>
+<style>@font-face{font-family:"RVFancy";src:url("./rv-fancy.woff") format("woff");unicode-range:U+0300-036F,U+0483-0489,U+1AB0-1AFF,U+1D00-1DFF,U+2070-209F,U+20D0-20FF,U+2100-214F,U+2460-24FF,U+2DE0-2DFF,U+FE20-FE2F,U+1D400-1D7FF,U+1F100-1F1AD;font-display:swap}
+/* rv-names: الأسماء المزخرفة */
+/* العلامات الصغيرة فوق الحروف ما تتقصش */
+.seat-name,.seatname-full,.gs-nm,.gx-nm,.rv-ch-name{unicode-bidi:plaintext}
+#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view#room-view #room-seats .seat .seat-name,.seatname-full,.gs-nm,.gx-nm,.rv-ch-name{overflow:clip!important;overflow-clip-margin:6px}</style>
 </head>
 <body>
   <div id="splash-screen">
@@ -3325,7 +3330,7 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
           <input id="ob-photo-input" type="file" accept="image/*" class="hidden" />
         </div>
         <label>الاسم المستعار</label>
-        <input id="ob-name" maxlength="24" placeholder="الرجاء إدخال لقبك" />
+        <input id="ob-name" maxlength="40" placeholder="الرجاء إدخال لقبك" />
         <label>منطقة/بلد</label>
         <select id="ob-country" class="ob-field"></select>
         <label>عيد الميلاد</label>
@@ -3670,12 +3675,12 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
 #chat-msgs .dm-bubble.me{min-height:0;padding:8px 12px;color:#fff;background:var(--brand-grad)}
 #chat-msgs .dm-bubble{max-width:74%}
 </style>
-<script src="./script.js?v=211"></script>
+<script src="./script.js?v=212"></script>
   <script src="./teenpatti.js?v=8"></script>
   <script src="./domino.js?v=1"></script>
-  <script src="./games.js?v=21"></script>
-<script src="./crash.js?v=13"></script>
-<script src="./envelopes.js?v=2"></script>
+  <script src="./games.js?v=22"></script>
+<script src="./crash.js?v=14"></script>
+<script src="./envelopes.js?v=3"></script>
   <script>
 /* ❄️ ثيم الشتاء للصفحة الرئيسية. لإلغائه: احذف سطر winter.js من index.html */
 (function () {
@@ -3807,7 +3812,7 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
     var soft = cur < (v.latestBuild || 0);
     if(!force && !soft) return;
     var o = document.createElement('div');
-    o.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:24px;direction:rtl;font-family:sans-serif';
+    o.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:24px;direction:rtl;font-family:RVFancy,sans-serif';
     o.innerHTML = '<div style="background:#1b1b2f;color:#fff;border-radius:16px;padding:24px;max-width:340px;width:100%;text-align:center">'
       + '<h3 style="margin:0 0 10px">تحديث جديد 🚀</h3>'
       + '<p style="margin:0 0 18px;line-height:1.6">' + (v.message || 'في نسخة جديدة من التطبيق.') + '</p>'

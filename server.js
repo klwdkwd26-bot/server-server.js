@@ -1,4 +1,5 @@
 /* REAL VOICE server — endpoints: GET /  |  POST /rtc-token  |  POST /initWallet  |  POST /sendGift */
+function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){return Array.from(new Intl.Segmenter().segment(s),function(x){return x.segment}).slice(0,n).join("")}return Array.from(s).slice(0,n).join("")}
 const express = require("express");
 const cors = require("cors");
 const admin = require("firebase-admin");
@@ -3326,7 +3327,7 @@ async function pushGameWinBanner(kind, label, w, extra) {
   try {
     if (Math.random() < 0.15) await cleanOldGiftBanners();
     const bref = db.ref("giftBanners").push();
-    await bref.set(Object.assign({ kind, from: w.uid, to: "", fromName: String(w.name || "").slice(0, 20), fromPhoto: String(w.photo || ""), win: Math.floor(w.win), n: label, t: admin.database.ServerValue.TIMESTAMP }, extra || {}));
+    await bref.set(Object.assign({ kind, from: w.uid, to: "", fromName: rvCut(w.name || "", 20), fromPhoto: String(w.photo || ""), win: Math.floor(w.win), n: label, t: admin.database.ServerValue.TIMESTAMP }, extra || {}));
     setTimeout(() => { bref.remove().catch(() => {}); }, 60000);
   } catch (e) { console.error("[winBanner " + kind + "]", e.message); }
 }
@@ -3406,7 +3407,7 @@ app.post("/crash/bet", auth, async (req, res) => {
     if (!sp.ok) return res.json({ ok: false, error: "رصيدك غير كافٍ" });
     parts = { main: sp.main, bonus: sp.bonus };
     const u = await gdlBrief(req.uid);
-    const bet = { amt, auto, name: String(u.name || "لاعب").slice(0, 14), photo: gdlPhoto(u.photo) || "" };
+    const bet = { amt, auto, name: rvCut(u.name || "لاعب", 14), photo: gdlPhoto(u.photo) || "" };
     const ref = crRef("rounds/" + c.id + "/bets/" + req.uid + "/" + slot);
     const t = await ref.transaction((v) => !v ? bet : v.out || v.amt + amt > cfg.maxBet ? undefined : { ...v, amt: v.amt + amt, auto });
     if (!t.committed || Date.now() >= c.betEnd) {
@@ -3899,7 +3900,7 @@ app.post("/teenpatti/bet", auth, async (req, res) => {
     parts = null;
     db.ref("teenpatti/rounds/" + id + "/pots/" + key).transaction((v) => (Number(v) || 0) + amount).catch(() => {});
     db.ref("teenpatti/rounds/" + id + "/who/" + uid).set({ name: brief.name, photo: brief.photo }).catch(() => {});
-    db.ref("teenpatti/rounds/" + id + "/feed").push({ s: slot, a: amount, u: uid, name: String(brief.name || "").slice(0, 20), photo: brief.photo || "", t: Date.now() }).catch(() => {});
+    db.ref("teenpatti/rounds/" + id + "/feed").push({ s: slot, a: amount, u: uid, name: rvCut(brief.name || "", 20), photo: brief.photo || "", t: Date.now() }).catch(() => {});
     res.json({ ok: true, id, my: tpMine(r.snapshot.val()), balance: sp.wallet.balance });
   } catch (e) {
     console.error("[teenpatti/bet]", e);

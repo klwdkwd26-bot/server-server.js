@@ -17,7 +17,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-padding-top:calc(72px + var(--safe-t))}
 body{margin:0;background:var(--bg);color:var(--ink);
-  font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;font-size:14px;line-height:1.55}
+  font-family:"Cairo",RVFancy,"Segoe UI",Tahoma,Arial,sans-serif;font-size:14px;line-height:1.55}
 .hidden{display:none!important}
 button{font-family:inherit}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}

@@ -573,7 +573,7 @@
       var b = document.getElementById("rv-voice-badge");
       if (!b) {
         b = document.createElement("div"); b.id = "rv-voice-badge";
-        b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(170px + env(safe-area-inset-bottom));z-index:9990;padding:6px 14px;border-radius:999px;font:700 12px system-ui,sans-serif;color:#fff;background:rgba(15,15,30,.92);border:1px solid #f59e0b;pointer-events:none;max-width:88vw;text-align:center;direction:rtl";
+        b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(170px + env(safe-area-inset-bottom));z-index:9990;padding:6px 14px;border-radius:999px;font:700 12px RVFancy,system-ui,sans-serif;color:#fff;background:rgba(15,15,30,.92);border:1px solid #f59e0b;pointer-events:none;max-width:88vw;text-align:center;direction:rtl";
         document.body.appendChild(b);
       }
       var t = document.getElementById("voice-status-text");
@@ -2939,7 +2939,7 @@
     if (rec && rec.until > 0) reason += "\n(ينتهي الحظر: " + new Date(rec.until).toLocaleString("ar-EG") + ")";
     var o = document.createElement("div");
     o.id = "rv-ban-screen";
-    o.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:#0d0d1a;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;direction:rtl;font-family:sans-serif;text-align:center";
+    o.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:#0d0d1a;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;direction:rtl;font-family:RVFancy,sans-serif;text-align:center";
     var box = document.createElement("div");
     box.style.cssText = "max-width:340px;width:100%";
     var h = document.createElement("div"); h.style.cssText = "font-size:56px;margin-bottom:8px"; h.textContent = "🚫";
@@ -4033,7 +4033,7 @@
 /* ===== 🏅 REAL VOICE badges: وكلاء الشحن + مستوى الثروة + الجاذبية (SVG/CSS بدون صور) ===== */
 var RVB = (function () {
   var uid = 0;
-  var CSS = ".rvb{--a:#1d4ed8;--b:#0b1f5c;--c:#7dd3fc;--t:#fff;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 11px 0 4px;border-radius:999px;font:800 12px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;letter-spacing:.2px;color:var(--t);background:linear-gradient(135deg,var(--a),var(--b));border:1.5px solid var(--c);box-shadow:0 2px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.45);position:relative;overflow:hidden;white-space:nowrap;direction:ltr;vertical-align:middle;text-shadow:0 1px 2px rgba(0,0,0,.45)}" +
+  var CSS = ".rvb{--a:#1d4ed8;--b:#0b1f5c;--c:#7dd3fc;--t:#fff;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 11px 0 4px;border-radius:999px;font:800 12px/1 RVFancy,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;letter-spacing:.2px;color:var(--t);background:linear-gradient(135deg,var(--a),var(--b));border:1.5px solid var(--c);box-shadow:0 2px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.45);position:relative;overflow:hidden;white-space:nowrap;direction:ltr;vertical-align:middle;text-shadow:0 1px 2px rgba(0,0,0,.45)}" +
     ".rvb svg{width:19px;height:19px;flex:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}" +
     ".rvb:after{content:'';position:absolute;top:0;bottom:0;left:0;width:38%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);transform:translateX(-130%);animation:rvbShine 3.4s ease-in-out infinite}" +
     "@keyframes rvbShine{0%{transform:translateX(-130%)}55%,100%{transform:translateX(330%)}}" +
@@ -5613,7 +5613,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   function rvConfirmNotif() {
     return new Promise(function (resolve) {
       var o = document.createElement("div");
-      o.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px;direction:rtl;font-family:sans-serif";
+      o.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px;direction:rtl;font-family:RVFancy,sans-serif";
       var box = document.createElement("div");
       box.style.cssText = "background:#fff;color:#111;border-radius:14px;padding:22px;max-width:340px;width:100%";
       var t = document.createElement("h3"); t.style.cssText = "margin:0 0 10px;font-size:20px"; t.textContent = "تمكين إذن الإشعارات";
@@ -5768,7 +5768,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   function rvmAsk(title, text) {
     return new Promise(function (resolve) {
       var o = document.createElement("div");
-      o.style.cssText = "position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px;direction:rtl;font-family:sans-serif";
+      o.style.cssText = "position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px;direction:rtl;font-family:RVFancy,sans-serif";
       var box = document.createElement("div");
       box.style.cssText = "background:#fff;color:#111;border-radius:14px;padding:22px;max-width:340px;width:100%";
       var t = document.createElement("h3"); t.style.cssText = "margin:0 0 10px;font-size:20px"; t.textContent = title;
@@ -8421,7 +8421,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     Object.keys(map).forEach(function (k) { if (c[k]) css += map[k] + ":" + c[k] + " !important;"; });
     if (t.fontFamily) css += "--rv-font:" + t.fontFamily + ";";
     css += "}";
-    if (t.fontFamily) css += "body,button,input,textarea,select{font-family:var(--rv-font),system-ui,sans-serif !important}";
+    if (t.fontFamily) css += "body,button,input,textarea,select{font-family:RVFancy,var(--rv-font),system-ui,sans-serif !important}";
     if (t.radius != null) css += ".btn,.glass,.rv-card,.card,.gb-slot,.gf-chip{border-radius:" + Number(t.radius) + "px}";
     if (t.bgImage && themeIsUrl(t.bgImage)) css += "body{background-image:url('" + t.bgImage + "');background-size:cover;background-attachment:fixed}";
     if (t.customCss) css += "\n" + t.customCss;
@@ -9396,7 +9396,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     $("mee-country").value = me.country || "WW";
     $("mee-birth").value = me.birth || ""; $("mee-birth").max = new Date().toISOString().slice(0, 10);
     $("mee-back").onclick = function () { pg.classList.remove("open"); };
-    $("mee-name").onclick = function () { meEditText("الاسم المستعار", S.me.name, 24, false, function (v) { if (!v) { toast("اكتب اسمك أولاً"); return false; } S.me.name = v; meEditDone(); }); };
+    $("mee-name").onclick = function () { meEditText("الاسم المستعار", S.me.name, 40, false, function (v) { if (!v) { toast("اكتب اسمك أولاً"); return false; } S.me.name = v; meEditDone(); }); };
     $("mee-birth").onclick = function () { try { this.showPicker(); } catch (e) { /* */ } };
     $("mee-gender").onclick = function () {
       openSheet("<h3>اختر الجنس</h3><div class='gender-row'>" + ["ذكر", "أنثى"].map(function (g) { return "<button type='button' class='gender-pill" + (S.me.gender === g ? " active" : "") + "' data-g='" + g + "'>" + (g === "ذكر" ? "♂ " : "♀ ") + g + "</button>"; }).join("") + "</div>");
