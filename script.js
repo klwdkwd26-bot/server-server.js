@@ -7595,8 +7595,10 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     100: "https://klwdkwd26-bot.github.io/server-server.js/rv-4940bce64d.webp",
     1000: "https://klwdkwd26-bot.github.io/server-server.js/rv-25a691d2ee.webp"
   };
-  /* مؤقتاً: 200 و250 بتصميم ×100، و2000 بتصميم ×1000 — لما تجهز الصور غيّر الروابط هنا */
-  [[200, 100], [250, 100], [2000, 1000]].forEach(function (p) { [GB_TIER_IMG, GB_TIER_GEO, GB_TIER_COL, GB_TIER_MS].forEach(function (o) { o[p[0]] = o[p[1]]; }); });
+  /* شرايط ×200 و×250 و×2000 */
+  GB_TIER_IMG[200] = "https://klwdkwd26-bot.github.io/server-server.js/rv-45bfee8fb6.webp"; GB_TIER_GEO[200] = [2.9793, 76.63, 53.73, 17.74, 19.7, 65.37, 46.96, 71.82, 410]; GB_TIER_COL[200] = ["#fff0a8","rgba(60,255,120,.9)","#0f9d4a"]; GB_TIER_MS[200] = 5200;
+  GB_TIER_IMG[250] = "https://klwdkwd26-bot.github.io/server-server.js/rv-fa46477f95.webp"; GB_TIER_GEO[250] = [2.9889, 81.46, 54.36, 17.93, 23.26, 69.74, 52.91, 75.48, 420]; GB_TIER_COL[250] = ["#ffe1ff","rgba(200,80,255,.95)","#a32be0"]; GB_TIER_MS[250] = 5200;
+  GB_TIER_IMG[2000] = "https://klwdkwd26-bot.github.io/server-server.js/rv-8617b43137.webp"; GB_TIER_GEO[2000] = [2.9986, 81.96, 57.95, 14.77, 22.09, 71.22, 49.79, 71.92, 440]; GB_TIER_COL[2000] = ["#fff2a8","rgba(255,80,30,1)","#e0201a"]; GB_TIER_MS[2000] = 11000;
   Object.assign(GB_TIER_LABEL, { 200: "جاكبوت ذهبي", 250: "جاكبوت ملكي", 2000: "الجاكبوت الخارق" });
   function ensureTierBannerStyle() {
     if ($("rv-tb-style")) return;
@@ -7613,6 +7615,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       "#rv-gb-layer .rv-tb .x{flex:none;font-weight:900;font-size:3.9cqw;font-style:italic;line-height:1;padding:.7cqw 1.7cqw;border-radius:1.4cqw;color:#fff;background:linear-gradient(160deg,var(--bx),#0006);border:.4cqw solid #fff7;text-shadow:0 1px 2px #000;box-shadow:0 1px 5px #000a;animation:rvTbPop .6s cubic-bezier(.2,1.4,.4,1) .25s both}" +
       "#rv-gb-layer .rv-tb .am{display:flex;align-items:center;gap:1.2cqw;font-weight:900;font-size:6.6cqw;line-height:1;color:var(--ac);text-shadow:0 1px 3px #000,0 0 8px var(--gl)}" +
       "#rv-gb-layer .rv-tb .co{flex:none;width:5.4cqw;height:5.4cqw;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff4b0,#f5b400 60%,#b97800);box-shadow:0 1px 3px #000a;display:grid;place-items:center;font-size:2.8cqw;color:#a15d00}";
+    st.textContent += "#rv-gb-layer .rv-tb.t200 .pl,#rv-gb-layer .rv-tb.t250 .pl,#rv-gb-layer .rv-tb.t2000 .pl{gap:0}#rv-gb-layer .rv-tb.t200 .nm,#rv-gb-layer .rv-tb.t250 .nm,#rv-gb-layer .rv-tb.t2000 .nm{font-size:2.5cqw;line-height:1.15}#rv-gb-layer .rv-tb.t200 .nm i,#rv-gb-layer .rv-tb.t250 .nm i,#rv-gb-layer .rv-tb.t2000 .nm i{font-size:2.2cqw}#rv-gb-layer .rv-tb.t200 .x,#rv-gb-layer .rv-tb.t250 .x,#rv-gb-layer .rv-tb.t2000 .x{font-size:2.6cqw;padding:.5cqw 1.2cqw;border-width:.25cqw}#rv-gb-layer .rv-tb.t200 .am,#rv-gb-layer .rv-tb.t250 .am,#rv-gb-layer .rv-tb.t2000 .am{font-size:4.2cqw}";
     document.head.appendChild(st);
   }
   function gbTierFmt(n) { return n >= 1e6 ? l77Short(n) : fmtCoins(n); }
