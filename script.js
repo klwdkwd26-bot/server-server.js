@@ -443,11 +443,15 @@
     var response = null, lastErr = null;
     for (var attempt = 0; attempt < 2 && !response; attempt++) {
       try {
+        var ac = endpoint === "luckySend" && global.AbortController ? new AbortController() : null;
+        var acTm = ac ? setTimeout(function () { ac.abort(); }, 15000) : 0;
         response = await fetch(ECONOMY_API_BASE + "/" + endpoint, {
+          signal: ac ? ac.signal : undefined,
           method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
           body: JSON.stringify(payload || {})
         });
-      } catch (err) { lastErr = err; if (attempt === 0) await new Promise(function (ok) { setTimeout(ok, 700); }); }
+        clearTimeout(acTm);
+      } catch (err) { clearTimeout(acTm); lastErr = err; if (err && err.name === "AbortError") break; if (attempt === 0) await new Promise(function (ok) { setTimeout(ok, 700); }); }
     }
     if (!response) {
       try { console.error("[economy] network/CORS error on /" + endpoint, lastErr); } catch (e) { /* */ }
@@ -3810,7 +3814,7 @@
     if (!S) return;
     /* رصيد صندوق الهدايا يتحدث فوراً مع كل ربح أو خصم */
     var cbBal = document.querySelector("#rv-combo .bal");
-    if (cbBal) cbBal.textContent = "رصيدك: " + fmtCoins(getTotalSpendableCoins()) + " 🪙";
+    if (cbBal) cbBal.textContent = "رصيدك: " + fmtCoins(Math.max(0, getTotalSpendableCoins() - (cbPending || 0) * ((CB && CB.unit) || 0))) + " 🪙";
     var gxBal = $("gx-bal");
     if (gxBal) gxBal.innerHTML = "<span>" + fmtCoins(getTotalSpendableCoins()) + "</span> <i class='cn'></i>";
     /* أثناء ضغطات الكومبو: التحديث الكامل (أفاتار/شارات/اجتماعي) مرة كل 400ms بدل كل ضغطة — الرصيد فوق بيتحدث فوراً */
@@ -8238,7 +8242,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   async function sendOneLucky(r, g, to, qty, uq, seats) {
     var txId = newTxId(), body = { txId: txId, roomId: r.id, toUid: to, giftId: g.id, qty: qty, seats: Math.max(1, Math.min(20, Number(seats) || 1)), uq: Math.max(1, Math.min(qty, Number(uq) || qty)) };
     var res = await callEconomyApi("luckySend", body);
-    if (res && res.network) { await new Promise(function (ok) { setTimeout(ok, 1200); }); res = await callEconomyApi("luckySend", body); } /* نفس txId = آمن من التكرار */
+    for (var i = 0; i < 3 && res && (res.network || res.code === "PENDING"); i++) { await new Promise(function (ok) { setTimeout(ok, 1200); }); res = await callEconomyApi("luckySend", body); } /* نفس txId = آمن من التكرار */
     return res;
   }
   function luckyMessage(res) {
@@ -8262,7 +8266,6 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       if (Number.isFinite(bal)) S.me.coins = Math.max(0, bal);
       S.me.senderBonusBalance = Math.max(0, Number(w.senderBonusBalance || 0) || 0);
       S.me.diamonds = Math.max(0, Number(w.diamonds || 0) || 0);
-      S._walletWt = Date.now(); /* أي رد أقدم من القراءة دي يتجاهل */
       saveLocal(); renderTop();
     }).catch(function () { /* المستمع الحي بيصلّحها */ });
   }
@@ -8287,7 +8290,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     if (lucky) {
       /* الهدايا تطير فوراً، وكل الطلبات تتبعت مع بعض (مش واحد ورا التاني) = سلاسة حتى مع "الجميع" */
       startLuckyMode();
-      if (job.targets.length > 1) { try { S._walletWt = Date.now(); S.me.coins = Math.max(0, Number(S.me.coins || 0) - Math.min(Number(S.me.coins || 0), price * qty * job.targets.length)); renderTop(); } catch (e) { /* */ } } /* خصم الإجمالي (السعر × المستلمين × الكمية) يظهر فوراً */
+      if (job.targets.length > 1) { try { S.me.coins = Math.max(0, Number(S.me.coins || 0) - Math.min(Number(S.me.coins || 0), price * qty * job.targets.length)); renderTop(); } catch (e) { /* */ } } /* خصم الإجمالي (السعر × المستلمين × الكمية) يظهر فوراً */
       else { try { S.me.coins = Math.max(0, Number(S.me.coins || 0) - Math.min(Number(S.me.coins || 0), price * qty)); renderTop(); } catch (e) { /* */ } } /* مستلم واحد: الرصيد ينزل لحظياً من غير ما نستنى السيرفر (رد السيرفر بيصحّحه) */
       job.targets.forEach(function (t) {
         luckyFly({ from: me, to: t, e: g.e, img: g.image, gid: g.id, q: qty, all: job.targets.length > 1 ? 1 : 0 });
@@ -8305,8 +8308,8 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
           okCount = qty;
           /* الرصيد والماس الحقيقيين من رد السيرفر (فيهم الجائزة) — يتحدثوا فوراً وبعدها refreshMyWallet يأكدهم */
           /* لو الردود وصلت بترتيب مختلف (كومبو سريع) نتجاهل أي رد أقدم من اللي اتطبق */
-          if (job.targets.length === 1 && (res.wt == null || Number(res.wt) >= (S._walletWt || 0))) { /* مع أكتر من مستلم الردود بتوصل بالتوازي وكل رد فيه رصيد جزئي — بنستنى الرصيد الحقيقي من المحفظة */
-            if (res.wt != null) S._walletWt = Number(res.wt);
+          if (res.wt == null || Number(res.wt) >= (S._walletSrvWt || 0)) { /* wt = وقت السيرفر: بناخد أحدث رصيد ونتجاهل الأقدم */
+            if (res.wt != null) S._walletSrvWt = Number(res.wt);
             if (res.balance != null) S.me.coins = Math.max(0, Number(res.balance) || 0);
             if (res.senderBonusBalance != null) S.me.senderBonusBalance = Math.max(0, Number(res.senderBonusBalance) || 0);
           }
@@ -8339,7 +8342,6 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     } finally { giftBusy = false; lastGiftEnd = Date.now(); }
     if (lucky && lkOk) {
       /* رسالة/توست/نافذة واحدة مجمّعة لكل المستلمين بدل واحدة لكل مقعد */
-      refreshMyWallet(); /* الرصيد الحقيقي من المحفظة (فيه الأرباح) بدل تخمين من ردود متوازية */
       var lmsg;
       if (lkRef > 0) lmsg = luckyMessage({ refunded: lkRef, payout: lkPay });
       else if (lkPay > 0) lmsg = "🍀 ربحت " + fmtCoins(lkPay) + " 🪙";
@@ -8373,27 +8375,27 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
    * =================================================================== */
   /* 🎯 كومبو خفيف وصغير (64px): مفيش تكرار لعناصر DOM مع كل ضغطة، والعدّاد التنازلي أنيميشن واحد بيتعاد من الصفر،
      ومفيش ظلال ثقيلة. الضغطة بتحدّث نص العدّاد بس. */
-  var CB = { job: null, count: 1, sent: 1, busy: false, iv: null, last: 0, tm: 0, ring: null, beat: null }, CB_MS = 9000, CB_C = 182, CB_MILES = [5, 10, 20, 30, 50, 100, 1000];
+  var CB = { job: null, count: 1, sent: 1, busy: false, iv: null, last: 0, tm: 0, ring: null, beat: null }, CB_MS = 9000, CB_MILES = [5, 10, 20, 30, 50, 100, 1000];
   function ensureComboStyle() {
     if ($("rv-cb-style")) return;
     var st = document.createElement("style"); st.id = "rv-cb-style";
     st.textContent =
-      "#rv-combo{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 158px);width:64px;height:64px;z-index:250;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation}" +
-      "#rv-combo .ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}" +
-      "#rv-combo .ring circle{fill:none;stroke-width:3.5;stroke-linecap:round}" +
-      "#rv-combo .ring .bg{stroke:rgba(255,255,255,.22)}" +
-      "#rv-combo .ring .pg{stroke:#5eead4;stroke-dasharray:" + CB_C + ";stroke-dashoffset:0}" +
-      "#rv-combo .orb{position:absolute;inset:6px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;" +
-        "background:linear-gradient(150deg,#a855f7 0%,#6d28d9 48%,#2563eb 100%);border:2px solid rgba(255,255,255,.6);box-shadow:0 2px 5px rgba(0,0,0,.4);transition:transform .08s;will-change:transform}" +
-      "#rv-combo .orb:before{content:'';position:absolute;left:12%;right:12%;top:5%;height:34%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0));pointer-events:none}" +
-      "#rv-combo:active .orb{transform:scale(.92)}" +
-      "#rv-combo .gi{position:relative;display:block;width:22px;height:22px;line-height:22px;font-size:17px;text-align:center;margin-top:-1px;font-style:normal}" +
-      "#rv-combo .gi img{width:22px;height:22px;object-fit:contain;display:block}" +
-      "#rv-combo .cn{position:relative;font-size:17px;font-weight:900;line-height:1;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);direction:ltr;margin-top:1px}" +
-      "#rv-combo[data-d=\"3\"] .cn{font-size:14px}#rv-combo[data-d=\"4\"] .cn{font-size:11px}" +
-      "#rv-combo .pr{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);white-space:nowrap;padding:1px 7px;border-radius:9px;background:rgba(10,6,30,.9);border:1px solid #ffd24a;color:#ffe9a8;font-size:9px;font-weight:900;line-height:1.3;pointer-events:none}" +
-      "#rv-combo .bal{position:absolute;left:0;bottom:100%;margin-bottom:8px;white-space:nowrap;padding:2px 9px;border-radius:12px;background:rgba(10,6,30,.85);border:1px solid #ffd24a;color:#ffe9a8;font-size:11px;font-weight:900;pointer-events:none}" +
-      "#rv-combo .cbb{position:absolute;left:4px;width:56px;bottom:100%;margin-bottom:2px;height:5px;border-radius:4px;background:rgba(255,255,255,.22);overflow:hidden}#rv-combo .cbf{display:block;height:100%;width:0;background:linear-gradient(90deg,#5eead4,#a855f7,#ffd24a)}#rv-combo .cbm{position:absolute;left:66px;bottom:calc(100% - 3px);margin-bottom:0;font-size:10px;font-weight:900;color:#ffe9a8;white-space:nowrap;direction:ltr;text-shadow:0 1px 2px rgba(0,0,0,.7)}" +
+      "#rv-combo{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 164px);width:74px;height:80px;z-index:250;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation}" +
+      "#rv-combo:before{content:'';position:absolute;left:0;top:6px;width:74px;height:74px;border-radius:50%;background:linear-gradient(180deg,#b45309 45%,#5b2506);box-shadow:0 5px 8px rgba(0,0,0,.45)}" +
+      "#rv-combo .orb{position:absolute;left:0;top:0;width:74px;height:74px;box-sizing:border-box;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:4px solid #ffd24a;background:radial-gradient(circle at 50% 28%,#e9b8ff 0%,#a43cf0 34%,#6418c9 68%,#35087a 100%);box-shadow:inset 0 -6px 8px rgba(20,0,60,.6),inset 0 3px 3px rgba(255,255,255,.55);will-change:transform}" +
+      "#rv-combo .orb:before{content:'';position:absolute;left:14px;right:14px;top:3px;height:20px;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0));pointer-events:none}" +
+      "#rv-combo:active .orb{transform:translateY(5px)}" +
+      "#rv-combo .gi{position:relative;display:block;width:28px;height:28px;line-height:28px;font-size:22px;text-align:center;font-style:normal}" +
+      "#rv-combo .gi img{width:28px;height:28px;object-fit:contain;display:block}" +
+      "#rv-combo .cn{position:relative;font-size:21px;font-weight:900;line-height:1;color:#fff;text-shadow:0 2px 0 #35087a;direction:ltr}" +
+      "#rv-combo[data-d=\"3\"] .cn{font-size:17px}#rv-combo[data-d=\"4\"] .cn{font-size:13px}" +
+      "#rv-combo .pr{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);white-space:nowrap;padding:2px 9px;border-radius:10px;background:#1b0b3d;border:1px solid #ffd24a;color:#ffe9a8;font-size:10px;font-weight:900;line-height:1.3;pointer-events:none}" +
+      "#rv-combo .ring{position:absolute;left:7px;width:60px;bottom:-17px;height:5px;border-radius:4px;background:rgba(0,0,0,.55);overflow:hidden}" +
+      "#rv-combo .pg{display:block;width:100%;height:100%;background:#5eead4;transform-origin:left;will-change:transform}" +
+      "#rv-combo .bal{position:absolute;left:0;bottom:100%;margin-bottom:14px;white-space:nowrap;padding:3px 10px;border-radius:12px;background:#1b0b3d;border:1px solid #ffd24a;color:#ffe9a8;font-size:11px;font-weight:900;pointer-events:none}" +
+      "#rv-combo .cbb{position:absolute;left:7px;width:60px;bottom:100%;margin-bottom:5px;height:5px;border-radius:4px;background:rgba(255,255,255,.22);overflow:hidden}" +
+      "#rv-combo .cbf{display:block;width:100%;height:100%;background:linear-gradient(90deg,#5eead4,#a855f7,#ffd24a);transform:scaleX(0);transform-origin:left}" +
+      "#rv-combo .cbm{position:absolute;left:73px;bottom:100%;margin-bottom:1px;font-size:11px;font-weight:900;color:#ffe9a8;white-space:nowrap;direction:ltr;text-shadow:0 1px 2px #000}" +
       "@keyframes rvCbIn{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}" +
       "#rv-combo.in{animation:rvCbIn .3s ease-out}";
     document.head.appendChild(st);
@@ -8408,15 +8410,15 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   }
   /* العدّاد التنازلي: أنيميشن واحد بيتعاد من الأول (من غير ما نعمل clone للعنصر) + مؤقت الإخفاء */
   function comboRing(el) {
-    clearTimeout(CB.tm); CB.tm = setTimeout(comboHide, CB_MS + 50);
+    clearTimeout(CB.tm); CB.tm = setTimeout(function idle() { if (cbSending && cbPending > 0) CB.tm = setTimeout(idle, 500); else comboHide(); }, CB_MS + 50);
     var pg = el.querySelector(".pg"); if (!pg || !pg.animate) return;
     if (CB.ring) { try { CB.ring.currentTime = 0; CB.ring.play(); return; } catch (e) { CB.ring = null; } }
-    CB.ring = pg.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: CB_C }], { duration: CB_MS, easing: "linear", fill: "forwards" });
+    CB.ring = pg.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: CB_MS, easing: "linear", fill: "forwards" });
   }
   function comboBar(el) {
     var f = el.querySelector(".cbf"), m = el.querySelector(".cbm"), n = CB.count, prev = 0, nx = 0, pct = 100, i;
     for (i = 0; i < CB_MILES.length; i++) { if (n < CB_MILES[i]) { nx = CB_MILES[i]; pct = (n - prev) / (CB_MILES[i] - prev) * 100; break; } prev = CB_MILES[i]; }
-    if (f) f.style.width = pct.toFixed(0) + "%";
+    if (f) f.style.transform = "scaleX(" + (pct / 100).toFixed(2) + ")";
     if (m) m.textContent = nx ? "\u00d7" + nx : "MAX";
     var bl = el.querySelector(".bal"); if (bl) bl.textContent = "رصيدك: " + fmtCoins(Math.max(0, getTotalSpendableCoins() - cbPending * CB.unit)) + " \uD83E\uDE99";
   }
@@ -8436,7 +8438,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     CB.job = { roomId: job.roomId, giftId: job.giftId, targets: job.targets.slice(), qty: job.qty || 1 }; CB.count = 1; CB.sent = 1;
     if (!el) {
       el = document.createElement("div"); el.id = "rv-combo"; el.setAttribute("role", "button"); el.setAttribute("aria-label", "إرسال نفس الهدية");
-      el.innerHTML = '<svg class="ring" viewBox="0 0 64 64"><circle class="bg" cx="32" cy="32" r="29"/><circle class="pg" cx="32" cy="32" r="29"/></svg>' +
+      el.innerHTML = '<div class="ring"><i class="pg"></i></div>' +
         '<div class="orb"><i class="gi"></i><span class="cn"></span></div><span class="pr"></span><span class="bal"></span><div class="cbb"><i class="cbf"></i></div><span class="cbm"></span>';
       document.body.appendChild(el);
       el.addEventListener("click", comboPress);
@@ -8472,7 +8474,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     var orb = el.querySelector(".orb");
     if (orb && orb.animate) {
       if (CB.beat) { try { CB.beat.currentTime = 0; CB.beat.play(); } catch (e) { CB.beat = null; } }
-      if (!CB.beat) CB.beat = orb.animate([{ transform: "scale(1)" }, { transform: "scale(1.08)" }, { transform: "scale(1)" }], { duration: 160, easing: "ease-out" });
+      if (!CB.beat) CB.beat = orb.animate([{ transform: "translateY(0)" }, { transform: "translateY(5px)" }, { transform: "translateY(0)" }], { duration: 130, easing: "ease-out" });
     }
     comboFlush();
   }

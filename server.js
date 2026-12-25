@@ -659,6 +659,7 @@ app.post("/luckySend", auth, async (req, res) => {
     const stakeBack = false;
     /* 🎯 زيادة بسيطة في الجوايز (luckyBoost، افتراضي 1.1 = +10%) من غير ما العائد يعدي 97% */
     let grossOf, netOf, rolls, capOdds = odds, evMult = 0;
+    let unitQty = 1, stake = price; /* قيمة الرمية الواحدة */
     if (tiersMode) {
       const T = clamp(Number(await getSetting("luckyTargetRtp", 95)) || 95, 1, Math.max(1, maxRtp));
       const maxW = clamp(Number(await getSetting("luckyMaxWinChance", 0.85)) || 0.85, 0.1, 0.95);
@@ -667,10 +668,17 @@ app.post("/luckySend", auth, async (req, res) => {
       const bigFrom = Math.max(1, Number(await getSetting("luckyBannerMinMult", 5)) || 5);
       const bigShare = clamp(Number(await getSetting("luckyBigShare", 0.95)) || 0.95, 0.05, 0.95); /* 0.95: أغلب العائد من ضربات ×5 فما فوق (أكتر تكرار لـ ×5 ×10 ×20 ×30 ×50 ×100 ×1000) */
       const seats = clamp(Math.floor(Number(b.seats) || 1), 1, 20);
-      const freqK = Number(await getSetting("luckyFreqByPrice", 1)) > 0 ? luckFreqK(price) : 0;
-      const lr = luckRollsTiered(ct.tiers, T, st, price, qty, bigFrom, maxW, bigShare, seats, freqK);
-      capOdds = ct.odds;
-      grossOf = (m) => Math.floor(price * m);
+      /* 🎯 المضاعف على قيمة الضغطة كلها (السعر × كمية الضغطة) مش على القطعة الواحدة: ×100 من هدية 100 = رمية واحدة على 10000 */
+      const uqReq = clamp(Math.floor(Number(b.uq)) || qty, 1, qty);
+      unitQty = qty % uqReq === 0 ? uqReq : qty;
+      stake = price * unitQty;
+      /* 🛡️ أقصى جايزة للضغطة (luckyMaxPrize): المستويات اللي تعديه بتتشال من الجدول قبل الرمي، فالشريط دايماً = اللي دخل المحفظة والعائد ثابت */
+      const maxPrize = Math.max(0, Number(await getSetting("luckyMaxPrize", 500000)) || 500000);
+      const allowed = ct.tiers.filter((o) => o.m < bigFrom || o.m * stake * seats <= maxPrize);
+      const freqK = Number(await getSetting("luckyFreqByPrice", 1)) > 0 ? luckFreqK(stake) : 0;
+      const lr = luckRollsTiered(allowed, T, st, stake, qty / unitQty, bigFrom, maxW, bigShare, seats, freqK);
+      capOdds = allowed.map((o) => ({ mult: o.m, pct: o.w }));
+      grossOf = (m) => Math.floor(stake * m);
       netOf = grossOf;
       rolls = lr.rolls; evMult = lr.ev;
     } else if (ctl) {
@@ -699,9 +707,9 @@ app.post("/luckySend", auth, async (req, res) => {
     const tr = await db.ref("luckyStats/" + giftId).transaction((cur) => {
       const s = Object.assign({ in: 0, out: 0, plays: 0, wins: 0, maxWin: 0 }, cur || {});
       let net = dayNet0, payout = 0, back = 0, wins = 0, capped = false, wanted = 0, best = 0, gross = 0;
-      const sb = stakeBack ? price : 0; /* سعر الهدية بيرجع مع كل فوز — وبيتحسب من سقف الصندوق عشان المنصة ما تفلّسش */
+      const sb = stakeBack ? stake : 0; /* سعر الهدية بيرجع مع كل فوز — وبيتحسب من سقف الصندوق عشان المنصة ما تفلّسش */
       for (const m of rolls) {
-        s.in += price; s.plays += 1; net -= price;
+        s.in += stake; s.plays += unitQty; net -= stake;
         let prize = netOf(m); wanted += prize; let full = grossOf(m);
         const room = noCap ? Infinity : Math.min(Math.floor(s.in * poolCap / 100 + reserve - s.out), dailyCap > 0 ? Math.floor(dailyCap - net) : Infinity);
         if (prize > 0 && prize + sb > room) {
@@ -3315,14 +3323,6 @@ async function gdlSettle(id) {
   await sumRef.set(summary);
   GDL_MEM.settled.set(id, summary); GDL_MEM.hist = null;
   await db.ref("greedylion/history/" + id).set({ winner, t: Date.now() }).catch(()=>{});
-  /* 📣 بانر الفايزين لكل المستخدمين (أعلى 3) — مرة واحدة لكل جولة */
-  try {
-    const bc = await db.ref("greedylion/rounds/" + id + "/bannerDone").transaction((v) => (v ? undefined : true));
-    if (bc.committed && winners.length) {
-      const minW = Math.max(0, Number(await getSetting("gdlBannerMin", 0)) || 0);
-      for (const w of winners.filter((w) => w.win >= minW).slice(0, 3)) await pushGameWinBanner("gdl", "GREEDY LION", w, { round: id });
-    }
-  } catch (e) { console.error("[greedylion banner]", e.message); }
   { const o = gdlLbKeys(Date.now() - 3 * 86400000), w = gdlLbKeys(Date.now() - 21 * 86400000); db.ref("greedylion/lb/day/" + o.day).remove().catch(() => {}); db.ref("greedylion/lb/week/" + w.week).remove().catch(() => {}); }
   if (pot || paid) db.ref("greedylion/rounds/" + id + "/statsDone").transaction((v) => (v ? undefined : true)).then((sc) => { if (!sc.committed) return; return db.ref("greedylion/stats").transaction((st) => { st = st || {}; return { bets: (Number(st.bets) || 0) + pot, paid: (Number(st.paid) || 0) + paid, rounds: (Number(st.rounds) || 0) + 1 }; }); }).catch(() => {});
   db.ref("greedylion/rounds/" + (id - 200)).remove().catch(() => {});
