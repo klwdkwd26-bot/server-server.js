@@ -517,6 +517,33 @@ body,button,input,select,textarea{font-family:RVFancy,"Segoe UI",Tahoma,"Noto Sa
         <button class="btn" id="gm-add" type="button">إضافة</button>
       </div>
       <div class="card">
+        <h2>⚡ إعدادات GATES OF OLYMPUS</h2>
+        <p class="mut">التحكم في تشغيل اللعبة وقيم الرهان ومضاعفات الرموز. المضاعفات تُطبق على النتائج العشوائية المولدة على السيرفر ولا تسمح بفرض نتيجة لاعب بعينه.</p>
+        <label><input id="ol-on" type="checkbox" class="wauto"> تفعيل اللعبة</label>
+        <div class="row">
+          <label class="grow">أقل رهان<input id="ol-min" type="number" min="1" step="1"></label>
+          <label class="grow">أقصى رهان<input id="ol-max" type="number" min="1" step="1"></label>
+          <label class="grow">أقصى جائزة للفة<input id="ol-cap" type="number" min="1" step="1"></label>
+        </div>
+        <label>قيم الرهان المتاحة (بفاصلة)<input id="ol-chips" type="text" dir="ltr" placeholder="100,500,1000,5000,10000"></label>
+        <h3 style="margin:10px 0 6px;font-size:14px">مضاعفات الرموز ×</h3>
+        <div class="row">
+          <label class="grow">👑 التاج<input id="ol-m-crown" type="number" min="1" max="100"></label>
+          <label class="grow">⚡ البرق<input id="ol-m-lightning" type="number" min="1" max="100"></label>
+          <label class="grow">🏆 الكأس<input id="ol-m-cup" type="number" min="1" max="100"></label>
+          <label class="grow">💍 الخاتم<input id="ol-m-ring" type="number" min="1" max="100"></label>
+          <label class="grow">💎 الماسة<input id="ol-m-diamond" type="number" min="1" max="100"></label>
+        </div>
+        <div class="row">
+          <label class="grow">🛡️ الخوذة<input id="ol-m-helmet" type="number" min="1" max="100"></label>
+          <label class="grow">👸 ميدوسا<input id="ol-m-medusa" type="number" min="1" max="100"></label>
+          <label class="grow">⚡ زيوس<input id="ol-m-zeus" type="number" min="1" max="100"></label>
+          <label class="grow">WILD<input id="ol-m-wild" type="number" min="1" max="100"></label>
+        </div>
+        <div class="row mt10"><button class="btn ok" id="ol-save" type="button">💾 حفظ إعدادات OLYMPUS</button><button class="btn bad" id="ol-reset" type="button">↩️ الافتراضي</button></div>
+      </div>
+      <div class="card"><h2>📊 إحصائيات OLYMPUS</h2><div class="grid" id="ol-stats"><div class="mut">جاري التحميل…</div></div><button class="btn ghost sm mt8" id="ol-refresh" type="button">🔄 تحديث</button></div>
+      <div class="card">
         <h2>🎰 إعدادات LUCKY 77</h2>
         <label><input id="l7-on" type="checkbox" class="wauto"> تفعيل اللعبة (لو اتقفلت: مبتتفتحش ولا الرهانات بتتقبل)</label>
         <h3 style="margin:10px 0 6px;font-size:14px">🎯 احتمالات الرموز (أوزان — النسبة = الوزن ÷ مجموع الأوزان)</h3>
@@ -836,7 +863,7 @@ body,button,input,select,textarea{font-family:RVFancy,"Segoe UI",Tahoma,"Noto Sa
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="./roomframes.js?v=4"></script>
-<script src="./admin.js?v=11"></script>
+<script src="./admin.js?v=12"></script>
 <script src="./admin-ui.js?v=3"></script>
 <script src="./envelopes-admin.js?v=3"></script>
 </body>

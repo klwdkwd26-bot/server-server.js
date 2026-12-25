@@ -4185,6 +4185,116 @@ app.post("/cb/state", auth, async (req, res) => {
   } catch (e) { console.error("[cb/state]", e); res.status(500).json({ ok: false, error: "تعذر تحميل CB" }); }
 });
 
+/* ================= GATES OF OLYMPUS — REAL VOICE =================
+   النتائج والخصم والمكافآت تتم على السيرفر فقط. اللعبة ترفيهية بعملات التطبيق. */
+const OLY_SYMS = ["crown", "lightning", "cup", "ring", "diamond", "helmet", "medusa", "zeus", "wild", "scatter"];
+const OLY_DEFAULT = { enabled: true, minBet: 100, maxBet: 50000, chips: [100, 500, 1000, 5000, 10000], mult: { crown: 20, lightning: 10, cup: 8, ring: 6, diamond: 5, helmet: 4, medusa: 3, zeus: 2, wild: 25 }, maxWin: 5000000 };
+async function olympusCfg() {
+  const raw = (await getSetting("games/olympus", null)) || {};
+  const mult = {};
+  Object.keys(OLY_DEFAULT.mult).forEach(k => { const n = Number(raw.mult && raw.mult[k]); mult[k] = Number.isFinite(n) ? clamp(n, 1, 100) : OLY_DEFAULT.mult[k]; });
+  let chips = Array.isArray(raw.chips) ? raw.chips : OLY_DEFAULT.chips;
+  chips = Array.from(new Set(chips.map(x => Math.floor(Number(x))).filter(x => x >= 1 && x <= 1000000))).sort((a,b)=>a-b).slice(0,8);
+  if (!chips.length) chips = OLY_DEFAULT.chips.slice();
+  const minBet = Math.floor(clamp(Number(raw.minBet) || OLY_DEFAULT.minBet, 1, 1000000));
+  const maxBet = Math.floor(clamp(Number(raw.maxBet) || OLY_DEFAULT.maxBet, minBet, 10000000));
+  return { enabled: raw.enabled !== false, minBet, maxBet, chips, mult, maxWin: Math.floor(clamp(Number(raw.maxWin) || OLY_DEFAULT.maxWin, 1, 100000000)) };
+}
+function olympusWeighted() {
+  const pool = ["crown","lightning","cup","ring","diamond","helmet","medusa","zeus","wild","scatter"];
+  const weights = [2,4,6,8,10,12,14,16,3,3];
+  let n = crypto.randomInt(0, weights.reduce((a,b)=>a+b,0));
+  for (let i=0;i<pool.length;i++) { if (n < weights[i]) return pool[i]; n -= weights[i]; }
+  return "zeus";
+}
+function olympusMakeResult(bet, cfg) {
+  const board = Array.from({length:15}, olympusWeighted), wins = [], lines = [];
+  let win = 0;
+  for (let row=0; row<3; row++) {
+    const first = board[row*5];
+    if (first === "scatter") continue;
+    let sym = first, count = 1;
+    for (let col=1; col<5; col++) {
+      const v = board[row*5+col];
+      if (v === sym || v === "wild" || sym === "wild") { if (sym === "wild" && v !== "wild") sym = v; count++; }
+      else break;
+    }
+    if (count >= 3) {
+      const key = sym === "wild" ? "wild" : sym;
+      const mult = Number(cfg.mult[key]) || 1;
+      const lineWin = Math.floor((bet / 3) * mult * (count === 3 ? 1 : count === 4 ? 1.5 : 2));
+      win += lineWin; lines.push({ row, symbol:key, count, mult, win:lineWin });
+      for (let col=0; col<count; col++) wins.push(row*5+col);
+    }
+  }
+  const scatters = board.filter(x=>x==="scatter").length;
+  const freeAward = scatters >= 3 ? 10 : 0;
+  win = Math.min(cfg.maxWin, Math.max(0, Math.floor(win)));
+  return { board, win, winCells: wins, lines, scatters, freeAward, bet, t: Date.now() };
+}
+app.post("/olympus/state", auth, async (req,res) => {
+  try {
+    const cfg = await olympusCfg();
+    if (!cfg.enabled) return res.status(403).json({ok:false,error:"اللعبة متوقفة حالياً"});
+    const uid=req.uid;
+    const [w,fs,h] = await Promise.all([
+      db.ref("economy/wallets/"+uid).once("value"),
+      db.ref("olympus/freeSpins/"+uid).once("value"),
+      db.ref("olympus/userLog/"+uid).orderByKey().limitToLast(1).once("value")
+    ]);
+    let last=null; h.forEach(c=>{last={...c.val()};});
+    res.json({ok:true,balance:readWallet(w.val()).balance,freeSpins:Number(fs.val()&&fs.val().count)||0,cfg:{minBet:cfg.minBet,maxBet:cfg.maxBet,chips:cfg.chips,mult:cfg.mult},last});
+  } catch(e) { console.error("[olympus/state]",e);res.status(500).json({ok:false,error:"تعذر تحميل اللعبة"}); }
+});
+app.post("/olympus/spin", auth, async (req,res) => {
+  const uid=req.uid; let parts=null, freeUsed=false, freeBet=0, spinRef=null;
+  try {
+    const cfg=await olympusCfg(); if(!cfg.enabled)return res.status(403).json({ok:false,error:"اللعبة متوقفة حالياً"});
+    const spinId=String(req.body&&req.body.spinId||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,80);
+    if(!spinId)return res.status(400).json({ok:false,error:"معرّف اللفة غير صالح"});
+    spinRef=db.ref("olympus/spins/"+uid+"/"+spinId);
+    const claim=await spinRef.transaction(v=>v===null?{status:"processing",t:Date.now()}:undefined);
+    if(!claim.committed){const old=claim.snapshot.val()||{};if(old.status==="done"&&old.response)return res.json(old.response);return res.status(409).json({ok:false,error:"اللفة قيد التنفيذ بالفعل"});}
+    const useFree=!!(req.body&&req.body.useFree);
+    let bet=Math.floor(Number(req.body&&req.body.bet)||0);
+    if(useFree){
+      const fr=db.ref("olympus/freeSpins/"+uid);
+      const tx=await fr.transaction(v=>{v=v||{count:0,bet:0};if((Number(v.count)||0)<1)return;freeBet=Math.max(cfg.minBet,Number(v.bet)||cfg.minBet);return Object.assign({},v,{count:Number(v.count)-1});});
+      if(!tx.committed){await spinRef.remove();return res.status(409).json({ok:false,error:"لا توجد جولات مجانية"});}
+      freeUsed=true;bet=freeBet;
+    } else {
+      if(bet<cfg.minBet||bet>cfg.maxBet||cfg.chips.indexOf(bet)<0){await spinRef.remove();return res.status(400).json({ok:false,error:"قيمة الرهان غير متاحة"});}
+      const sp=await spend(uid,bet);if(!sp.ok){await spinRef.remove();return res.status(402).json({ok:false,error:"رصيدك غير كافٍ"});}parts={main:sp.main,bonus:sp.bonus};
+    }
+    const result=olympusMakeResult(bet,cfg);
+    if(result.freeAward){
+      await db.ref("olympus/freeSpins/"+uid).transaction(v=>{v=v||{count:0,bet:0};return {count:(Number(v.count)||0)+result.freeAward,bet:Number(v.bet)||bet};});
+    }
+    if(result.win>0){await db.ref("economy/wallets/"+uid).transaction(w=>patchWallet(w,{balance:readWallet(w).balance+result.win}));}
+    const wallet=readWallet((await db.ref("economy/wallets/"+uid).once("value")).val());
+    const fs=(await db.ref("olympus/freeSpins/"+uid).once("value")).val()||{count:0};
+    const response={ok:true,balance:wallet.balance,freeSpins:Number(fs.count)||0,result:Object.assign({},result,{freeUsed})};
+    await spinRef.set({status:"done",t:Date.now(),response});
+    await db.ref("olympus/userLog/"+uid+"/"+Date.now()).set({bet,win:result.win,mult:result.lines.length?Math.max(...result.lines.map(x=>x.mult)):0,freeUsed,t:Date.now()});
+    await db.ref("olympus/stats").transaction(v=>{v=v||{spins:0,bets:0,paid:0};return {spins:(Number(v.spins)||0)+1,bets:(Number(v.bets)||0)+(freeUsed?0:bet),paid:(Number(v.paid)||0)+result.win};});
+    parts=null;freeUsed=false;res.json(response);
+  } catch(e) {
+    console.error("[olympus/spin]",e);
+    if(parts){try{await refund(uid,parts);}catch(e2){console.error("[olympus/refund]",e2);}}
+    if(freeUsed){try{await db.ref("olympus/freeSpins/"+uid).transaction(v=>{v=v||{count:0,bet:freeBet};return Object.assign({},v,{count:(Number(v.count)||0)+1});});}catch(e2){}}
+    if(spinRef)await spinRef.remove().catch(()=>{});
+    res.status(500).json({ok:false,error:"تعذر تنفيذ اللفة"});
+  }
+});
+app.post("/olympus/history", auth, async(req,res)=>{
+  try{const s=await db.ref("olympus/userLog/"+req.uid).orderByKey().limitToLast(20).once("value"),list=[];s.forEach(c=>list.push(c.val()));list.reverse();res.json({ok:true,list});}
+  catch(e){res.status(500).json({ok:false,error:"تعذر تحميل السجل"});}
+});
+app.post("/admin/olympusStats", auth, adminOnly, async(req,res)=>{
+  try{const s=(await db.ref("olympus/stats").once("value")).val()||{};res.json({ok:true,spins:Number(s.spins)||0,bets:Number(s.bets)||0,paid:Number(s.paid)||0});}
+  catch(e){res.status(500).json({ok:false,error:"تعذر تحميل الإحصائيات"});}
+});
+
 app.use((req, res) => res.status(404).json({ ok: false, error: "المسار غير موجود: " + req.method + " " + req.path }));
 
 /* Vercel: بيستورد الـ app كـ serverless function (مفيش listen). Railway/محلي: بيشتغل عادي. */

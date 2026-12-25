@@ -1372,8 +1372,8 @@ function gmArr(v){return Array.isArray(v)?v:(v&&typeof v==="object"?Object.value
 async function gmLoad(){
   try{
     const snap=await db.ref("app_settings/games").once("value");GM=snap.val()||{};
-    if(!GM.lucky77)GM.lucky77={};if(!GM.greedylion)GM.greedylion={};if(!GM.crash)GM.crash={name:"ROCKET CRASH",order:3};if(!GM.teenpatti)GM.teenpatti={name:"TEEN PATTI",order:4};
-    gmRender();gmFillCfg();l7Stats();gdFill();gdStats();crFill();if(typeof tptFill==="function"){tptFill();tptStats()}
+    if(!GM.lucky77)GM.lucky77={};if(!GM.greedylion)GM.greedylion={};if(!GM.crash)GM.crash={name:"ROCKET CRASH",order:3};if(!GM.teenpatti)GM.teenpatti={name:"TEEN PATTI",order:4};if(!GM.olympus)GM.olympus={name:"GATES OF OLYMPUS",order:6};
+    gmRender();gmFillCfg();olympusFill();olympusStats();l7Stats();gdFill();gdStats();crFill();if(typeof tptFill==="function"){tptFill();tptStats()}
   }catch(e){toast("تعذر تحميل الألعاب — تحقق من الصلاحيات")}
 }
 function gmRender(){
@@ -1381,7 +1381,7 @@ function gmRender(){
   ids.sort((a,b)=>(Number(GM[a].order)||99)-(Number(GM[b].order)||99));
   $("gm-body").innerHTML=ids.map((id,i)=>{const g=GM[id],built=id==="lucky77"||id==="greedylion"||id==="crash"||id==="teenpatti";
     return `<tr data-id="${esc(id)}"><td>${id==="greedylion"?"🐱":id==="teenpatti"?"🃏":built?"🎰":"🎮"} <small class="mut">${esc(id)}</small></td>
-      <td><input data-f="name" value="${esc(g.name||(id==="teenpatti"?"TEEN PATTI":id==="crash"?"ROCKET CRASH":id==="greedylion"?"GREEDYLION":built?"LUCKY 77":id))}" ${built?"":""}></td>
+      <td><input data-f="name" value="${esc(g.name||(id==="teenpatti"?"TEEN PATTI":id==="crash"?"ROCKET CRASH":id==="greedylion"?"GREEDYLION":id==="olympus"?"GATES OF OLYMPUS":built?"LUCKY 77":id))}" ${built?"":""}></td>
       <td><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm ghost" data-mv="-1" ${i===0?"disabled":""}>▲</button><input data-f="order" type="number" min="1" step="1" value="${i+1}" style="width:64px"><button class="btn sm ghost" data-mv="1" ${i===ids.length-1?"disabled":""}>▼</button></div></td>
       <td><input data-f="enabled" type="checkbox" style="width:auto" ${g.enabled!==false?"checked":""}></td>
       <td>${built?`<span class="mut">${g.enabled===false?"مخفية":"ظاهرة"}</span>`:`<button class="btn bad sm" data-del="${esc(id)}">حذف</button>`}</td></tr>`}).join("")||`<tr><td colspan="5" class="mut">لا توجد ألعاب</td></tr>`;
@@ -1401,7 +1401,7 @@ $("gm-save").onclick=()=>run(async()=>{
   const rows=gmRows(),upd={};
   const arr=rows.map(r=>({id:r.dataset.id,order:Number(r.querySelector('[data-f="order"]').value)||99,name:r.querySelector('[data-f="name"]').value.trim(),enabled:r.querySelector('[data-f="enabled"]').checked}));
   arr.sort((a,b)=>a.order-b.order||0);
-  arr.forEach((g,i)=>{upd[g.id+"/order"]=i+1;upd[g.id+"/enabled"]=g.enabled;if(g.name)upd[g.id+"/name"]=g.name.slice(0,30);if(g.id!=="lucky77"&&g.id!=="greedylion"&&g.id!=="crash"&&g.id!=="teenpatti"&&!(GM[g.id]&&GM[g.id].soon))upd[g.id+"/soon"]=true});
+  arr.forEach((g,i)=>{upd[g.id+"/order"]=i+1;upd[g.id+"/enabled"]=g.enabled;if(g.name)upd[g.id+"/name"]=g.name.slice(0,30);if(g.id!=="lucky77"&&g.id!=="greedylion"&&g.id!=="crash"&&g.id!=="teenpatti"&&g.id!=="olympus"&&!(GM[g.id]&&GM[g.id].soon))upd[g.id+"/soon"]=true});
   await db.ref("app_settings/games").update(upd);audit({action:"gamesSave",note:arr.map(g=>g.id+":"+g.order+(g.enabled?"":"(off)")).join(" ")});
   toast("تم حفظ الترتيب والظهور ✅");gmLoad();
 });
@@ -1413,6 +1413,12 @@ $("gm-add").onclick=()=>run(async()=>{
   await db.ref("app_settings/games/"+id).set({id,name:name.slice(0,30),icon,soon:true,enabled:true,order:max+1});
   $("gm-new-name").value="";$("gm-new-icon").value="";toast("تمت الإضافة ✅");gmLoad();
 });
+const OLY_ADMIN_DEF={minBet:100,maxBet:50000,maxWin:5000000,chips:[100,500,1000,5000,10000],mult:{crown:20,lightning:10,cup:8,ring:6,diamond:5,helmet:4,medusa:3,zeus:2,wild:25}};
+function olympusFill(){const c=GM.olympus||{},m=c.mult||{};$("ol-on").checked=c.enabled!==false;$("ol-min").value=c.minBet||OLY_ADMIN_DEF.minBet;$("ol-max").value=c.maxBet||OLY_ADMIN_DEF.maxBet;$("ol-cap").value=c.maxWin||OLY_ADMIN_DEF.maxWin;$("ol-chips").value=(gmArr(c.chips).length?gmArr(c.chips):OLY_ADMIN_DEF.chips).join(",");Object.keys(OLY_ADMIN_DEF.mult).forEach(k=>$("ol-m-"+k).value=m[k]!=null?m[k]:OLY_ADMIN_DEF.mult[k]);}
+$("ol-save").onclick=()=>run(async()=>{const mult={};Object.keys(OLY_ADMIN_DEF.mult).forEach(k=>mult[k]=Math.min(100,Math.max(1,Number($("ol-m-"+k).value)||1)));const chips=Array.from(new Set($("ol-chips").value.split(/[,،\s]+/).map(Number).filter(n=>Number.isFinite(n)&&n>=1&&n<=1000000).map(Math.floor))).sort((a,b)=>a-b).slice(0,8);if(!chips.length)return toast("اكتب قيمة رهان واحدة على الأقل");const minBet=Math.max(1,Math.floor(Number($("ol-min").value)||1)),maxBet=Math.max(minBet,Math.floor(Number($("ol-max").value)||minBet)),maxWin=Math.max(1,Math.floor(Number($("ol-cap").value)||OLY_ADMIN_DEF.maxWin));await db.ref("app_settings/games/olympus").update({enabled:$("ol-on").checked,minBet,maxBet,maxWin,chips,mult});audit({action:"olympusSave",note:JSON.stringify({enabled:$("ol-on").checked,minBet,maxBet,chips,mult})});toast("تم حفظ إعدادات OLYMPUS ✅");gmLoad()});
+$("ol-reset").onclick=()=>{if(!confirm("الرجوع لإعدادات OLYMPUS الافتراضية؟"))return;run(async()=>{await db.ref("app_settings/games/olympus").update({enabled:true,minBet:OLY_ADMIN_DEF.minBet,maxBet:OLY_ADMIN_DEF.maxBet,maxWin:OLY_ADMIN_DEF.maxWin,chips:OLY_ADMIN_DEF.chips,mult:OLY_ADMIN_DEF.mult});audit({action:"olympusReset"});toast("تمت استعادة الإعدادات الافتراضية");gmLoad()})};
+async function olympusStats(){try{const d=await callApi("/admin/olympusStats");$("ol-stats").innerHTML=[["🎮 عدد اللفات",num(d.spins)],["🪙 إجمالي الرهانات",num(d.bets)],["🏆 إجمالي الجوائز",num(d.paid)],["📈 نسبة الجوائز",d.bets?(d.paid/d.bets*100).toFixed(1)+"%":"—"]].map(x=>`<div class="stat"><small>${x[0]}</small><b>${x[1]}</b></div>`).join("")}catch(e){$("ol-stats").innerHTML=`<div class="mut">${esc(e.message||"تعذر تحميل الإحصائيات")}</div>`}}
+$("ol-refresh").onclick=olympusStats;
 function l7v(id){return Number($(id).value)}
 function gmFillCfg(){
   const c=GM.lucky77||{},w=c.weights||{},m=c.mult||{},iw=c.v===2?(c.inner||{}):{};
