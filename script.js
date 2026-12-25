@@ -8390,24 +8390,20 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     if ($("rv-cb-style")) return;
     var st = document.createElement("style"); st.id = "rv-cb-style";
     st.textContent =
-      "#rv-combo{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 164px);width:74px;height:80px;z-index:250;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation}" +
-      "#rv-combo:before{content:'';position:absolute;left:0;top:6px;width:74px;height:74px;border-radius:50%;background:linear-gradient(180deg,#b45309 45%,#5b2506);box-shadow:0 5px 8px rgba(0,0,0,.45)}" +
-      "#rv-combo .orb{position:absolute;left:0;top:0;width:74px;height:74px;box-sizing:border-box;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:4px solid #ffd24a;background:radial-gradient(circle at 50% 28%,#e9b8ff 0%,#a43cf0 34%,#6418c9 68%,#35087a 100%);box-shadow:inset 0 -6px 8px rgba(20,0,60,.6),inset 0 3px 3px rgba(255,255,255,.55);will-change:transform}" +
-      "#rv-combo .orb:before{content:'';position:absolute;left:14px;right:14px;top:3px;height:20px;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0));pointer-events:none}" +
-      "#rv-combo:active .orb{transform:translateY(5px)}" +
-      "#rv-combo .gi{position:relative;display:block;width:28px;height:28px;line-height:28px;font-size:22px;text-align:center;font-style:normal}" +
-      "#rv-combo .gi img{width:28px;height:28px;object-fit:contain;display:block}" +
-      "#rv-combo .cn{position:relative;font-size:21px;font-weight:900;line-height:1;color:#fff;text-shadow:0 2px 0 #35087a;direction:ltr}" +
-      "#rv-combo[data-d=\"3\"] .cn{font-size:17px}#rv-combo[data-d=\"4\"] .cn{font-size:13px}" +
-      "#rv-combo .pr{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);white-space:nowrap;padding:2px 9px;border-radius:10px;background:#1b0b3d;border:1px solid #ffd24a;color:#ffe9a8;font-size:10px;font-weight:900;line-height:1.3;pointer-events:none}" +
-      "#rv-combo .ring{position:absolute;left:7px;width:60px;bottom:-17px;height:5px;border-radius:4px;background:rgba(0,0,0,.55);overflow:hidden}" +
+      "#rv-combo{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 164px);width:84px;height:90px;z-index:250;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation;contain:layout style}" +
+      "#rv-combo .orb{position:absolute;left:0;top:0;width:84px;height:84px;box-sizing:border-box;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:3px solid #ffd76a;background:radial-gradient(circle at 50% 25%,#b76bff,#5b16c9 55%,#22064f);box-shadow:0 0 0 3px #3b0d7a,0 5px 10px rgba(0,0,0,.45);will-change:transform}" +
+      "#rv-combo .fx{position:absolute;left:0;top:0;width:84px;height:84px;box-sizing:border-box;border-radius:50%;border:3px solid #ffe9a8;opacity:0;pointer-events:none;will-change:transform,opacity}" +
+      "#rv-combo .gi{display:block;width:34px;height:34px;line-height:34px;font-size:26px;text-align:center;font-style:normal}" +
+      "#rv-combo .gi img{width:34px;height:34px;object-fit:contain;display:block}" +
+      "#rv-combo .cn{font-size:24px;font-weight:900;font-style:italic;line-height:1;color:#ffe27a;text-shadow:0 2px 0 #22064f;direction:ltr}" +
+      "#rv-combo[data-d='3'] .cn{font-size:20px}#rv-combo[data-d='4'] .cn{font-size:16px}" +
+      "#rv-combo .pr{position:absolute;left:50%;top:72px;transform:translateX(-50%);white-space:nowrap;padding:2px 10px;border-radius:10px;background:#ffd76a;color:#2a0660;font-size:10px;font-weight:900;line-height:1.4;pointer-events:none}" +
+      "#rv-combo .ring{position:absolute;left:12px;width:60px;top:93px;height:5px;border-radius:4px;background:rgba(0,0,0,.55);overflow:hidden}" +
       "#rv-combo .pg{display:block;width:100%;height:100%;background:#5eead4;transform-origin:left;will-change:transform}" +
-      "#rv-combo .bal{position:absolute;left:0;bottom:100%;margin-bottom:14px;white-space:nowrap;padding:3px 10px;border-radius:12px;background:#1b0b3d;border:1px solid #ffd24a;color:#ffe9a8;font-size:11px;font-weight:900;pointer-events:none}" +
-      "#rv-combo .cbb{position:absolute;left:7px;width:60px;bottom:100%;margin-bottom:5px;height:5px;border-radius:4px;background:rgba(255,255,255,.22);overflow:hidden}" +
-      "#rv-combo .cbf{display:block;width:100%;height:100%;background:linear-gradient(90deg,#5eead4,#a855f7,#ffd24a);transform:scaleX(0);transform-origin:left}" +
-      "#rv-combo .cbm{position:absolute;left:73px;bottom:100%;margin-bottom:1px;font-size:11px;font-weight:900;color:#ffe9a8;white-space:nowrap;direction:ltr;text-shadow:0 1px 2px #000}" +
-      "@keyframes rvCbIn{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}" +
-      "#rv-combo.in{animation:rvCbIn .3s ease-out}";
+      "#rv-combo .bal{position:absolute;left:0;bottom:100%;margin-bottom:14px;white-space:nowrap;padding:3px 10px;border-radius:12px;background:#1b0b3d;border:1px solid #ffd76a;color:#ffe9a8;font-size:11px;font-weight:900;pointer-events:none}" +
+      "#rv-combo .cbb{position:absolute;left:12px;width:60px;bottom:100%;margin-bottom:5px;height:5px;border-radius:4px;background:rgba(255,255,255,.22);overflow:hidden}" +
+      "#rv-combo .cbf{display:block;width:100%;height:100%;background:#ffd76a;transform:scaleX(0);transform-origin:left}" +
+      "#rv-combo .cbm{position:absolute;left:78px;bottom:100%;margin-bottom:1px;font-size:11px;font-weight:900;color:#ffe9a8;white-space:nowrap;direction:ltr;text-shadow:0 1px 2px #000}";
     document.head.appendChild(st);
   }
   function comboHide() {
@@ -8449,9 +8445,10 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     if (!el) {
       el = document.createElement("div"); el.id = "rv-combo"; el.setAttribute("role", "button"); el.setAttribute("aria-label", "إرسال نفس الهدية");
       el.innerHTML = '<div class="ring"><i class="pg"></i></div>' +
-        '<div class="orb"><i class="gi"></i><span class="cn"></span></div><span class="pr"></span><span class="bal"></span><div class="cbb"><i class="cbf"></i></div><span class="cbm"></span>';
+        '<i class="fx"></i><div class="orb"><i class="gi"></i><span class="cn"></span></div><span class="pr"></span><span class="bal"></span><div class="cbb"><i class="cbf"></i></div><span class="cbm"></span>';
       document.body.appendChild(el);
-      el.addEventListener("click", comboPress);
+      el.addEventListener("pointerdown", comboPress);
+      el.addEventListener("click", function (e) { if (e.detail === 0) comboPress(); });
     }
     var pr = el.querySelector(".pr"); if (pr) pr.textContent = "🪙 " + fmtCoins(price);
     var gi = el.querySelector(".gi");
@@ -8465,14 +8462,14 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     }
     var bl = el.querySelector(".bal"); if (bl) bl.textContent = "رصيدك: " + fmtCoins(getTotalSpendableCoins()) + " 🪙";
     comboDraw(el); comboRing(el);
-    if (fresh) { el.classList.add("in"); setTimeout(function () { el.classList.remove("in"); }, 340); }
+    if (fresh && el.animate) el.animate([{ transform: "scale(.3)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 220, easing: "ease-out" });
     if (!CB.iv) CB.iv = setInterval(function () { if (!CB.job || UI.roomId !== CB.job.roomId) comboHide(); }, 1000);
   }
   /* الضغطة تتسجل فوراً، والضغطات المتراكمة تتبعت مع بعض في طلب واحد */
   var cbPending = 0, cbSending = false, cbJob = null;
   function comboPress() {
     var el = $("rv-combo"); if (!el || !CB.job) return;
-    var nowT = Date.now(); if (nowT - CB.last < 120) return; CB.last = nowT;
+    var nowT = Date.now(); if (nowT - CB.last < 50) return; CB.last = nowT;
     if (UI.roomId !== CB.job.roomId) { comboHide(); return; }
     try { var dk2 = $("room-dock-input"); if (dk2) dk2.style.display = "none"; } catch (e) { /* */ }
     if (global.navigator && navigator.vibrate) { try { navigator.vibrate(18); } catch (e) { /* */ } }
@@ -8481,10 +8478,14 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     cbJob = CB.job; cbPending++;
     var prevC = CB.count; CB.count++; comboDraw(el); comboRing(el);
     if (CB_MILES.indexOf(CB.count) >= 0 && global.navigator && navigator.vibrate) { try { navigator.vibrate([25, 35, 25]); } catch (e) { /* */ } }
-    var orb = el.querySelector(".orb");
+    var orb = el.querySelector(".orb"), fx = el.querySelector(".fx");
     if (orb && orb.animate) {
-      if (CB.beat) { try { CB.beat.currentTime = 0; CB.beat.play(); } catch (e) { CB.beat = null; } }
-      if (!CB.beat) CB.beat = orb.animate([{ transform: "translateY(0)" }, { transform: "translateY(5px)" }, { transform: "translateY(0)" }], { duration: 130, easing: "ease-out" });
+      /* transform و opacity بس = من غير إعادة رسم */
+      if (CB.beatEl !== orb) {
+        CB.beatEl = orb;
+        CB.beat = orb.animate([{ transform: "scale(1)" }, { transform: "scale(.88)" }, { transform: "scale(1)" }], { duration: 140 });
+        CB.wave = fx.animate([{ transform: "scale(1)", opacity: .9 }, { transform: "scale(1.45)", opacity: 0 }], { duration: 320, easing: "ease-out" });
+      } else { CB.beat.currentTime = 0; CB.beat.play(); CB.wave.currentTime = 0; CB.wave.play(); }
     }
     comboFlush();
   }
