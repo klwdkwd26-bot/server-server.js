@@ -5282,6 +5282,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   }
   function lwCardHTML(m) {
     ensureLwStyle();
+    [[200, 100], [250, 100], [2000, 1000]].forEach(function (p) { if (!LW_IMG[p[0]]) { LW_IMG[p[0]] = LW_IMG[p[1]]; LW_THEME[p[0]] = LW_THEME[p[1]]; } });
     var tier = Number(m.tier) || 5; if (!LW_IMG[tier]) tier = 5;
     var th = LW_THEME[tier], id = m.uid || m.from, u = id ? resolveLiveUser(id) : null;
     var nm = (u && u.name) || m.nm || "مستخدم", seats = Math.max(1, Number(m.seats) || 1), cost = Math.max(0, Number(m.cost) || 0);
@@ -7594,6 +7595,9 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     100: "https://klwdkwd26-bot.github.io/server-server.js/rv-4940bce64d.webp",
     1000: "https://klwdkwd26-bot.github.io/server-server.js/rv-25a691d2ee.webp"
   };
+  /* مؤقتاً: 200 و250 بتصميم ×100، و2000 بتصميم ×1000 — لما تجهز الصور غيّر الروابط هنا */
+  [[200, 100], [250, 100], [2000, 1000]].forEach(function (p) { [GB_TIER_IMG, GB_TIER_GEO, GB_TIER_COL, GB_TIER_MS].forEach(function (o) { o[p[0]] = o[p[1]]; }); });
+  Object.assign(GB_TIER_LABEL, { 200: "جاكبوت ذهبي", 250: "جاكبوت ملكي", 2000: "الجاكبوت الخارق" });
   function ensureTierBannerStyle() {
     if ($("rv-tb-style")) return;
     var st = document.createElement("style"); st.id = "rv-tb-style";
@@ -8243,7 +8247,8 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   async function sendOneLucky(r, g, to, qty, uq, seats) {
     var txId = newTxId(), body = { txId: txId, roomId: r.id, toUid: to, giftId: g.id, qty: qty, seats: Math.max(1, Math.min(20, Number(seats) || 1)), uq: Math.max(1, Math.min(qty, Number(uq) || qty)) };
     var res = await callEconomyApi("luckySend", body);
-    for (var i = 0; i < 3 && res && (res.network || res.code === "PENDING"); i++) { await new Promise(function (ok) { setTimeout(ok, 1200); }); res = await callEconomyApi("luckySend", body); } /* نفس txId = آمن من التكرار */
+    var t0 = Date.now();
+    for (var i = 0; i < 3 && res && (res.network || res.code === "PENDING") && Date.now() - t0 < 12000; i++) { await new Promise(function (ok) { setTimeout(ok, 1200); }); res = await callEconomyApi("luckySend", body); } /* نفس txId = آمن من التكرار */
     return res;
   }
   function luckyMessage(res) {
@@ -8283,6 +8288,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     var g = getActiveGifts().filter(function (x) { return x.id === job.giftId; })[0];
     if (!g) { toast("الهدية غير متاحة حالياً"); return false; }
     var price = Math.max(0, Number(g.p) || 0), qty = Math.max(1, job.qty || 1), me = S.me.id, lucky = isLuckyGift(g), uq = job.combo ? Math.max(1, Number(job.cbBase) || 1) : qty; /* uq = كمية الإرسال الواحد (قيمة الهدية الظاهرة) — الكومبو بيجمّع ضغطات في طلب واحد */
+    if (price * job.targets.length * qty > getTotalSpendableCoins()) { try { await refreshMyWalletNow(); } catch (e) { /* */ } while (giftBusy) await new Promise(function (ok) { setTimeout(ok, 100); }); }
     if (price * job.targets.length * qty > getTotalSpendableCoins()) { toast("رصيدك غير كافٍ لإرسال هذه الهدية — اشحن رصيدك أولاً 🪙"); return false; }
     if (!job.combo) { cbPending = 0; cbJob = null; } /* اختيار هدية جديدة = إلغاء أي ضغطات كومبو متراكمة للهدية القديمة */
     giftBusy = true;
@@ -8376,7 +8382,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
    * =================================================================== */
   /* 🎯 كومبو خفيف وصغير (64px): مفيش تكرار لعناصر DOM مع كل ضغطة، والعدّاد التنازلي أنيميشن واحد بيتعاد من الصفر،
      ومفيش ظلال ثقيلة. الضغطة بتحدّث نص العدّاد بس. */
-  var CB = { job: null, count: 1, sent: 1, busy: false, iv: null, last: 0, tm: 0, ring: null, beat: null }, CB_MS = 9000, CB_MILES = [5, 10, 20, 30, 50, 100, 1000];
+  var CB = { job: null, count: 1, sent: 1, busy: false, iv: null, last: 0, tm: 0, ring: null, beat: null }, CB_MS = 9000, CB_MILES = [5, 10, 20, 30, 50, 100, 200, 250, 1000, 2000];
   function ensureComboStyle() {
     if ($("rv-cb-style")) return;
     var st = document.createElement("style"); st.id = "rv-cb-style";
@@ -8468,7 +8474,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     try { var dk2 = $("room-dock-input"); if (dk2) dk2.style.display = "none"; } catch (e) { /* */ }
     if (global.navigator && navigator.vibrate) { try { navigator.vibrate(18); } catch (e) { /* */ } }
     if (cbJob && (cbJob.giftId !== CB.job.giftId || String(cbJob.targets) !== String(CB.job.targets))) cbPending = 0;
-    if (CB.unit > getTotalSpendableCoins() - cbPending * CB.unit) { toast("رصيدك لا يكفي"); return; }
+    if (CB.unit > getTotalSpendableCoins() - cbPending * CB.unit) { refreshMyWallet(); toast("رصيدك لا يكفي — بنحدّث الرصيد، جرّب تاني"); return; }
     cbJob = CB.job; cbPending++;
     var prevC = CB.count; CB.count++; comboDraw(el); comboRing(el);
     if (CB_MILES.indexOf(CB.count) >= 0 && global.navigator && navigator.vibrate) { try { navigator.vibrate([25, 35, 25]); } catch (e) { /* */ } }

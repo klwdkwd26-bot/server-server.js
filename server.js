@@ -515,9 +515,9 @@ function rollLuckMult(odds, tot) {
 const DEFAULT_LUCK_TIERS = [
   { m: 0.3, w: 22 }, { m: 0.5, w: 18 }, { m: 1, w: 14 }, { m: 1.5, w: 8 }, { m: 2, w: 6 }, { m: 3, w: 4 },
   /* أوزان الضربات الكبيرة موزعة عشان كل المستويات (×5 … ×1000) تظهر — قبل كده ×5 كان بياخد ~80% من الضربات الكبيرة. العائد الكلي مضبوط تلقائياً في luckRollsTiered */
-  { m: 5, w: 28 }, { m: 10, w: 23 }, { m: 20, w: 17 }, { m: 30, w: 13 }, { m: 50, w: 9 }, { m: 100, w: 6 }, { m: 1000, w: 1.5 },
+  { m: 5, w: 28 }, { m: 10, w: 23 }, { m: 20, w: 17 }, { m: 30, w: 13 }, { m: 50, w: 9 }, { m: 100, w: 6 }, { m: 200, w: 3 }, { m: 250, w: 2 }, { m: 1000, w: 1.5 }, { m: 2000, w: 0.6 },
 ];
-const LUCK_BADGES = [1000, 100, 50, 30, 20, 10, 5];
+const LUCK_BADGES = [2000, 1000, 250, 200, 100, 50, 30, 20, 10, 5];
 const luckTierLabel = (mult) => { for (const b of LUCK_BADGES) if (mult >= b) return b; return 0; };
 function cleanTiers(raw) {
   const arr = raw ? (Array.isArray(raw) ? raw : Object.values(raw)) : [];
@@ -563,7 +563,7 @@ function luckRollsTiered(tiers, T, st, price, qty, bigFrom, maxW, bigShare, seat
   /* 🐉 الهدايا الرخيصة: أعلى مستوى (×1000) يطلع تقريباً مرة كل ~2000 ضغطة (من غير ما العائد الكلي يتغير — q بيتظبط تلقائياً) */
   if (kk > 0 && big.length > 1 && c.q > 0) {
     const top = big.reduce((x, o) => (o.m > x.m ? o : x), big[0]), others = big.filter((o) => o !== top), ot = others.reduce((a, o) => a + o.w, 0);
-    const pTop = (1 / 2000) * Math.min(1, kk / 0.6);
+    const pTop = Math.min(1 / 2000, 0.15 / top.m) * Math.min(1, kk / 0.6); /* أعلى مستوى ما ياكلش أكتر من 15% من العائد */
     let fs = 0.01;
     for (let i = 0; i < 5; i++) {
       big = others.concat([{ m: top.m, w: fs / (1 - fs) * ot }]);
@@ -666,14 +666,14 @@ app.post("/luckySend", auth, async (req, res) => {
       const ct = cleanTiers(await getSetting("luckyTiers", null));
       const st = ((await statsP) || { val: () => null }).val() || {};
       const bigFrom = Math.max(1, Number(await getSetting("luckyBannerMinMult", 5)) || 5);
-      const bigShare = clamp(Number(await getSetting("luckyBigShare", 0.95)) || 0.95, 0.05, 0.95); /* 0.95: أغلب العائد من ضربات ×5 فما فوق (أكتر تكرار لـ ×5 ×10 ×20 ×30 ×50 ×100 ×1000) */
+      const bigShare = clamp(Number(await getSetting("luckyBigShare", 0.65)) || 0.65, 0.05, 0.95); /* 0.95: أغلب العائد من ضربات ×5 فما فوق (أكتر تكرار لـ ×5 ×10 ×20 ×30 ×50 ×100 ×1000) */
       const seats = clamp(Math.floor(Number(b.seats) || 1), 1, 20);
       /* 🎯 المضاعف على قيمة الضغطة كلها (السعر × كمية الضغطة) مش على القطعة الواحدة: ×100 من هدية 100 = رمية واحدة على 10000 */
       const uqReq = clamp(Math.floor(Number(b.uq)) || qty, 1, qty);
       unitQty = qty % uqReq === 0 ? uqReq : qty;
       stake = price * unitQty;
       /* 🛡️ أقصى جايزة للضغطة (luckyMaxPrize): المستويات اللي تعديه بتتشال من الجدول قبل الرمي، فالشريط دايماً = اللي دخل المحفظة والعائد ثابت */
-      const maxPrize = Math.max(0, Number(await getSetting("luckyMaxPrize", 500000)) || 500000);
+      const maxPrize = Number(await getSetting("luckyMaxPrize", 0)) || Infinity; /* 0 = المكسب مفتوح */
       const allowed = ct.tiers.filter((o) => o.m < bigFrom || o.m * stake * seats <= maxPrize);
       const freqK = Number(await getSetting("luckyFreqByPrice", 1)) > 0 ? luckFreqK(stake) : 0;
       const lr = luckRollsTiered(allowed, T, st, stake, qty / unitQty, bigFrom, maxW, bigShare, seats, freqK);
