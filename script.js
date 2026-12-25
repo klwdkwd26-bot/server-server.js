@@ -1,4 +1,4 @@
-/* RV_BUILD 38 */
+/* RV_BUILD 39 — Smooth all-gift combo rain */
 /* REAL VOICE \u2014 v38 (Firebase + Agora + Lucky Gifts Atomic Engine + Auto-Room) */
 (function (global) {
   "use strict";
@@ -7033,9 +7033,37 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     });
     if (ev.to === (S && S.me && S.me.id) && global.navigator && navigator.vibrate) { try { navigator.vibrate(25); } catch (e) { /* */ } }
   }
-  function playGiftFull(ev) {
+  function playComboGiftRain(ev) {
+    var layer = $("rv-gfx-layer");
+    if (!layer) { layer = document.createElement("div"); layer.id = "rv-gfx-layer"; layer.className = "rv-gfx-layer"; document.body.appendChild(layer); }
+    var W = Math.max(320, global.innerWidth || 360), H = Math.max(500, global.innerHeight || 700);
+    var count = Math.max(4, Math.min(16, Math.round(Number(ev.c) || 1)));
+    var src = gImg(ev.img), emoji = ev.e || "🎁";
+    for (var i = 0; i < count; i++) {
+      let node = document.createElement("div");
+      node.className = "rv-combo-rain";
+      node.style.cssText = "position:fixed;left:" + (4 + Math.random() * 88) + "vw;top:-90px;width:" + (42 + Math.random() * 24) + "px;height:" + (42 + Math.random() * 24) + "px;z-index:100002;pointer-events:none;display:flex;align-items:center;justify-content:center;will-change:transform,opacity;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))";
+      if (src) {
+        var im = document.createElement("img"); im.src = src; im.alt = ""; im.decoding = "async";
+        im.style.cssText = "width:100%;height:100%;object-fit:contain"; node.appendChild(im);
+      } else { node.textContent = emoji; node.style.fontSize = "48px"; }
+      layer.appendChild(node);
+      var delay = (i % 6) * 75 + Math.floor(i / 6) * 110;
+      var drift = (Math.random() - .5) * Math.min(90, W * .18);
+      if (node.animate) {
+        var a = node.animate([
+          { transform: "translate3d(0,0,0) rotate(-18deg) scale(.7)", opacity: 0 },
+          { transform: "translate3d(" + (drift * .35) + "px," + (H * .25) + "px,0) rotate(12deg) scale(1)", opacity: 1, offset: .25 },
+          { transform: "translate3d(" + drift + "px," + (H + 150) + "px,0) rotate(65deg) scale(.85)", opacity: .0 }
+        ], { duration: 1750 + Math.random() * 350, delay: delay, easing: "cubic-bezier(.2,.65,.35,1)", fill: "both" });
+        a.onfinish = function () { if (node.parentNode) node.parentNode.removeChild(node); };
+      } else setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 2300 + delay);
+    }
+}
+function playGiftFull(ev) {
     if (!UI.roomId) return;
     if (/^\s*(ال)?[اأ]سد\s*$/.test(String(ev.n || ""))) return; /* مؤثر الأسد ملغي */
+    if (Number(ev.c) > 1) { playComboGiftRain(ev); return; }
     if (bigFxBusy()) { if (!ev.tries || ev.tries < 20) { ev.tries = (ev.tries || 0) + 1; setTimeout(function () { playGiftFull(ev); }, 500); } return; }
     if (ev.img && efIsVid(ev.img)) { playGiftVideoFull(ev); return; }
     gfUntil = Date.now() + ((Number(ev.p) || 0) >= 2000 ? 5300 : 3700);
@@ -7500,12 +7528,12 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     a.onfinish = a.oncancel = done;
     setTimeout(done, 3800);
   }
-  function broadcastGiftFx(r, g, to) {
+  function broadcastGiftFx(r, g, to, comboCount) {
     /* لا ننشر أحداث مؤثرات لهدايا الحظ؛ شريط الفوز ورسالة النتيجة مستقلان */
     if (isLuckyGift(g)) return;
     var ev = {
       from: S.me.id, to: to, fromName: S.me.name || "", toName: resolveLiveUser(to).name || "",
-      gid: g.id, e: g.e || "🎁", img: g.image || "", n: g.n || "", p: Number(g.p) || 0, lk: 0, snd: g.sound || "", fs: g.full === false ? 0 : 1, t: serverTs()
+      gid: g.id, e: g.e || "🎁", img: g.image || "", n: g.n || "", p: Number(g.p) || 0, lk: 0, snd: g.sound || "", fs: g.full === false ? 0 : 1, c: Math.max(1, Number(comboCount) || 1), t: serverTs()
     };
     if (!cloud.on || !cloud.db) { queueGiftFx(ev); return; }
     var ref = roomRef(r.id).child("giftFx").push();
@@ -8308,7 +8336,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
         }
         if (okCount > 0) {
           sentTo.push(to);
-          if (!lucky) broadcastGiftFx(r, g, to);
+          if (!lucky) broadcastGiftFx(r, g, to, job.combo ? job.cbN : 1);
           /* هدايا الحظ: مفيش شريط "أرسل هدية" للخسارة أو المكسب الصغير — الشريط بس لمكسب ×5 فما فوق (بتصميم المستوى) */
           if (!useLucky || (res && Number(res.payout) > 0)) pushGiftBanner(g, to, r.id, useLucky && Number(res.payout) > 0 ? res : null, okCount, uq);
           bumpGiftStats(r.id, to, me, price * okCount);
@@ -8334,7 +8362,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     if (!sentTo.length) return false;
     if (!job.combo && giftDiamonds > 0 && sentTo.indexOf(me) >= 0 && sentTo.length === 1) toast("💎 رجع لمحفظتك " + fmtCoins(giftDiamonds) + " ماسة");
     try { if (!job.combo) closeSheet(); renderTop(); } catch (e) { /* */ }
-    try { if (lucky && !job.combo) comboShow(job, g); } catch (e) { /* */ }
+    try { if (!job.combo) comboShow(job, g); } catch (e) { /* */ }
     try { var dk = $("room-dock-input"); if (dk && dk.style.display !== "none") dk.style.display = "none"; } catch (e) { /* */ }
     if (job.combo) return true; /* الكومبو: رسالة النتيجة كفاية، منكتبش رسالة تانية في كل ضغطة */
     /* رسالة "أرسل هدية…" اتشالت من الشات بطلب صاحب التطبيق — الهدية بتظهر بالتأثير والشريط بس */
