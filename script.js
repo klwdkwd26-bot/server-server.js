@@ -313,6 +313,7 @@
           '<img id="rvc-img" alt="" draggable="false" style="position:absolute;left:50%;top:50%;max-width:none;user-select:none;-webkit-user-drag:none;transform-origin:center;will-change:transform">' +
           '<div id="rvc-frame" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 2000px rgba(8,4,20,.72);outline:2px solid rgba(255,255,255,.9);pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.35) 1px,transparent 1px);background-size:33.333% 33.333%"></div></div>' +
           '<div style="padding:12px 18px calc(env(safe-area-inset-bottom,0px) + 16px);background:#140c2e">' +
+          '<div style="text-align:center;font-size:12px;opacity:.8;margin-bottom:8px">حرّك الصورة بصباعك لفوق وتحت ويمين وشمال، وكبّر أو صغّر بصباعين أو بالشريط</div>' +
           '<input id="rvc-zoom" type="range" min="0" max="100" value="0" style="width:100%;accent-color:#ec4899">' +
           '<div style="display:flex;gap:8px;justify-content:center;margin-top:10px"><button id="rvc-fill" type="button" style="' + btn + '">ملء الإطار</button><button id="rvc-fit" type="button" style="' + btn + '">الصورة كاملة</button></div></div>';
         document.body.appendChild(o);
@@ -6789,10 +6790,10 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     pg.querySelector(".rc-x").onclick = closeRoomCreatePage;
     $("rc-name").oninput = refresh;
     $("rc-photo-input").onchange = function () {
-      var f = this.files && this.files[0]; if (!f) return;
-      readImageFileAsDataUrl(f, 480, 0.75).then(function (d) {
+      var f = this.files && this.files[0]; this.value = ""; if (!f) return;
+      cropPhotoFile(f, 480, 0.75).then(function (d) {
         photoData = d; $("rc-prev").innerHTML = '<img src="' + d + '" alt="" />'; refresh();
-      }).catch(function (e) { toast((e && e.message) || "تعذر قراءة الصورة"); });
+      }).catch(function (e) { if (e && e.message) toast(e.message); });
     };
     $("rc-go").onclick = async function () {
       var name = clean($("rc-name").value || "").trim();
@@ -9190,8 +9191,9 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     });
     on("room-bg-input", function () { var f = this.files && this.files[0]; this.value = ""; if (f) rbgUpload(f); }, "change");
     on("room-photo-input", function () {
-      var f = this.files && this.files[0], r = getRoom(UI.roomId); if (!f || !r) return;
-      readImageFileAsDataUrl(f, 480, 0.75).then(function (d) { roomRef(r.id).child("roomPhoto").set(d); toast("\u062a\u0645 \u062a\u063a\u064a\u064a\u0631 \u0627\u0644\u063a\u0644\u0627\u0641 \u2705"); });
+      var f = this.files && this.files[0], r = getRoom(UI.roomId); this.value = ""; if (!f || !r) return;
+      cropPhotoFile(f, 480, 0.75).then(function (d) { return roomRef(r.id).child("roomPhoto").set(d).then(function () { toast("تم تغيير الغلاف ✅"); }); })
+        .catch(function (e) { if (e && e.message) toast(e.message); });
     }, "change");
     var openMusicSheet = function () {
       var r = getRoom(UI.roomId); if (!r) return;
