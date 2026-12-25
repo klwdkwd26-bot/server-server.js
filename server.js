@@ -4207,30 +4207,30 @@ function olympusWeighted() {
   for (let i=0;i<pool.length;i++) { if (n < weights[i]) return pool[i]; n -= weights[i]; }
   return "zeus";
 }
-function olympusMakeResult(bet, cfg) {
-  const board = Array.from({length:15}, olympusWeighted), wins = [], lines = [];
-  let win = 0;
-  for (let row=0; row<3; row++) {
-    const first = board[row*5];
-    if (first === "scatter") continue;
-    let sym = first, count = 1;
-    for (let col=1; col<5; col++) {
-      const v = board[row*5+col];
-      if (v === sym || v === "wild" || sym === "wild") { if (sym === "wild" && v !== "wild") sym = v; count++; }
-      else break;
-    }
-    if (count >= 3) {
-      const key = sym === "wild" ? "wild" : sym;
-      const mult = Number(cfg.mult[key]) || 1;
-      const lineWin = Math.floor((bet / 3) * mult * (count === 3 ? 1 : count === 4 ? 1.5 : 2));
-      win += lineWin; lines.push({ row, symbol:key, count, mult, win:lineWin });
-      for (let col=0; col<count; col++) wins.push(row*5+col);
-    }
-  }
-  const scatters = board.filter(x=>x==="scatter").length;
-  const freeAward = scatters >= 3 ? 10 : 0;
-  win = Math.min(cfg.maxWin, Math.max(0, Math.floor(win)));
-  return { board, win, winCells: wins, lines, scatters, freeAward, bet, t: Date.now() };
+// الفوز بالعدد في أي مكان على 30 خانة: 8-9 ثم 10-11 ثم 12+ (WILD يكمّل العدد)
+const OLY_SCALE = 0.05, OLY_TIERS = [1, 2.5, 6];
+const olympusPay = (cfg, k) => OLY_TIERS.map(t => (Number(cfg.mult[k]) || 1) * OLY_SCALE * t);
+function olympusOrb() {
+  const t = [[2,40],[3,25],[5,15],[6,9],[10,6],[20,3],[50,1.5],[100,0.5]];
+  let n = crypto.randomInt(0, 1000) / 10;
+  for (const [m,w] of t) { if (n < w) return m; n -= w; }
+  return 2;
+}
+function olympusMakeResult(bet, cfg, free) {
+  const board = Array.from({length:30}, olympusWeighted), winCells = new Set(), lines = [];
+  const wilds = board.filter(x => x === "wild").length;
+  let base = 0;
+  OLY_SYMS.slice(0,8).forEach(k => {
+    const own = board.filter(x => x === k).length, count = own + wilds;
+    if (!own || count < 8) return;
+    const mult = olympusPay(cfg,k)[count >= 12 ? 2 : count >= 10 ? 1 : 0];
+    base += bet * mult; lines.push({ symbol:k, count, mult });
+    board.forEach((x,i) => { if (x === k || x === "wild") winCells.add(i); });
+  });
+  const orb = base > 0 && crypto.randomInt(0,100) < (free ? 50 : 25) ? olympusOrb() : 1;
+  const scatters = board.filter(x => x === "scatter").length;
+  const win = Math.min(cfg.maxWin, Math.floor(base * orb));
+  return { board, win, orb, winCells:[...winCells], lines, scatters, freeAward: scatters >= 4 ? 10 : 0, bet, t:Date.now() };
 }
 app.post("/olympus/state", auth, async (req,res) => {
   try {
@@ -4243,7 +4243,7 @@ app.post("/olympus/state", auth, async (req,res) => {
       db.ref("olympus/userLog/"+uid).orderByKey().limitToLast(1).once("value")
     ]);
     let last=null; h.forEach(c=>{last={...c.val()};});
-    res.json({ok:true,balance:readWallet(w.val()).balance,freeSpins:Number(fs.val()&&fs.val().count)||0,cfg:{minBet:cfg.minBet,maxBet:cfg.maxBet,chips:cfg.chips,mult:cfg.mult},last});
+    res.json({ok:true,balance:readWallet(w.val()).balance,freeSpins:Number(fs.val()&&fs.val().count)||0,cfg:{minBet:cfg.minBet,maxBet:cfg.maxBet,chips:cfg.chips,mult:cfg.mult,pay:Object.fromEntries(OLY_SYMS.slice(0,8).map(k=>[k,olympusPay(cfg,k)]))},last});
   } catch(e) { console.error("[olympus/state]",e);res.status(500).json({ok:false,error:"تعذر تحميل اللعبة"}); }
 });
 app.post("/olympus/spin", auth, async (req,res) => {
@@ -4259,16 +4259,16 @@ app.post("/olympus/spin", auth, async (req,res) => {
     let bet=Math.floor(Number(req.body&&req.body.bet)||0);
     if(useFree){
       const fr=db.ref("olympus/freeSpins/"+uid);
-      const tx=await fr.transaction(v=>{v=v||{count:0,bet:0};if((Number(v.count)||0)<1)return;freeBet=Math.max(cfg.minBet,Number(v.bet)||cfg.minBet);return Object.assign({},v,{count:Number(v.count)-1});});
-      if(!tx.committed){await spinRef.remove();return res.status(409).json({ok:false,error:"لا توجد جولات مجانية"});}
+      const tx=await fr.transaction(v=>{freeBet=0;if(v===null)return v;if((Number(v.count)||0)<1)return;freeBet=Math.max(cfg.minBet,Number(v.bet)||cfg.minBet);return Object.assign({},v,{count:Number(v.count)-1});});
+      if(!tx.committed||!freeBet){await spinRef.remove();return res.status(409).json({ok:false,error:"لا توجد جولات مجانية"});}
       freeUsed=true;bet=freeBet;
     } else {
       if(bet<cfg.minBet||bet>cfg.maxBet||cfg.chips.indexOf(bet)<0){await spinRef.remove();return res.status(400).json({ok:false,error:"قيمة الرهان غير متاحة"});}
       const sp=await spend(uid,bet);if(!sp.ok){await spinRef.remove();return res.status(402).json({ok:false,error:"رصيدك غير كافٍ"});}parts={main:sp.main,bonus:sp.bonus};
     }
-    const result=olympusMakeResult(bet,cfg);
+    const result=olympusMakeResult(bet,cfg,useFree);
     if(result.freeAward){
-      await db.ref("olympus/freeSpins/"+uid).transaction(v=>{v=v||{count:0,bet:0};return {count:(Number(v.count)||0)+result.freeAward,bet:Number(v.bet)||bet};});
+      await db.ref("olympus/freeSpins/"+uid).transaction(v=>{v=v||{count:0,bet:0};return {count:(Number(v.count)||0)+result.freeAward,bet:Number(v.count)>0?Number(v.bet)||bet:bet};});
     }
     if(result.win>0){await db.ref("economy/wallets/"+uid).transaction(w=>patchWallet(w,{balance:readWallet(w).balance+result.win}));}
     const wallet=readWallet((await db.ref("economy/wallets/"+uid).once("value")).val());
