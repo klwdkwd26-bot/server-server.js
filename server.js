@@ -4296,6 +4296,7 @@ app.post("/admin/olympusStats", auth, adminOnly, async(req,res)=>{
 });
 
 require("./photos-cdn")(db, app, admin);
+require("./device-lock")(db, app, admin, express);
 app.use((req, res) => res.status(404).json({ ok: false, error: "المسار غير موجود: " + req.method + " " + req.path }));
 
 /* Vercel: بيستورد الـ app كـ serverless function (مفيش listen). Railway/محلي: بيشتغل عادي. */

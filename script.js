@@ -3018,6 +3018,25 @@
       return cloud.db.ref("bannedDevices/" + dev).set({ uid: uid, reasonType: rec.reasonType || "", reason: rec.reason || "", at: rec.at || Date.now(), until: rec.until || 0 }).catch(function () { /* */ });
     } catch (e) { return Promise.resolve(); }
   }
+  /* التليفون مربوط بحساب واحد: يرجّع true لو ده حساب تاني */
+  async function rvDeviceLocked(gUser, dev) {
+    var j = null, ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 8000);
+    try {
+      if (!dev || dev.indexOf("a_") !== 0) return false;
+      var tok = await gUser.getIdToken();
+      var r = await fetch(ECONOMY_API_BASE + "/device-lock", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ dev: dev }), signal: ctl.signal });
+      j = await r.json();
+    } catch (e) { return false; /* السيرفر مش متاح: ما نقفلش على الناس */ }
+    finally { clearTimeout(t); }
+    if (!j || !j.locked) return false;
+    try { cleanupAllListeners(); } catch (e) { /* */ }
+    try { await cloud.auth.signOut(); } catch (e) { /* */ }
+    try { var FA = window.Capacitor.Plugins.FirebaseAuthentication; if (FA) await FA.signOut(); } catch (e) { /* */ }
+    UI.googleUser = null; UI.authReady = false;
+    try { showAuthGate(true, "login"); } catch (e) { /* */ }
+    alert("الجهاز ده مربوط بحساب تاني" + (j.email ? " (" + j.email + ")" : "") + ".\nادخل بنفس الحساب.");
+    return true;
+  }
   async function rvBanCheck(gUser) {
     try {
       if (!cloud.on || !cloud.db || !gUser || !gUser.uid) return false;
@@ -3045,6 +3064,7 @@
         try { showAuthGate(true, "login"); } catch (e) { /* */ }
         return true;
       }
+      if (await rvDeviceLocked(gUser, dev)) return true;
       /* مش محظور: سجّل الجهاز والإيميل عشان الأدمن يقدر يحظرهم، وراقب الحظر لحظيًا */
       if (dev) {
         cloud.db.ref("users/" + uid + "/deviceId").set(dev).catch(function () { /* */ });
@@ -4373,6 +4393,14 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     document.head.appendChild(st);
   }
 
+  /* قوايم المتابعة/المعجبين/الأصدقاء: الضغط على أي شخص يفتح بروفايله */
+  document.addEventListener("click", function (e) {
+    var row = e.target.closest && e.target.closest("#pf-social-tab-list [data-user]");
+    if (!row) return;
+    openUserProfile(row.getAttribute("data-user"));
+    var up = document.getElementById("up-page"); if (up) up.style.zIndex = "10001";
+  });
+  (function () { var st = document.createElement("style"); st.textContent = "#pf-social-tab-list b{color:#fff}"; document.head.appendChild(st); })();
   function openUserProfile(id) {
     setTimeout(function () { try { if (window.RVCB) window.RVCB.banner(id); } catch (e) { /* */ } }, 120);
     if (!S || !S.me || !id) return;
