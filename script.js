@@ -4748,7 +4748,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     [SYS.mine, SYS.bc].forEach(function (m, i) {
       Object.keys(m || {}).forEach(function (k) {
         var v = m[k]; if (!v || typeof v !== "object" || !(v.title || v.body)) return;
-        out.push({ id: (i ? "b_" : "m_") + k, title: String(v.title || ""), body: String(v.body || ""), type: String(v.type || "info"), t: Number(v.createdAt) || 0, ref: String((v.type === "hostInvite" ? v.agency : v.type === "hostApply" ? v.host : v.type === "agencyOwnerInvite" ? v.from : v.type === "cbInvite" ? v.reqId : "") || ""), done: String(v.done || "") });
+        out.push({ id: (i ? "b_" : "m_") + k, from: String(v.from || ""), title: String(v.title || ""), body: String(v.body || ""), type: String(v.type || "info"), t: Number(v.createdAt) || 0, ref: String((v.type === "hostInvite" ? v.agency : v.type === "hostApply" ? v.host : v.type === "agencyOwnerInvite" ? v.from : v.type === "cbInvite" ? v.reqId : "") || ""), done: String(v.done || "") });
       });
     });
     out.sort(function (a, b) { return b.t - a.t; });
@@ -4795,7 +4795,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     var pg = $("sys-page"); if (!pg) return;
     var list = sysList(), seen = pg.getAttribute("data-seen") ? Number(pg.getAttribute("data-seen")) : 0;
     pg.querySelector(".sysp-body").innerHTML = list.length ? list.map(function (m) {
-      return '<div class="sysp-msg' + (m.t > seen ? " new" : "") + ' t-' + esc(m.type) + '"><div class="sysp-ic">' + (SYS_ICON[m.type] || "🔔") + '</div><div class="sysp-main"><div class="sysp-h"><b>' + esc(m.title) + '</b><span>' + esc(sysTime(m.t)) + '</span></div><div class="sysp-t">' + esc(m.body) + '</div>' + (haNeedsAnswer(m) ? haButtons(m) : (m.done === "accepted" ? '<div class="sysp-t">✅ تم القبول</div>' : m.done === "rejected" ? '<div class="sysp-t">✖️ تم الرفض</div>' : "")) + '</div></div>';
+      return '<div class="sysp-msg' + (m.t > seen ? " new" : "") + ' t-' + esc(m.type) + '"' + (m.from ? ' data-from="' + esc(m.from) + '" style="cursor:pointer"' : "") + '><div class="sysp-ic">' + (m.from ? avatarHTML(resolveLiveUser(m.from), "") : (SYS_ICON[m.type] || "🔔")) + '</div><div class="sysp-main"><div class="sysp-h"><b>' + esc(m.title) + '</b><span>' + esc(sysTime(m.t)) + '</span></div><div class="sysp-t">' + esc(m.body) + '</div>' + (haNeedsAnswer(m) ? haButtons(m) : (m.done === "accepted" ? '<div class="sysp-t">✅ تم القبول</div>' : m.done === "rejected" ? '<div class="sysp-t">✖️ تم الرفض</div>' : "")) + '</div></div>';
     }).join("") : '<div class="sysp-empty">لا توجد إشعارات حتى الآن</div>';
   }
   function sysOpenPage() {
@@ -4806,6 +4806,12 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     pg.querySelector(".sysp-back").onclick = function () { pg.remove(); };
     sysRenderPage();
     pg.querySelector(".sysp-body").onclick = async function (e) {
+      var card = e.target.closest("[data-from]");
+      if (card && !e.target.closest("[data-ha]")) {
+        openUserProfile(card.getAttribute("data-from"));
+        var up = document.getElementById("up-page"); if (up) up.style.zIndex = "2147483000";
+        return;
+      }
       var btn = e.target.closest("[data-ha]"); if (!btn || btn.disabled) return;
       var m = sysList().filter(function (x) { return x.id === btn.getAttribute("data-id"); })[0]; if (!m) return;
       btn.disabled = true;
