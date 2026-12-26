@@ -349,6 +349,23 @@ jobs:
                   registerPlugin(MusicLibraryPlugin.class);
                   registerPlugin(MicServicePlugin.class);
                   super.onCreate(savedInstanceState);
+                  if (isCloned()) {
+                      android.widget.TextView t = new android.widget.TextView(this);
+                      t.setText("التطبيق مش بيشتغل من المجلد الآمن أو تطبيقات الاستنساخ.\nافتحه من النسخة الأصلية على تليفونك.");
+                      t.setGravity(android.view.Gravity.CENTER);
+                      t.setPadding(60, 60, 60, 60);
+                      t.setTextSize(18);
+                      t.setTextColor(0xFFFFFFFF);
+                      t.setBackgroundColor(0xFF0D0D1A);
+                      setContentView(t);
+                  }
+              }
+              /* المجلد الآمن / التطبيق المزدوج = مستخدم أندرويد غير 0، وتطبيقات الاستنساخ = مسار أو اسم حزمة مختلف */
+              private boolean isCloned() {
+                  if (android.os.Process.myUid() / 100000 != 0) return true;
+                  if (!"com.realvoice.app".equals(getPackageName())) return true;
+                  String dir = getFilesDir().getAbsolutePath();
+                  return !dir.matches("(/data/data|/data/user/0|/mnt/expand/[^/]+/user/0)/com\\.realvoice\\.app/files");
               }
               @Override
               public void onPause() {
