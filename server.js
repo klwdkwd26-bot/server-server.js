@@ -1358,6 +1358,11 @@ async function findUserByAny(input) {
   }
   return null;
 }
+/* رسالة نظام باسم العنصر اللي الإدارة بعتته */
+function notifyItem(uid, kind, name, from) {
+  db.ref("systemMessages/" + uid).push({ from: String(from || ""), type: "info", title: "وصلك " + kind + " جديد 🎁", body: "الإدارة بعتتلك " + kind + ": " + String(name || ""), createdAt: Date.now() })
+    .catch((e) => console.error("[notifyItem]", e.message));
+}
 async function userBrief(uid) {
   const p = (await db.ref("publicProfiles/" + uid).once("value")).val() || {};
   return { uid, name: String(p.name || ""), specialId: String(p.specialId || ""), photo: String(p.photo || "") };
@@ -1653,7 +1658,17 @@ app.post("/agent/send", auth, async (req, res) => {
     const to = await userBrief(u.uid), t = Date.now();
     db.ref("agentLogs/" + req.uid).push({ type: "send", amount: n, to: u.uid, toName: to.name, toSid: to.specialId, t }).catch(() => {});
     db.ref("economy/transactions").push({ type: "agent_transfer", from: req.uid, to: u.uid, amount: n, t }).catch(() => {});
-    db.ref("systemMessages/" + u.uid).push({ type: "topup", title: "تم شحن رصيدك 💰", body: "وصلك " + n + " عملة من وكيل الشحن.", createdAt: t }).catch(() => {});
+    /* رسالة نظام باسم الوكيل وصورته + رسالة شات منه عند المستخدم */
+    const agent = await userBrief(req.uid).catch(() => ({}));
+    const agentName = agent.name || "وكيل الشحن";
+    const text = "وصلك " + nf(n) + " عملة من وكيل الشحن " + agentName + (agent.specialId ? " (ID: " + agent.specialId + ")" : "") + ".";
+    db.ref("systemMessages/" + u.uid).push({ from: req.uid, type: "topup", title: "تم شحن رصيدك 💰", body: text, createdAt: t }).catch(() => {});
+    const tid = [String(req.uid), String(u.uid)].sort().join("__");
+    db.ref().update({
+      ["dms/" + tid + "/" + db.ref("dms/" + tid).push().key]: { from: req.uid, to: u.uid, text: "💰 تم شحن " + nf(n) + " عملة لحسابك", t },
+      ["userDms/" + req.uid + "/" + u.uid]: true,
+      ["userDms/" + u.uid + "/" + req.uid]: true
+    }).catch((e) => console.error("[agentSend chat]", e.message));
     pushToUser(u.uid, "تم شحن رصيدك 💰", "وصلك " + nf(n) + " عملة من وكيل الشحن 🎉 استمتع بوقتك في REAL VOICE 💜");
     audit({ action: "agentSend", adminUid: req.uid, targetUid: u.uid, delta: n, note: "agent transfer" });
     res.json({ ok: true, balance: Number(r.snapshot.val().balance) || 0, to });
@@ -2693,6 +2708,7 @@ async function superSend(req, res, type) {
     const item = { id: itemId, name: String(it.name || k.label), imageUrl: String(it.imageUrl) };
     if (type === "entrance") { item.soundUrl = String(it.soundUrl || ""); item.durationSec = Number(it.durationSec) || 5; }
     await db.ref("users/" + u.uid + k.own + itemId).set(Object.assign({ grantedAt: now, expiresAt, source: "superadmin", by: req.uid }, item));
+    notifyItem(u.uid, type === "entrance" ? "دخولية" : "إطار", item.name, req.uid);
     const act = Object.assign({ expiresAt }, item);
     await db.ref("publicProfiles/" + u.uid + "/" + k.active).set(act);
     await db.ref("users/" + u.uid + "/" + k.active).set(act);
@@ -2716,6 +2732,7 @@ app.post("/superadmin/setBD", auth, superAdminOnly, async (req, res) => {
       await db.ref("bdOwners/" + u.uid).set({ sa: req.uid, t: now });
       await db.ref("bdBadges/" + u.uid).set(expiresAt);
       await db.ref("users/" + u.uid + k.own + BD_FRAME.id).set(Object.assign({ grantedAt: now, expiresAt, source: "superadmin", by: req.uid }, BD_FRAME));
+      notifyItem(u.uid, "إطار", BD_FRAME.name, req.uid);
       const act = Object.assign({ expiresAt }, BD_FRAME);
       await db.ref("publicProfiles/" + u.uid + "/" + k.active).set(act);
       await db.ref("users/" + u.uid + "/" + k.active).set(act);
@@ -2832,6 +2849,7 @@ async function bdApply(uid, saUid, active) {
     await db.ref("bdOwners/" + uid).set({ sa: saUid, t: now });
     await db.ref("bdBadges/" + uid).set(expiresAt);
     await db.ref("users/" + uid + k.own + BD_FRAME.id).set(Object.assign({ grantedAt: now, expiresAt, source: "superadmin", by: saUid }, BD_FRAME));
+    notifyItem(uid, "إطار", BD_FRAME.name, saUid);
     const act = Object.assign({ expiresAt }, BD_FRAME);
     await db.ref("publicProfiles/" + uid + "/" + k.active).set(act);
     await db.ref("users/" + uid + "/" + k.active).set(act);
@@ -3110,6 +3128,7 @@ async function gmSend(req, res, type) {
     const item = { id: itemId, name: String(c.name || k.label), imageUrl: String(c.imageUrl) };
     if (type === "entrance") { item.soundUrl = String(c.soundUrl || ""); item.durationSec = Math.min(10, Math.max(3, Math.round(Number(c.durationSec) || 5))); }
     await db.ref("users/" + u.uid + k.own + itemId).set(Object.assign({ grantedAt: now, expiresAt, source: "superadmin", by: req.uid, gm: true }, item));
+    notifyItem(u.uid, type === "entrance" ? "دخولية" : "إطار", item.name, req.uid);
     const act = Object.assign({ expiresAt }, item);
     await db.ref("publicProfiles/" + u.uid + "/" + k.active).set(act);
     await db.ref("users/" + u.uid + "/" + k.active).set(act);
@@ -4053,6 +4072,7 @@ app.post("/admin/badgeSet", auth, adminOnly, async (req, res) => {
     /* الأدمن بيدّي الشارة: بتتضاف للحقيبة وتتركّب فوراً. 0 = بيشيل الشارة المركّبة ويمسح الحقيبة */
     if (t === 0) { await db.ref("userBadges/" + u.uid).set(null); await db.ref("userBadgeOwn/" + u.uid).set(null); }
     else { await db.ref("userBadgeOwn/" + u.uid + "/" + t).set(true); await db.ref("userBadges/" + u.uid).set(t); }
+    if (t > 0) notifyItem(u.uid, "شارة", "رقم " + t, req.uid);
     audit({ action: t ? "badgeSet" : "badgeRemove", adminUid: req.uid, targetUid: u.uid, note: String(t) });
     res.json({ ok: true, uid: u.uid, type: t });
   } catch (e) { console.error("[badgeSet]", e); res.status(500).json({ ok: false, error: "تعذر تنفيذ العملية" }); }

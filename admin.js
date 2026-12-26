@@ -269,6 +269,7 @@ $("fr-send").onclick=()=>run(async()=>{
   await db.ref("profileFrames/catalog/"+id).set(data);
   await saAutoSend("frame",id);
   const grant={id,name,imageUrl,grantedAt:Date.now(),expiresAt};
+  notifyItem(uid,"إطار",name);
   await db.ref("users/"+uid+"/profileFrames/"+id).set(grant);
   const activeFrame={id,name,imageUrl,expiresAt};
   await db.ref("publicProfiles/"+uid+"/activeProfileFrame").set(activeFrame);
@@ -484,6 +485,7 @@ $("en-grant").onclick=()=>run(async()=>{
     const e=entCat()[entranceId];if(!e)return toast("الدخولية غير موجودة في المكتبة");
     const item={id:entranceId,name:e.name||"دخولية",imageUrl:e.imageUrl,soundUrl:e.soundUrl||"",durationSec:e.durationSec||5};
     await db.ref("users/"+uid+"/entrances/"+entranceId).set(Object.assign({grantedAt:Date.now(),expiresAt},item));
+    notifyItem(uid,"دخولية",item.name);
     const act=Object.assign({expiresAt},item);
     await db.ref("publicProfiles/"+uid+"/activeEntrance").set(act);
     await db.ref("users/"+uid+"/activeEntrance").set(act);
@@ -924,6 +926,7 @@ $("gr-send").onclick=()=>run(async()=>{
     const f=FR[id];if(!f||!f.imageUrl)return toast("الإطار غير موجود في المكتبة");
     name=f.name||"إطار";
     await db.ref("users/"+uid+"/profileFrames/"+id).set({id,name,imageUrl:f.imageUrl,grantedAt:now,expiresAt,source:"admin"});
+    notifyItem(uid,"إطار",name);
     const act={id,name,imageUrl:f.imageUrl,expiresAt};
     await db.ref("publicProfiles/"+uid+"/activeProfileFrame").set(act);
     await db.ref("users/"+uid+"/activeProfileFrame").set(act);
@@ -933,6 +936,7 @@ $("gr-send").onclick=()=>run(async()=>{
     name=e.name||"دخولية";
     const item={id,name,imageUrl:e.imageUrl,soundUrl:e.soundUrl||"",durationSec:e.durationSec||5};
     await db.ref("users/"+uid+"/entrances/"+id).set(Object.assign({grantedAt:now,expiresAt,source:"admin"},item));
+    notifyItem(uid,"دخولية",name);
     const act=Object.assign({expiresAt},item);
     await db.ref("publicProfiles/"+uid+"/activeEntrance").set(act);
     await db.ref("users/"+uid+"/activeEntrance").set(act);
@@ -1204,18 +1208,28 @@ document.querySelector('[data-sec="notif"]').addEventListener("click",e=>{
   const tp=NF_TPL[t.dataset.nfTpl],pre=t.dataset.nfPre;if(!tp)return;
   $(pre+"-t").value=tp.title;$(pre+"-b").value=tp.body;if($(pre==="nf"?"nf-ty":"bc-ty"))$(pre==="nf"?"nf-ty":"bc-ty").value=tp.type;
 });
+/* ID صاحب الرسالة: بيتحفظ على الجهاز ويتملي لوحده */
+document.querySelectorAll("input[data-from]").forEach(i=>{try{i.value=localStorage.getItem("rv_sender")||""}catch(e){}});
+function senderOf(id){const v=$(id).value.trim();if(!v)return "";const u=nfResolve(v);if(u){try{localStorage.setItem("rv_sender",v)}catch(e){}}return u||null;}
+/* رسالة نظام باسم العنصر اللي بعته المدير */
+window.notifyItem=function(uid,kind,name){
+  let from="";try{const v=localStorage.getItem("rv_sender");from=v?nfResolve(v)||"":""}catch(e){}
+  db.ref("systemMessages/"+uid).push({from:from,type:"info",title:"وصلك "+kind+" جديد 🎁",body:"الإدارة بعتتلك "+kind+": "+String(name||""),createdAt:Date.now()}).catch(e=>console.error(e));
+};
 $("nf-send").onclick=async()=>{try{
   const uid=nfResolve($("nf-u").value);if(!uid)return toast("مفيش مستخدم بالـ ID ده");
   const title=$("nf-t").value.trim(),body=$("nf-b").value.trim();if(!title&&!body)return toast("اكتب عنوان أو نص الرسالة");
-  await db.ref("systemMessages/"+uid).push({type:$("nf-ty").value,title:title.slice(0,80),body:body.slice(0,500),createdAt:Date.now(),by:auth.currentUser.uid});
+  const from=senderOf("nf-from");if(from===null)return toast("ID صاحب الرسالة غلط");
+await db.ref("systemMessages/"+uid).push({from:from,type:$("nf-ty").value,title:title.slice(0,80),body:body.slice(0,500),createdAt:Date.now(),by:auth.currentUser.uid});
   audit({action:"sendSystemMessage",targetUid:uid,note:title}).catch(()=>{});
   let pm="";try{const pr=await callApi("/admin/pushSend",{uid:uid,title:title,body:body});pm=pr.sent>0?" + إشعار جوال 📲":" (من غير إشعار جوال: الجهاز مش مسجّل)"}catch(e){pm=" (تعذر إشعار الجوال)"}
   toast("✅ اتبعتت لـ "+((P[uid]||{}).name||uid)+pm);$("nf-t").value="";$("nf-b").value="";
 }catch(e){toast("❌ تعذر الإرسال: "+(e.message||e.code))}};
 $("bc-send").onclick=async()=>{try{
   const title=$("bc-t").value.trim(),body=$("bc-b").value.trim();if(!title&&!body)return toast("اكتب عنوان أو نص الرسالة");
-  if(!await rbAsk("إرسال الرسالة لكل المستخدمين؟"))return;
-  await db.ref("systemBroadcast").push({type:$("bc-ty").value,title:title.slice(0,80),body:body.slice(0,500),createdAt:Date.now(),by:auth.currentUser.uid});
+  const from=senderOf("bc-from");if(from===null)return toast("ID صاحب الرسالة غلط");
+if(!await rbAsk("إرسال الرسالة لكل المستخدمين؟"))return;
+  await db.ref("systemBroadcast").push({from:from,type:$("bc-ty").value,title:title.slice(0,80),body:body.slice(0,500),createdAt:Date.now(),by:auth.currentUser.uid});
   audit({action:"sendBroadcast",note:title}).catch(()=>{});
   let pm2="";try{await callApi("/admin/pushSend",{all:true,title:title,body:body});pm2=" + إشعار جوال 📲"}catch(e){pm2=" (تعذر إشعار الجوال)"}
   toast("✅ اتبعتت للجميع"+pm2);$("bc-t").value="";$("bc-b").value="";nfLoad();

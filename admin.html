@@ -188,7 +188,8 @@ body,button,input,select,textarea{font-family:RVFancy,"Segoe UI",Tahoma,"Noto Sa
       </div>
       <div class="card"><h3>📨 إرسال لمستخدم محدد</h3>
         <div class="row"><label class="grow">ID المستخدم (7 أرقام)<input id="nf-u" type="text" inputmode="numeric" autocomplete="off" placeholder="مثال: 1000001"></label>
-          <label style="width:140px">النوع<select id="nf-ty"><option value="info">🔔 عام</option><option value="welcome">👋 ترحيب</option><option value="topup">💰 شحن</option><option value="alert">⚠️ تنبيه</option></select></label></div>
+          <label>ID حسابك في التطبيق (صورتك تظهر مع الرسالة)<input id="nf-from" type="text" inputmode="numeric" data-from></label>
+        <label style="width:140px">النوع<select id="nf-ty"><option value="info">🔔 عام</option><option value="welcome">👋 ترحيب</option><option value="topup">💰 شحن</option><option value="alert">⚠️ تنبيه</option></select></label></div>
         <div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0"><button class="btn ghost sm" data-nf-tpl="welcome" data-nf-pre="nf">👋 قالب ترحيب</button><button class="btn ghost sm" data-nf-tpl="topup" data-nf-pre="nf">💰 قالب شحن</button><button class="btn ghost sm" data-nf-tpl="alert" data-nf-pre="nf">⚠️ قالب تنبيه</button></div>
         <label>العنوان<input id="nf-t" type="text" maxlength="80"></label>
         <label>نص الرسالة<textarea id="nf-b" rows="3" maxlength="500" class="w100"></textarea></label>
@@ -196,6 +197,7 @@ body,button,input,select,textarea{font-family:RVFancy,"Segoe UI",Tahoma,"Noto Sa
       </div>
       <div class="card"><h3>📢 إرسال لكل المستخدمين</h3>
         <div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0"><button class="btn ghost sm" data-nf-tpl="welcome" data-nf-pre="bc">👋 قالب ترحيب</button><button class="btn ghost sm" data-nf-tpl="alert" data-nf-pre="bc">⚠️ قالب تنبيه</button></div>
+        <label>ID حسابك في التطبيق (صورتك تظهر مع الرسالة)<input id="bc-from" type="text" inputmode="numeric" data-from></label>
         <label>النوع<select id="bc-ty"><option value="info">🔔 عام</option><option value="alert">⚠️ تنبيه</option><option value="welcome">👋 ترحيب</option></select></label>
         <label>العنوان<input id="bc-t" type="text" maxlength="80"></label>
         <label>نص الرسالة<textarea id="bc-b" rows="3" maxlength="500" class="w100"></textarea></label>
@@ -863,7 +865,7 @@ body,button,input,select,textarea{font-family:RVFancy,"Segoe UI",Tahoma,"Noto Sa
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="./roomframes.js?v=4"></script>
-<script src="./admin.js?v=13"></script>
+<script src="./admin.js?v=15"></script>
 <script src="./admin-ui.js?v=3"></script>
 <script src="./envelopes-admin.js?v=3"></script>
 </body>
