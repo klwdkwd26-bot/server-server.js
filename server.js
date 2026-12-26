@@ -4295,11 +4295,11 @@ app.post("/admin/olympusStats", auth, adminOnly, async(req,res)=>{
   catch(e){res.status(500).json({ok:false,error:"تعذر تحميل الإحصائيات"});}
 });
 
+require("./photos-cdn")(db, app, admin);
 app.use((req, res) => res.status(404).json({ ok: false, error: "المسار غير موجود: " + req.method + " " + req.path }));
 
 /* Vercel: بيستورد الـ app كـ serverless function (مفيش listen). Railway/محلي: بيشتغل عادي. */
 if (!process.env.VERCEL) {
-  require("./photos-cdn")(db);
   const PORT = process.env.PORT || 3000;
   app.listen(PORT, "0.0.0.0", () => { console.log("REAL VOICE server on :" + PORT); watchRooms().catch(e => console.error("[rooms-lite] warm", e)); });
 }

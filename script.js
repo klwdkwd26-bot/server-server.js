@@ -2697,11 +2697,33 @@
     var profStarted = false;
     function startProfiles() {
       if (profStarted || !cloud.synced) return; profStarted = true;
+      var map = cloud.usersMap, since = "";
+      function live() {
       var profRef = cloud.db.ref("publicProfiles");
     onDb("app", profRef, "child_added", function (sn) { profChanged(sn, false); });
     onDb("app", profRef, "child_changed", function (sn) { profChanged(sn, false); });
     onDb("app", profRef, "child_removed", function (sn) { profChanged(sn, true); });
     profRef.once("value").then(function () { profInit = true; profDirty = true; if (profTimer) { clearTimeout(profTimer); profTimer = null; } applyProfiles(); }, function () { profInit = true; });
+      }
+      function pull() {
+        if (!cloud.synced || cloud.usersMap !== map) return; /* خرج من الحساب */
+        if (document.hidden && since) { setTimeout(pull, 30000); return; }
+        var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 15000);
+        firebase.auth().currentUser.getIdToken().then(function (tok) {
+          return fetch(ECONOMY_API_BASE + "/profiles-lite?since=" + since, { headers: { Authorization: "Bearer " + tok }, signal: ctl.signal });
+        }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+          clearTimeout(t);
+          if (cloud.usersMap !== map) return;
+          Object.keys(j.list).forEach(function (k) { profChanged({ key: k, val: function () { return j.list[k]; } }, !j.list[k]); });
+          since = j.next;
+          if (!profInit) { profInit = true; if (profTimer) { clearTimeout(profTimer); profTimer = null; } applyProfiles(); }
+          setTimeout(pull, 30000);
+        }).catch(function () {
+          clearTimeout(t);
+          if (since) setTimeout(pull, 30000); else live(); /* السيرفر مش متاح: الطريقة القديمة */
+        });
+      }
+      pull();
     }
     setTimeout(startProfiles, 6000);
 

@@ -1,8 +1,17 @@
 /* يحوّل أي صورة متخزنة كنص (data:image) في البروفايلات لرابط Cloudinary خفيف — القديم والجديد */
-const crypto = require("crypto");
-module.exports = function photosCdn(db) {
+const crypto = require("crypto"), zlib = require("zlib");
+module.exports = function photosCdn(db, app, admin) {
   const cloud = process.env.CLOUDINARY_CLOUD, preset = process.env.CLOUDINARY_PRESET;
-  if (!cloud || !preset) { console.log("[photos] متوقف: ضيف CLOUDINARY_CLOUD و CLOUDINARY_PRESET"); return; }
+  const on = !!(cloud && preset);
+  if (!on) console.log("[photos] التحويل متوقف: ضيف CLOUDINARY_CLOUD و CLOUDINARY_PRESET");
+  /* نسخة خفيفة من البروفايلات في ذاكرة السيرفر: التطبيق ياخد منها بدل ما يحمّل من Firebase */
+  const all = new Map(), boot = String(Date.now());
+  let seq = 0, ready = false;
+  function keep(uid, v) {
+    const p = Object.assign({}, v);
+    if (on) for (const k in p) if (typeof p[k] === "string" && p[k].startsWith("data:")) p[k] = "";
+    all.set(uid, { s: ++seq, p });
+  }
   const SIZE = { photo: 320, coverPhoto: 900 }, done = new Map(), queued = new Set();
   let chain = Promise.resolve(), count = 0;
 
@@ -22,6 +31,8 @@ module.exports = function photosCdn(db) {
 
   function check(snap) {
     const v = snap.val() || {}, uid = snap.key;
+    keep(uid, v);
+    if (!on) return;
     for (const field of Object.keys(SIZE)) {
       const data = v[field], id = uid + "/" + field;
       if (typeof data !== "string" || !data.startsWith("data:image/") || queued.has(id)) continue;
@@ -38,4 +49,19 @@ module.exports = function photosCdn(db) {
   const ref = db.ref("publicProfiles");
   ref.on("child_added", check);
   ref.on("child_changed", check);
+  ref.on("child_removed", (s) => all.set(s.key, { s: ++seq, p: null }));
+  ref.once("value").then(() => { ready = true; });
+
+  app.get("/profiles-lite", async (req, res) => {
+    try { await admin.auth().verifyIdToken(String(req.headers.authorization || "").replace(/^Bearer /, "")); }
+    catch (e) { return res.status(401).json({ ok: false }); }
+    if (!ready) return res.status(503).json({ ok: false });
+    const [b, n] = String(req.query.since || "").split("-");
+    const since = b === boot ? Number(n) || 0 : 0, list = {};
+    for (const [uid, x] of all) if (x.s > since && (since || x.p)) list[uid] = x.p;
+    const body = JSON.stringify({ ok: true, next: boot + "-" + seq, list });
+    res.set({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+    if (!/gzip/.test(req.headers["accept-encoding"] || "")) return res.send(body);
+    zlib.gzip(body, (err, gz) => err ? res.send(body) : res.set("Content-Encoding", "gzip").send(gz));
+  });
 };
