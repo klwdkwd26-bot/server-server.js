@@ -2560,7 +2560,6 @@
     initializeMyWallet();
     try { rvWarmApi(); } catch (e) { /* */ }
     rvQuickRooms();
-    if (!gUser.isAnonymous && S.me.name && isOnboardDoneForUser(uidVal, false)) { UI.authReady = true; showAuthGate(false); scheduleRenderAll(); rvFlushPendingRoom(); }
 
     onDb("wallet_balance", cloud.db.ref("economy/wallets/" + myId), "value", function (snap) {
       var w = snap.val() || {};
