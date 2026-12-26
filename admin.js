@@ -1037,8 +1037,14 @@ async function saDetail(){
     $("sa-detail").classList.remove("hidden");
     $("sa-dt").textContent="🛡️ "+(d.sa.name||"—")+" — "+(d.sa.specialId||d.sa.uid)+(d.agStats?" • 🏢 فتح "+d.agStats.own+" وكالة + فريقه "+d.agStats.team+" = "+d.agStats.total:"");
     saFillItems();
-    const row=(k,x)=>`<tr><td>${k==="frame"?"🖼️ إطار":"🚗 دخولية"}</td><td>${esc(x.name)}</td><td>${saDur(x.days)}</td><td><button class="btn bad sm" data-sa-rm="${esc(x.id)}" data-sa-k="${k}">سحب من الرصيد</button></td></tr>`;
-    $("sa-stock").innerHTML=(d.frames||[]).map(x=>row("frame",x)).join("")+(d.entrances||[]).map(x=>row("entrance",x)).join("")||`<tr><td colspan="4" class="mut">الرصيد فاضي</td></tr>`;
+    /* رصيده بالصور: عدد كل نوع + علامة المكرر + زرار شيل لكل عنصر */
+    const grid=(k,title,list)=>{
+      const key=x=>(x.name||"")+"|"+(x.days||0),n={};list.forEach(x=>n[key(x)]=(n[key(x)]||0)+1);
+      return `<h4 style="margin:14px 0 8px">${title}: ${num(list.length)}</h4><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px">`+
+        list.map(x=>`<div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border:1px solid #8884;border-radius:12px;text-align:center;min-width:0"><img src="${esc(x.imageUrl||"")}" alt="" loading="lazy" style="width:76px;height:76px;object-fit:contain"><b style="font-size:13px;overflow-wrap:anywhere">${esc(x.name)}</b><span class="mut">${saDur(x.days)}${n[key(x)]>1?" • مكرر ×"+n[key(x)]:""}</span><button type="button" class="btn bad sm" style="margin-top:auto" data-sa-rm="${esc(x.id)}" data-sa-k="${k}">🗑️ شيل</button></div>`).join("")+
+        `</div>`+(list.length?"":`<div class="mut">مفيش</div>`);
+    };
+    $("sa-stock").innerHTML=grid("frame","🖼️ الإطارات",d.frames||[])+grid("entrance","🚗 الدخوليات",d.entrances||[]);
     $("sa-grants").innerHTML=(d.grants||[]).map(g=>`<tr><td class="mut">${esc(g.to)}</td><td>${g.type==="frame"?"🖼️":"🚗"} ${esc(g.name)}</td><td>${esc(saWhen(g.expiresAt))}</td><td>${esc(new Date(Number(g.t)).toLocaleString("ar-EG"))}</td><td>${g.revoked?'<span class="mut">اتسحب</span>':`<button class="btn bad sm" data-sa-rev="${esc(g.id)}">سحب من المستخدم</button>`}</td></tr>`).join("")||`<tr><td colspan="5" class="mut">لسه ما أرسلش حاجة</td></tr>`;
     $("sa-team").innerHTML=(d.team||[]).map(b=>`<tr><td>${esc(b.name||"—")}</td><td>${esc(b.specialId||b.uid)}</td><td>${num(b.agencies)}</td><td><button class="btn bad sm" data-bd-rm="${esc(b.specialId||b.uid)}">إزالة BD</button></td></tr>`).join("")||`<tr><td colspan="4" class="mut">مفيش BD في فريقه</td></tr>`;
   }catch(e){toast(e.message||"تعذر تحميل التفاصيل")}
