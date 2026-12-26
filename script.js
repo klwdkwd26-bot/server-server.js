@@ -2560,6 +2560,7 @@
     initializeMyWallet();
     try { rvWarmApi(); } catch (e) { /* */ }
     rvQuickRooms();
+    if (!gUser.isAnonymous && S.me.name && isOnboardDoneForUser(uidVal, false)) { UI.authReady = true; showAuthGate(false); scheduleRenderAll(); rvFlushPendingRoom(); }
 
     onDb("wallet_balance", cloud.db.ref("economy/wallets/" + myId), "value", function (snap) {
       var w = snap.val() || {};
@@ -2693,11 +2694,16 @@
       var wait = profInit ? 2500 - (Date.now() - profLast) : 400; /* أول تحميل: بسرعة، بعدها كل 2.5 ثانية بحد أقصى */
       profTimer = setTimeout(applyProfiles, Math.max(0, wait));
     }
-    var profRef = cloud.db.ref("publicProfiles");
+    var profStarted = false;
+    function startProfiles() {
+      if (profStarted || !cloud.synced) return; profStarted = true;
+      var profRef = cloud.db.ref("publicProfiles");
     onDb("app", profRef, "child_added", function (sn) { profChanged(sn, false); });
     onDb("app", profRef, "child_changed", function (sn) { profChanged(sn, false); });
     onDb("app", profRef, "child_removed", function (sn) { profChanged(sn, true); });
     profRef.once("value").then(function () { profInit = true; profDirty = true; if (profTimer) { clearTimeout(profTimer); profTimer = null; } applyProfiles(); }, function () { profInit = true; });
+    }
+    setTimeout(startProfiles, 6000);
 
     var myUserBase = cloud.db.ref("users/" + myId);
 
@@ -2880,7 +2886,7 @@
     onDb("app", roomsRef, "child_changed", roomChanged);
     onDb("app", roomsRef, "child_removed", function (snap) { delete roomsRaw[snap.key]; roomsDirty[snap.key] = true; scheduleRooms(); });
     /* أول تحميل: نستنى كل الغرف توصل ونرسمهم مرة واحدة (نفس الاتصال، مفيش تحميل تاني) */
-    roomsRef.once("value").then(function () { roomsInit = true; scheduleRooms(); }, function () { roomsInit = true; scheduleRooms(); });
+    roomsRef.once("value").then(function () { roomsInit = true; scheduleRooms(); startProfiles(); }, function () { roomsInit = true; scheduleRooms(); startProfiles(); });
 
     onDb("app", cloud.db.ref("userDms/" + myId), "value", function (ds) {
       var threads = ds.val() || {};
@@ -6551,10 +6557,10 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     if (id && cloud.on && cloud.db) {
       var idx = r ? seatIndexOf(r, me) : -1;
       try {
-        await roomRef(id).child("listeners/" + me).remove();
+        roomRef(id).child("listeners/" + me).remove().catch(function () { /* */ });
         roomRef(id).child("listeners/" + me).onDisconnect().cancel();
         if (idx >= 0) {
-          await roomRef(id).child("seats/" + idx + "/uid").set(null);
+          roomRef(id).child("seats/" + idx + "/uid").set(null).catch(function () { /* */ });
           roomRef(id).child("seats/" + idx + "/uid").onDisconnect().cancel();
         }
       } catch (e) { /* ignore */ }
