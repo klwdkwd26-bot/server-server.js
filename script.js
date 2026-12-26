@@ -5404,6 +5404,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       var id = m.join || m.uid || m.from, u = id ? resolveLiveUser(id) : null;
       if (id && isBlockedEitherWay(id)) return "";
       if (m.join) return u ? '<div class="rv-pill-sys rv-join" data-uid="' + esc(id) + '">👋 <b>' + esc(u.name) + '</b> دخل الغرفة</div>' : "";
+      if (m.sent) return m.rid === UI.roomId ? rvSentCardHTML(m) : "";
       if (m.lw) return lwCardHTML(m);
       var body2 = m.img ? '<br><img class="rv-msg-img" src="' + esc(m.img) + '" alt="">' : (m.type === "sticker" ? '<span class="rv-sticker">' + esc(m.text || "") + "</span>" : esc(m.text || ""));
       if (!u) return '<div class="room-msg sys">' + body2 + "</div>";
@@ -7184,12 +7185,52 @@ function playGiftFull(ev) {
     var cfg = LUCKY && LUCKY.gifts && ev.gid != null ? LUCKY.gifts[ev.gid] : null;
     return !!(LUCKY.enabled && cfg && cfg.enabled === true);
   }
+  /* 🎁 شريط الهدية العادية: صورة المرسل + "فلان بعت لـ فلان" + اسم الهدية وصورتها المدورة */
+  var sentQ = [], sentBusy = false;
+  function rvSentBanner(ev) { if (sentQ.length < 6) sentQ.push(ev); if (!sentBusy) rvSentNext(); }
+  function rvSentNext() {
+    var ev = sentQ.shift(); if (!ev) { sentBusy = false; return; }
+    sentBusy = true;
+    if (!document.getElementById("rv-sent-css")) {
+      var st = document.createElement("style"); st.id = "rv-sent-css";
+      st.textContent = "#rv-sent{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 96px);z-index:2147483000;pointer-events:none;direction:rtl;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:60px;border:2px solid #ffd76a;background:linear-gradient(110deg,#2a0a57,#7b2ff7 50%,#c0267d);box-shadow:0 10px 24px rgba(0,0,0,.55),inset 0 3px 8px rgba(255,255,255,.35),inset 0 -5px 10px rgba(0,0,0,.45),0 0 18px rgba(255,200,80,.6);color:#fff;animation:rvSent 4s ease both}" +
+        "#rv-sent .av,#rv-sent .gf{flex:0 0 auto;width:54px;height:54px;border-radius:50%;padding:3px;background:conic-gradient(#fff3b0,#e0a526,#fff3b0,#b97a12,#fff3b0);box-shadow:0 4px 10px rgba(0,0,0,.5)}" +
+        "#rv-sent .av>*,#rv-sent .gf>*{width:100%!important;height:100%!important;border-radius:50%!important;overflow:hidden;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#1b0b36;margin:0}" +
+        "#rv-sent .gf{width:66px;height:66px;animation:rvSentG 1.2s ease-in-out infinite}" +
+        "#rv-sent .tx{flex:1;min-width:0;text-align:center;text-shadow:0 2px 4px rgba(0,0,0,.7)}" +
+        "#rv-sent .tx b,#rv-sent .tx small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+        "#rv-sent .tx small{color:#ffe38a;font-size:13px;font-weight:700}" +
+        "@keyframes rvSent{0%{transform:translateX(110%);opacity:0}10%,90%{transform:none;opacity:1}100%{transform:translateX(-110%);opacity:0}}" +
+        "@keyframes rvSentG{50%{transform:scale(1.1) rotate(6deg)}}";
+      st.textContent += st.textContent.replace(/@keyframes[\s\S]*/, "").replace(/#rv-sent\{[^}]*\}/, "").replace(/#rv-sent /g, ".rv-sentcard ") +
+        ".rv-sentcard{flex:0 0 auto;direction:rtl;display:flex;align-items:center;gap:8px;margin:6px 4px;padding:7px 9px;border-radius:22px;border:2px solid #ffd76a;background:linear-gradient(135deg,#2a0a57,#6a24d6 55%,#a31f6b);color:#fff;box-shadow:0 6px 14px rgba(0,0,0,.5),inset 0 3px 7px rgba(255,255,255,.3),inset 0 -5px 9px rgba(0,0,0,.45)}";
+      document.head.appendChild(st);
+    }
+    var from = resolveLiveUser(ev.from), box = document.createElement("div"), img = gImg(ev.img);
+    box.id = "rv-sent";
+    box.innerHTML = '<div class="av">' + avatarHTML(from, "") + '</div><div class="tx"><b>' + esc(ev.fromName || from.name) + ' بعت لـ ' + esc(ev.toName || resolveLiveUser(ev.to).name) + '</b><small>' + esc(ev.n || "هدية") + (Number(ev.c) > 1 ? " ×" + Number(ev.c) : "") + '</small></div><div class="gf">' +
+      (img ? '<img src="' + esc(img) + '" alt="">' : '<span style="font-size:34px">' + esc(ev.e || "🎁") + '</span>') + '</div>';
+    document.body.appendChild(box);
+    setTimeout(function () { box.remove(); rvSentNext(); }, 4000);
+  }
+  /* 🎁 كارت الهدية جوه دردشة الغرفة اللي اترمت فيها بس */
+  function rvSentToChat(ev) {
+    UI.lwLocal = (UI.lwLocal || []).slice(-39);
+    UI.lwLocal.push({ key: "sent" + Date.now() + Math.random(), sent: 1, lw: 1, type: "gift", rid: UI.roomId, uid: ev.from, from: ev.from, t: Date.now(),
+      fromName: ev.fromName, to: ev.to, toName: ev.toName, n: ev.n, c: ev.c, img: ev.img, e: ev.e });
+    renderRoomChat();
+  }
+  function rvSentCardHTML(m) {
+    var from = resolveLiveUser(m.from), img = gImg(m.img);
+    return '<div class="rv-sentcard" data-uid="' + esc(m.from) + '"><div class="av">' + avatarHTML(from, "") + '</div><div class="tx"><b>' + esc(m.fromName || from.name) + ' بعت لـ ' + esc(m.toName || resolveLiveUser(m.to).name) + '</b><small>' + esc(m.n || "هدية") + (Number(m.c) > 1 ? " ×" + Number(m.c) : "") + '</small></div><div class="gf">' +
+      (img ? '<img src="' + esc(img) + '" alt="">' : '<span style="font-size:30px">' + esc(m.e || "🎁") + '</span>') + '</div></div>';
+  }
   function playGiftFx(ev) {
     var id = UI.roomId;
     if (!ev || !id) return;
     /* هدايا الحظ لا تعرض أي مؤثرات شاشة أو صور متحركة أو شرارات */
     if (isLuckyFxEvent(ev)) return;
-    if (!ev.lk) { playGiftFull(ev); return; }
+    if (!ev.lk) { rvSentBanner(ev); rvSentToChat(ev); playGiftFull(ev); return; }
     ensureGiftFxStyle();
     var layer = $("rv-gfx-layer");
     if (!layer) { layer = document.createElement("div"); layer.id = "rv-gfx-layer"; layer.className = "rv-gfx-layer"; document.body.appendChild(layer); }
