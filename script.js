@@ -768,8 +768,9 @@
   }
   /* المتصفح/الـ WebView بيمنع تشغيل الصوت قبل أول لمسة — أول لمسة بتفك الحظر */
   (function () {
-    function unlock() { try { resumeAllRemoteAudioTracks(); if (musicState && musicState.roomAudio && musicState.roomAudio.paused && musicState.playing) musicState.roomAudio.play().catch(function () { /* */ }); } catch (e) { /* */ } }
-    ["touchstart", "pointerdown", "click", "keydown"].forEach(function (ev) { document.addEventListener(ev, unlock, { passive: true }); });
+    var lastUnlock = 0;
+    function unlock() { if (Date.now() - lastUnlock < 1500) return; lastUnlock = Date.now(); try { resumeAllRemoteAudioTracks(); if (musicState && musicState.roomAudio && musicState.roomAudio.paused && musicState.playing) musicState.roomAudio.play().catch(function () { /* */ }); } catch (e) { /* */ } }
+    ["touchend", "click", "keydown"].forEach(function (ev) { document.addEventListener(ev, unlock, { passive: true }); });
     document.addEventListener("visibilitychange", function () { if (!document.hidden) unlock(); });
   })();
   function resumeAllRemoteAudioTracks() {
@@ -1791,7 +1792,10 @@
   }
   async function joinVoiceChannel(channelName, desiredRole, attemptNo) {
     attemptNo = attemptNo || 0;
-    if (voice.joining) return false;
+    if (voice.joining) { /* دخلت غرفة تانية بسرعة: نستنى المحاولة اللي شغالة بدل ما الصوت يضيع */
+      setTimeout(function () { if (UI.roomId === channelName || UI.floatingRoomId === channelName) joinVoiceChannel(channelName, desiredRole, attemptNo); }, 300);
+      return false;
+    }
     if (voice.channel === channelName && voice.client && voice.client.connectionState === "CONNECTED") return true;
     if (!(await waitForAgora(4000))) { setVoiceConnectionState(VOICE_STATES.FAILED, "مكتبة الصوت (Agora) لم تتحمل — تأكد من الإنترنت"); return false; }
     setupAgoraClient();
@@ -1810,10 +1814,7 @@
       voice.channel = channelName;
       voice.role = desiredRole || "publisher";
       if (Array.isArray(voice.client.remoteUsers)) {
-        for (var i = 0; i < voice.client.remoteUsers.length; i++) {
-          var ru = voice.client.remoteUsers[i];
-          if (ru && ru.hasAudio) await subscribeAndPlayRemoteUser(ru, "audio");
-        }
+        voice.client.remoteUsers.forEach(function (ru) { if (ru && ru.hasAudio) subscribeAndPlayRemoteUser(ru, "audio"); }); /* كلهم مع بعض */
       }
       var room = getRoom(channelName);
       if (room && seatIndexOf(room, S.me.id) >= 0) await syncMicHardwareState();
@@ -3898,7 +3899,9 @@
   function fillRooms(boxId, list) {
     var box = $(boxId);
     if (!box) return;
-    box.innerHTML = list.length ? list.map(roomCardHTML).join("") : (cloud && cloud.on && !UI.isGuest && !UI.roomsSynced ? '<div class="gift-showcase-empty">\u062c\u0627\u0631\u064a \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u063a\u0631\u0641\u2026</div>' : '<div class="gift-showcase-empty">\u0644\u0627 \u062a\u0648\u062c\u062f \u063a\u0631\u0641 \u062d\u0627\u0644\u064a\u0627\u064b</div>');
+    var html = list.length ? list.map(roomCardHTML).join("") : (cloud && cloud.on && !UI.isGuest && !UI.roomsSynced ? '<div class="gift-showcase-empty">\u062c\u0627\u0631\u064a \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u063a\u0631\u0641\u2026</div>' : '<div class="gift-showcase-empty">\u0644\u0627 \u062a\u0648\u062c\u062f \u063a\u0631\u0641 \u062d\u0627\u0644\u064a\u0627\u064b</div>');
+    if (box.__rvHtml === html && box.querySelector("[data-room]")) return;
+    box.__rvHtml = html; box.innerHTML = html;
     bindRoomCards(box);
     if (boxId === "home-rooms") rvSaveHomeSnap(box, list);
     if ((boxId === "home-rooms" || (boxId === "rooms-list" && UI.rfilter !== "mine")) && global.RVRoomFrames) global.RVRoomFrames.apply(box, list.map(function (r) { return { id: String(r.id), owner: String(r.owner || ""), uid: roomDisplayId(r), n: count(r) }; }), cloud && cloud.db);

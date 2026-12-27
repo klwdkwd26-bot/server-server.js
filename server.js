@@ -199,7 +199,19 @@ function watchRooms() {
   });
   return roomsLiveReady;
 }
-app.get("/rooms-lite", auth, async (_req, res) => {
+/* صور الغرف (base64) بتتبعت كرابط منفصل بيتكاش، عشان قائمة الغرف تبقى خفيفة وتظهر فوراً */
+const photoVer = (p) => require("crypto").createHash("md5").update(p).digest("hex").slice(0, 10);
+app.get("/room-photo/:id", async (req, res) => {
+  try {
+    await watchRooms();
+    const r = (roomsLive.val() || {})[req.params.id];
+    const m = r && !r.priv && /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/.exec(String(r.roomPhoto || ""));
+    if (!m) return res.status(404).end();
+    res.set("Cache-Control", "public, max-age=31536000, immutable").type(m[1]).send(Buffer.from(m[2], "base64"));
+  } catch (e) { console.error("[room-photo]", e); res.status(500).end(); }
+});
+if (!process.env.VERCEL) setImmediate(() => { try { watchRooms().catch(() => {}); } catch (e) { console.error("[rooms-warm]", e); } });
+app.get("/rooms-lite", auth, async (req, res) => {
   try {
     await watchRooms();
     const all = roomsLive.val() || {}, rooms = [];
@@ -208,6 +220,7 @@ app.get("/rooms-lite", auth, async (_req, res) => {
       const o = { id, hasPass: !!r.passcode };
       for (const k of ["name", "owner", "roomPhoto", "color", "icon", "country", "seatCount", "listeners", "created"]) if (r[k] != null) o[k] = r[k];
       o.seats = Object.values(r.seats || {}).length ? Array.from({ length: Number(r.seatCount) || 9 }, (_, i) => ({ uid: (r.seats[i] && r.seats[i].uid) || null })) : [];
+      if (String(o.roomPhoto || "").startsWith("data:")) o.roomPhoto = "https://" + req.get("host") + "/room-photo/" + encodeURIComponent(id) + "?v=" + photoVer(o.roomPhoto);
       rooms.push(o);
     }
     res.json({ ok: true, rooms });
