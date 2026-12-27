@@ -16,7 +16,7 @@
   var RTC_TOKEN_ENDPOINT = "https://real-voice-vercel-production.up.railway.app/rtc-token";
   var FALLBACK_TOKEN_URL = "https://real-voice-vercel-production.up.railway.app/rtc-token";
   var ECONOMY_API_BASE = "https://real-voice-vercel-production.up.railway.app";
-  var AGORA_APP_ID = "fdfa1443d6c64326bfe61199d1e9c2d4"; /* App ID عام (مش سر) — بيمنع مشكلة رجوع Certificate بدله من السيرفر */
+  var AGORA_APP_ID = "bd70ae36fbe44476becd5cd0fa4f560f"; /* App ID عام (مش سر) — بيمنع مشكلة رجوع Certificate بدله من السيرفر */
   var FUNCTIONS_BASE = "https://us-central1-real-voice-aec71.cloudfunctions.net";
 
   var CONFIG = {
