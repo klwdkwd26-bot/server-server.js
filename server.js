@@ -1699,6 +1699,8 @@ app.post("/agent/send", auth, async (req, res) => {
    users/{uid}/hostRole    = owner | host | invited          (يكتبها السيرفر فقط)
    الإعدادات في app_settings/hostAgency (بتتعدل من لوحة التحكم). */
 const HA_LUCKY_TARGET_PCT = 5;
+const HA_UNIT_TARGET = 1000000, HA_UNIT_USD = 10; /* 🔒 كل مليون = 10$ من غير حد أقصى */
+const HA_GIFT_TARGET_PCT = 100; /* 🔒 الهدية العادية بتدخل التارجت بنفس قيمتها */
 const HA_DEFAULT = {
   rate: 100000, maxHosts: 50, minWithdraw: 1, giftPct: 100, luckyPct: 5,
   salary: [
@@ -1716,16 +1718,15 @@ const HA_DEFAULT = {
 async function haConfig() {
   const v = (await getSetting("hostAgency", null)) || {};
   const arr = (x) => Array.isArray(x) ? x : (x && typeof x === "object" ? Object.values(x) : []);
-  const salary = arr(v.salary).filter((s) => s && Number(s.target) > 0 && Number(s.usd) >= 0).map((s, i) => ({ level: Number(s.level) || i + 1, target: Math.floor(Number(s.target)), usd: Number(s.usd) })).sort((a, b) => a.target - b.target);
   const exchange = arr(v.exchange).map(Number).filter((n) => n > 0);
   const methods = arr(v.methods).filter((m) => m && m.id && m.name).map((m) => ({ id: cleanKey(m.id), name: String(m.name).slice(0, 40), fee: String(m.fee || "").slice(0, 60) }));
   return {
-    rate: Number(v.rate) > 0 ? Math.floor(Number(v.rate)) : HA_DEFAULT.rate,
+    rate: HA_UNIT_TARGET / HA_UNIT_USD,
     maxHosts: Number(v.maxHosts) > 0 ? Math.floor(Number(v.maxHosts)) : HA_DEFAULT.maxHosts,
     minWithdraw: Number(v.minWithdraw) > 0 ? Number(v.minWithdraw) : HA_DEFAULT.minWithdraw,
-    giftPct: v.giftPct != null && Number.isFinite(Number(v.giftPct)) ? clamp(Number(v.giftPct), 0, 1000) : HA_DEFAULT.giftPct,
+    giftPct: HA_GIFT_TARGET_PCT,
     luckyPct: HA_LUCKY_TARGET_PCT, /* 🔒 ثابت: هدية الحظ بتدخل التارجت بـ 5% من قيمتها بس (300 → 15)، مهما كانت القيمة القديمة المخزنة في الإعدادات */
-    salary: salary.length ? salary : HA_DEFAULT.salary,
+    salary: Array.from({ length: 10 }, (_, i) => ({ level: i + 1, target: (i + 1) * HA_UNIT_TARGET, usd: (i + 1) * HA_UNIT_USD })),
     exchange: exchange.length ? exchange : HA_DEFAULT.exchange,
     methods: methods.length ? methods : HA_DEFAULT.methods,
   };
@@ -1765,13 +1766,11 @@ function haUsedOf(cfg, paid, used) {
   const t = cfg.salary.filter((s) => s.usd <= paid + 0.001).reduce((max, s) => Math.max(max, s.target), 0);
   return t || Math.floor(paid * cfg.rate);
 }
-/* أعلى مستوى متقفل من المتبقي (من غير ما نعدي أقصى راتب للشهر): بيرجّع المبلغ والتارجت اللي هيتخصم */
+/* كل مليون كامل من المتبقي = 10$ (من غير حد أقصى)، والكسر بيفضل للمرة الجاية */
 function haCalc(cfg, d, paid, used) {
   paid = usd2(paid);
-  const u = haUsedOf(cfg, paid, used), left = Math.max(0, d - u), room = usd2(haMaxUsd(cfg) - paid);
-  let due = 0, take = 0;
-  for (const s of cfg.salary) if (left >= s.target && s.usd <= room && s.usd > due) { due = s.usd; take = s.target; }
-  return { used: u, left, due: usd2(due), take, capped: room <= 0 };
+  const u = haUsedOf(cfg, paid, used), left = Math.max(0, d - u), n = Math.floor(left / HA_UNIT_TARGET);
+  return { used: u, left, due: n * HA_UNIT_USD, take: n * HA_UNIT_TARGET, capped: false };
 }
 const haTargetAdd = (uid, add, floor) => db.ref("hostTarget/" + uid + "/" + haMonth()).transaction((c) => Object.assign({}, c, { d: Math.max((Number(c && c.d) || 0) + add, floor), paid: Number(c && c.paid) || 0 }));
 async function haTargetOf(uid, cfg) {
@@ -1785,7 +1784,7 @@ async function haTargetOf(uid, cfg) {
     return { month: m, d, floor: i === 1 ? floor : 0, due: c.due, paid: usd2(v.paid), left: c.left, used: c.used, capped: c.capped };
   });
   /* d اللي بيظهر للمستخدم = المتبقي بعد الخصم */
-  return { d: months[1].left, total: months[1].d, used: months[1].used, capped: months[1].capped, paid: months[1].paid, lastDue: months[0].due, claimable: usd2(months[0].due + months[1].due), months };
+  return { d: months[1].left, total: months[1].d, used: months[1].used, capped: months[1].capped, paid: months[1].paid, lastDue: months[0].due, claimable: usd2(months[0].due + months[1].due), breakable: months[0].left + months[1].left, months };
 }
 const usdOf = (v) => { const n = usd2(v); return Number.isFinite(n) && n > 0 && n <= 1e7 ? n : 0; };
 /* 🏅 شارات الأدوار (Super Admin / Agency / Host) + رسالة تهنئة تلقائية أول ما الشارة تتفعّل */
@@ -2448,7 +2447,14 @@ app.post("/hostAgency/cashout", auth, async (req, res) => {
     } finally { if (!credited) await undo(); }
     if (!credited) return res.status(409).json({ ok: false, error: "تعذر التحويل، حاول تاني" });
     const me = await userBrief(req.uid), now = Date.now();
-    const body = (me.name || "مستخدم") + " (ID: " + (me.specialId || "") + ") حوّلك $" + usd + " = " + nf(coins) + " عملة على رصيد وكالتك.";
+    const wa = String((req.body && req.body.whatsapp) || "").replace(/[^0-9+]/g, "").slice(0, 20);
+    const body = (me.name || "مستخدم") + " (ID: " + (me.specialId || "") + ") حوّلك " + nf(coins) + " عملة على رصيد وكالتك. ابعتله $" + usd + (wa ? " على واتساب: " + wa : "") + ".";
+    const tid = [String(req.uid), String(u.uid)].sort().join("__");
+    db.ref().update({
+      ["dms/" + tid + "/" + db.ref("dms/" + tid).push().key]: { from: req.uid, to: u.uid, text: "💵 " + body, t: now },
+      ["userDms/" + req.uid + "/" + u.uid]: true,
+      ["userDms/" + u.uid + "/" + req.uid]: true
+    }).catch((e) => console.error("[haCashout chat]", e.message));
     db.ref("agentLogs/" + u.uid).push({ type: "fund", amount: coins, by: "hostCashout", from: req.uid, fromName: me.name || "", fromSid: me.specialId || "", usd, t: now }).catch(() => {});
     db.ref("systemMessages/" + u.uid).push({ type: "topup", title: "استلمت تحويل تارجت 💵", body, createdAt: now }).catch(() => {});
     db.ref("economy/transactions").push({ type: "host_cashout", from: req.uid, to: u.uid, amount: coins, usd, t: now }).catch(() => {});
@@ -2456,6 +2462,41 @@ app.post("/hostAgency/cashout", auth, async (req, res) => {
     audit({ action: "hostCashout", adminUid: req.uid, targetUid: u.uid, delta: coins, note: "usd=" + usd });
     res.json({ ok: true, usd, coins });
   } catch (e) { console.error("[haCashout]", e); res.status(500).json({ ok: false, error: "تعذر التحويل" }); }
+});
+/* فك التارجت: المستخدم بيحدد كمية من التارجت وبيرجعله نصها كوينز في محفظته */
+const HA_BREAK_MIN = 100000, HA_BREAK_PCT = 50;
+app.post("/hostAgency/breakTarget", auth, async (req, res) => {
+  const taken = [];
+  const undo = () => Promise.all(taken.map((x) => x.ref.transaction((c) => c ? Object.assign({}, c, { used: Math.max(0, (Number(c.used) || 0) - x.take) }) : c)));
+  try {
+    const want = Math.floor(Number(req.body && req.body.amount) || 0);
+    if (!(want >= HA_BREAK_MIN)) return res.status(400).json({ ok: false, error: "أقل كمية للفك " + nf(HA_BREAK_MIN) });
+    const cfg = await haConfig(), t = await haTargetOf(req.uid, cfg);
+    if (want > t.breakable) return res.status(400).json({ ok: false, error: "التارجت المتاح " + nf(t.breakable) + " بس" });
+    let need = want;
+    for (const m of t.months) {
+      if (!need) break;
+      if (!(m.left > 0)) continue;
+      let take = 0;
+      const ref = db.ref("hostTarget/" + req.uid + "/" + m.month);
+      const r = await ref.transaction((c) => {
+        const d = Math.max(Number(c && c.d) || 0, m.floor), paid = Number(c && c.paid) || 0;
+        const used = haUsedOf(cfg, paid, c && c.used);
+        take = Math.min(need, Math.max(0, d - used));
+        return { d, paid, used: used + take };
+      });
+      if (r.committed && take > 0) { taken.push({ ref, take }); need -= take; }
+    }
+    if (need > 0) { await undo(); return res.status(409).json({ ok: false, error: "التارجت اتغير، حاول تاني" }); }
+    const coins = Math.floor(want * HA_BREAK_PCT / 100);
+    const w = await db.ref("economy/wallets/" + req.uid).transaction((x) => patchWallet(x, { balance: readWallet(x).balance + coins }));
+    if (!w.committed) { await undo(); return res.status(409).json({ ok: false, error: "تعذر الفك، حاول تاني" }); }
+    db.ref("economy/transactions").push({ type: "target_break", uid: req.uid, target: want, coins, t: Date.now() }).catch(() => {});
+    res.json({ ok: true, target: want, coins });
+  } catch (e) {
+    console.error("[haBreak]", e); await undo().catch(() => {});
+    res.status(500).json({ ok: false, error: "تعذر فك التارجت" });
+  }
 });
 /* سحب إلى حساب وكيل العملات: بيتحول لرصيد وكيل الشحن بنفس سعر الاستبدال */
 app.post("/hostAgency/toAgent", auth, async (req, res) => {

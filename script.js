@@ -955,7 +955,7 @@
       var T = D.target || { d: 0, claimable: 0 }, cfg = D.config || { salary: [], rate: 100000 };
       var sal = (cfg.salary || []).slice().sort(function (a, b) { return a.target - b.target; });
       var d = Number(T.d) || 0, cur = null, nxt = null;
-      sal.forEach(function (s) { if (d >= s.target) cur = s; else if (!nxt) nxt = s; });
+      var lv = Math.floor(d / 1000000); if (lv) cur = { level: lv, target: lv * 1000000, usd: lv * 10 }; nxt = { level: lv + 1, target: (lv + 1) * 1000000, usd: (lv + 1) * 10 };
       var member = D.role === "owner" || D.role === "host";
       var base = cur ? cur.target : 0, pct = nxt ? Math.max(0, Math.min(100, (d - base) / (nxt.target - base) * 100)) : 100;
       var claim = Number(T.claimable) || 0, coins = Math.floor(claim * (cfg.rate || 100000));
@@ -986,6 +986,8 @@
             '<div style="border-radius:8px;padding:9px 4px;background:' + (ok ? "linear-gradient(180deg,#ffd978,#b9761a)" : "#5b3a14") + '">' + money(s.usd) + '</div></div>';
         }).join("") + '</div>';
       body.innerHTML = h;
+      if ($("hc-cash")) $("hc-cash").insertAdjacentHTML("afterend", '<button id="hc-break" type="button" style="width:100%;margin-top:10px;border:1px solid ' + GOLD + ';border-radius:26px;padding:13px;font-weight:800;font-size:16px;background:none;color:' + GOLD + '">💱 فك التارجت لكوينز</button>');
+      if ($("hc-break")) $("hc-break").onclick = function () { rvBreakTarget(T.breakable, async function () { if (await load()) render(); }); };
       if ($("hc-agency")) $("hc-agency").onclick = function () { close(); openHostAgency(); };
       if ($("hc-cash")) $("hc-cash").onclick = function () { if (claim > 0) pickAgent(claim, coins); };
     }
@@ -1031,8 +1033,9 @@
       document.body.appendChild(c);
       $("hc-cf-no").onclick = function () { c.remove(); };
       $("hc-cf-ok").onclick = async function () {
+        var wa = rvAskWhatsapp(); if (!wa) return;
         var b = $("hc-cf-ok"); b.disabled = true; b.textContent = "جاري التحويل...";
-        var r = await callEconomyApi("hostAgency/cashout", { agent: a.uid });
+        var r = await callEconomyApi("hostAgency/cashout", { agent: a.uid, whatsapp: wa });
         c.remove();
         if (!r || !r.ok) { toast((r && r.error) || "تعذر التحويل"); return; }
         picker.remove();
@@ -1041,6 +1044,51 @@
       };
     }
     if (await load()) render(); else close();
+  }
+
+  /* 💱 فك التارجت لكوينز (نص القيمة) */
+  function rvBreakTarget(available, done) {
+    var MIN = 100000, avail = Math.floor(Number(available) || 0);
+    if (avail < MIN) { toast("أقل تارجت للفك 100,000"); return; }
+    var fm = function (n) { return Number(n).toLocaleString("en-US"); };
+    var m = document.createElement("div");
+    m.style.cssText = "position:fixed;inset:0;z-index:10003;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl";
+    var chip = "border:0;border-radius:18px;padding:9px 6px;flex:1;background:#e4e6eb;color:#222;font-family:inherit;font-weight:800";
+    m.innerHTML = '<div style="background:#fff;color:#222;border-radius:20px;padding:18px;width:100%;max-width:380px">' +
+      '<b style="font-size:17px">💱 فك التارجت</b><div style="font-size:13px;color:#666;margin:6px 0 10px">المتاح: ' + fm(avail) + ' • أقل كمية 100,000</div>' +
+      '<input data-i="1" type="text" inputmode="numeric" placeholder="اكتب كمية التارجت" style="width:100%;box-sizing:border-box;padding:12px 14px;border:0;border-radius:22px;background:#e4e6eb;color:#222;font-family:inherit">' +
+      '<div style="display:flex;gap:6px;margin-top:8px"><button type="button" data-v="100000" style="' + chip + '">100 ألف</button><button type="button" data-v="500000" style="' + chip + '">500 ألف</button><button type="button" data-v="1000000" style="' + chip + '">مليون</button><button type="button" data-v="' + avail + '" style="' + chip + '">الكل</button></div>' +
+      '<div data-o="1" style="text-align:center;font-weight:800;color:#1a9d5c;margin:12px 0;min-height:22px"></div>' +
+      '<div style="display:flex;gap:8px"><button type="button" data-ok="1" style="flex:1;border:0;border-radius:20px;padding:12px;background:#5b9bff;color:#fff;font-weight:800;font-family:inherit">فك الآن</button><button type="button" data-no="1" style="flex:1;border:0;border-radius:20px;padding:12px;background:#e4e6eb;color:#222;font-weight:800;font-family:inherit">إلغاء</button></div></div>';
+    document.body.appendChild(m);
+    var inp = m.querySelector("[data-i]"), out = m.querySelector("[data-o]"), busy = false;
+    function val() { return Number(String(inp.value).replace(/[٠-٩]/g, function (c) { return "٠١٢٣٤٥٦٧٨٩".indexOf(c); }).replace(/[^0-9]/g, "")) || 0; }
+    function show() { var n = val(); out.textContent = n ? "هيوصل محفظتك " + fm(Math.floor(n / 2)) + " 🪙" : ""; }
+    inp.oninput = show;
+    m.onclick = async function (e) {
+      var b = e.target.closest("button");
+      if (!b || busy) return;
+      if (b.hasAttribute("data-no")) { m.remove(); return; }
+      if (b.hasAttribute("data-v")) { inp.value = b.getAttribute("data-v"); show(); return; }
+      var n = val();
+      if (n < MIN) { toast("أقل كمية 100,000"); return; }
+      if (n > avail) { toast("التارجت المتاح " + fm(avail) + " بس"); return; }
+      if (!global.confirm("فك " + fm(n) + " من التارجت وتاخد " + fm(Math.floor(n / 2)) + " كوينز؟")) return;
+      busy = true; b.textContent = "جاري الفك...";
+      var r = await callEconomyApi("hostAgency/breakTarget", { amount: n });
+      busy = false;
+      if (!r || !r.ok) { b.textContent = "فك الآن"; toast((r && r.error) || "تعذر فك التارجت"); return; }
+      m.remove(); toast("تم ✅ وصل محفظتك " + fm(r.coins) + " كوينز");
+      if (done) done();
+    };
+  }
+
+  function rvAskWhatsapp() {
+    var v = global.prompt("اكتب رقم الواتساب بتاعك علشان وكيل الشحن يبعتلك الفلوس عليه");
+    if (v == null) return "";
+    v = String(v).replace(/[٠-٩]/g, function (c) { return "٠١٢٣٤٥٦٧٨٩".indexOf(c); }).replace(/[^0-9+]/g, "");
+    if (v.length < 8) { toast("اكتب رقم واتساب صحيح"); return ""; }
+    return v;
   }
 
   /* ===== 🏢 وكالتي: مركز وكالة المضيفين ===== */
@@ -1097,7 +1145,7 @@
         var hit = dia != null && dia >= s.target;
         return '<div style="display:flex;text-align:center;margin-top:5px;border-radius:10px;background:' + (hit ? "linear-gradient(#ffe08a,#f0a830)" : "linear-gradient(#e6b35c,#b9792a)") + ';color:#fff;font-weight:800;padding:9px 4px"><div style="flex:1">' + s.level + '</div><div style="flex:1.4">' + s.target.toLocaleString("en-US") + ' 🪙</div><div style="flex:1">' + s.usd + ' دولار</div></div>';
       }).join("");
-      return '<div style="background:linear-gradient(#2b1a5e,#4b2a9a);border-radius:18px;padding:12px;color:#fff;margin-bottom:12px"><div style="text-align:center;font-weight:800;font-size:17px;color:#ffd979;margin-bottom:8px">❄️ جدول المضيفين ❄️</div>' +
+      return '<div style="background:linear-gradient(#2b1a5e,#4b2a9a);border-radius:18px;padding:12px;color:#fff;margin-bottom:12px"><div style="text-align:center;font-weight:800;font-size:17px;color:#ffd979;margin-bottom:8px">❄️ جدول المضيفين ❄️</div><div style="text-align:center;font-size:12px;margin-bottom:8px">كل مليون = $10 من غير حد أقصى</div>' +
         '<div style="display:flex;text-align:center;font-size:13px;gap:4px"><div style="flex:1;background:#d9607a;border-radius:8px;padding:6px">المستوى</div><div style="flex:1.4;background:#2aa6a0;border-radius:8px;padding:6px">التارجت</div><div style="flex:1;background:#d9607a;border-radius:8px;padding:6px">راتب المضيف</div></div>' + rows + '<div style="text-align:center;font-size:12px;opacity:.85;margin-top:10px">الهدايا بتتحسب في التارجت: هدية عادية ' + (cfg.giftPct != null ? cfg.giftPct : 100) + '% — هدية الحظ ' + (cfg.luckyPct != null ? cfg.luckyPct : 5) + '%</div></div>';
     };
     var POLICY = ["الارتباط الحصري: يُسمح لكل مضيف بالانضمام إلى وكالة واحدة فقط في نفس الوقت. وفي حال مخالفة هذه القاعدة، سيتم خصم كامل راتب المخالف.",
@@ -1108,7 +1156,7 @@
       return new Promise(function (ok) {
         var m = document.createElement("div");
         m.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px";
-        m.innerHTML = '<div style="background:#fff;border-radius:20px;padding:18px;width:100%;max-width:380px"><b style="font-size:16px">' + esc(title) + '</b>' + fields.map(function (f, i) { return '<input id="ha-f' + i + '" type="' + (f.type || "text") + '" inputmode="' + (f.mode || "text") + '" placeholder="' + esc(f.ph) + '" value="' + esc(f.val || "") + '" style="' + INP + ';margin-top:10px">'; }).join("") +
+        m.innerHTML = '<div style="background:#fff;color:#222;border-radius:20px;padding:18px;width:100%;max-width:380px"><b style="font-size:16px;color:#222">' + esc(title) + '</b>' + fields.map(function (f, i) { return '<input id="ha-f' + i + '" type="' + (f.type || "text") + '" inputmode="' + (f.mode || "text") + '" placeholder="' + esc(f.ph) + '" value="' + esc(f.val || "") + '" style="' + INP + ';margin-top:10px">'; }).join("") +
           '<div style="display:flex;gap:8px;margin-top:14px"><button id="ha-ok" type="button" style="flex:1;border:0;border-radius:20px;padding:12px;background:#5b9bff;color:#fff;font-weight:800">تأكيد</button><button id="ha-no" type="button" style="flex:1;border:0;border-radius:20px;padding:12px;background:#e4e6eb;font-weight:700">إلغاء</button></div></div>';
         document.body.appendChild(m);
         m.querySelector("#ha-ok").onclick = function () { var v = fields.map(function (f, i) { return m.querySelector("#ha-f" + i).value.trim(); }); m.remove(); ok(v); };
@@ -1125,7 +1173,7 @@
     var targetCard = function () {
       var T = D.target; if (!T) return "";
       var list = D.config.salary, done = null, next = null;
-      list.forEach(function (s) { if (T.d >= s.target) done = s; else if (!next) next = s; });
+      var lv = Math.floor(T.d / 1000000); if (lv) done = { level: lv, target: lv * 1000000, usd: lv * 10 }; next = { level: lv + 1, target: (lv + 1) * 1000000, usd: (lv + 1) * 10 };
       var from = done ? done.target : 0, pct = next ? Math.max(0, Math.min(100, Math.floor((T.d - from) / (next.target - from) * 100))) : 100;
       var line = function (a, b, c) { return '<div style="display:flex;justify-content:space-between;margin-top:8px"><span style="color:#cfc4f5">' + a + '</span><b style="color:' + (c || "#fff") + '">' + b + '</b></div>'; };
       return '<div style="background:linear-gradient(#2b1a5e,#4b2a9a);border-radius:18px;padding:16px;color:#fff;margin-bottom:12px"><b style="font-size:16px;color:#ffd979">🎯 تارجت الشهر</b>' +
@@ -1134,7 +1182,8 @@
         '<div style="height:14px;border-radius:9px;background:rgba(255,255,255,.18);margin-top:12px;overflow:hidden;direction:rtl"><div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#f0a830,#ffe08a)"></div></div>' +
         (T.capped ? line("استلمت أقصى راتب للشهر", "👑") : next ? line("باقي على مستوى " + next.level + " ($" + next.usd + ")", "🪙 " + (next.target - T.d).toLocaleString("en-US"), "#ffe08a") : line("قفلت أعلى مستوى", "🎉")) +
         line("متاح للتحويل", money(T.claimable), "#7df0b0") + (T.paid ? line("اتحول الشهر ده", money(T.paid)) : "") + (T.lastDue ? line("منه باقي الشهر اللي فات", money(T.lastDue)) : "") +
-        '<button type="button" data-a="cashout"' + (T.claimable > 0 ? "" : " disabled") + ' style="' + BTN + 'background:#2eae72;color:#fff;opacity:' + (T.claimable > 0 ? 1 : .45) + '">تحويل ' + money(T.claimable) + ' لوكيل شحن</button></div>';
+        '<button type="button" data-a="cashout"' + (T.claimable > 0 ? "" : " disabled") + ' style="' + BTN + 'background:#2eae72;color:#fff;opacity:' + (T.claimable > 0 ? 1 : .45) + '">تحويل ' + money(T.claimable) + ' لوكيل شحن</button>' +
+        '<button type="button" data-a="break" style="' + BTN + 'background:#ffd979;color:#4a2c00">💱 فك التارجت لكوينز</button></div>';
     };
     function termsCard() {
       var t = (D.agency || {}).terms || {};
@@ -1187,7 +1236,7 @@
         h = '<div style="border-radius:20px;padding:20px;color:#fff;background:linear-gradient(135deg,#0a3fd8,#25b9ff);margin-bottom:12px"><div>المبلغ القابل للاستبدال</div><div style="font-size:34px;font-weight:900;margin-top:6px">' + money(a.balance) + '</div></div>' +
           '<div style="' + CARD + '"><b style="font-size:17px;display:block;text-align:center">اختر عدد العملات التي تريد استبدالها</b><p style="text-align:center;color:#888;font-size:13px;margin:6px 0 14px">بعد نجاح عملية الاستبدال، ستتم إضافة العملات الذهبية مباشرة إلى محفظتك الشخصية.</p>' + opts +
           '<button type="button" data-a="custom" style="display:flex;align-items:center;gap:8px;width:100%;border:2px solid ' + (sel < 0 ? "#f59e0b" : "transparent") + ';background:#f3f4f7;border-radius:14px;padding:16px 14px;color:#f59e0b;font-weight:700"><span style="width:30px;height:30px;border-radius:50%;background:#ffb300;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:20px">+</span>' + (sel < 0 ? "$" + (-sel) + " = " + Math.floor(-sel * c.rate) + " عملة" : "تخصيص عدد العملات") + '</button></div>' +
-          '<button type="button" data-a="exchange" style="' + BTN + 'background:#5b9bff;color:#fff;margin-bottom:14px">استبدل الآن</button>' + salaryTable(null);
+          '<button type="button" data-a="exchange" style="' + BTN + 'background:#5b9bff;color:#fff;margin-bottom:14px">استبدل الآن</button>' + targetCard() + salaryTable(null);
       } else if (pg === "hhome") {
         var my = D.myAgency || {}, d = (D.target || {}).d || 0;
         h = '<div style="border-radius:20px;padding:18px;color:#fff;background:linear-gradient(135deg,#0a3fd8,#25b9ff);margin-bottom:12px"><div style="opacity:.9">وكالتك</div><div style="display:flex;align-items:center;gap:12px;margin-top:8px">' + agPhoto(my, 56) + '<div><b style="font-size:22px">' + esc(my.name || "") + '</b> ' + flag(my.country) + '<div style="margin-top:6px">ID: ' + (my.agencyId || "-") + '</div></div></div></div>' +
@@ -1217,6 +1266,40 @@
       var r = await callEconomyApi(ep, payload || {});
       if (!r.ok) { toast(r.error || "تعذر التنفيذ"); return null; }
       if (okMsg) toast(okMsg); await load(); view(); return r;
+    }
+    /* قايمة وكلاء الشحن المعتمدين من لوحة التحكم */
+    async function chargeAgentList(usd) {
+      var m = document.createElement("div");
+      m.style.cssText = "position:fixed;inset:0;z-index:10002;background:rgba(0,0,0,.5);display:flex;align-items:flex-end";
+      m.innerHTML = '<div style="background:#fff;color:#222;border-radius:22px 22px 0 0;padding:16px;width:100%;max-height:80vh;display:flex;flex-direction:column">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">اختار وكيل الشحن ✅</b><button type="button" data-x="1" style="border:0;background:none;font-size:22px">✕</button></div>' +
+        '<input data-q="1" placeholder="🔍 ابحث بالاسم أو ID" style="margin:10px 0;padding:12px 14px;border:0;border-radius:22px;background:#e4e6eb;color:#222;font-family:inherit">' +
+        '<div data-l="1" style="overflow:auto;min-height:160px;text-align:center">جاري تحميل الوكلاء...</div></div>';
+      document.body.appendChild(m);
+      var box = m.querySelector("[data-l]"), q = m.querySelector("[data-q]"), agents = [], busy = false;
+      m.onclick = async function (ev) {
+        if (ev.target === m || ev.target.closest("[data-x]")) { if (!busy) m.remove(); return; }
+        var it = ev.target.closest("[data-uid]"); if (!it || busy) return;
+        var a = agents.filter(function (x) { return x.uid === it.getAttribute("data-uid"); })[0];
+        if (!a || !global.confirm("تحويل " + money(usd) + " للوكيل " + (a.name || "") + " (ID: " + a.specialId + ")؟")) return;
+        var wa = rvAskWhatsapp(); if (!wa) return;
+        busy = true;
+        var rc = await call("hostAgency/cashout", { agent: a.uid, whatsapp: wa });
+        busy = false;
+        if (rc) { m.remove(); toast("تم تحويل " + money(rc.usd) + " لوكيل الشحن ✅"); }
+      };
+      var r = await callEconomyApi("hostAgency/agents", {});
+      if (!r || !r.ok) { box.textContent = (r && r.error) || "تعذر تحميل الوكلاء"; return; }
+      agents = r.agents || [];
+      function draw() {
+        var t = String(q.value || "").trim().toLowerCase();
+        box.innerHTML = agents.filter(function (a) { return !t || (a.name + " " + a.specialId).toLowerCase().indexOf(t) >= 0; }).map(function (a) {
+          return '<div data-uid="' + esc(a.uid) + '" style="display:flex;align-items:center;gap:12px;padding:10px;margin:6px 0;border-radius:16px;background:#f3f4f7;text-align:right;cursor:pointer">' +
+            '<div style="width:46px;height:46px;border-radius:50%;flex:none;background:#ccc center/cover no-repeat' + (a.photo ? ';background-image:url(' + esc(a.photo) + ')' : '') + '"></div>' +
+            '<div style="flex:1;min-width:0"><b>' + esc(a.name || "وكيل") + ' ✅</b><div style="font-size:12px;color:#777">ID: ' + esc(a.specialId) + '</div></div></div>';
+        }).join("") || "مفيش وكلاء شحن متاحين حاليًا";
+      }
+      draw(); q.oninput = draw;
     }
     body.onclick = async function (e) {
       var pf = e.target.closest && e.target.closest("[data-prof]");
@@ -1250,9 +1333,9 @@
         if (!global.confirm("استبدال $" + usd + " بـ " + Math.floor(usd * D.config.rate) + " عملة؟")) return;
         var r2 = await call("hostAgency/exchange", { usd: usd }); if (r2) toast("تم الاستبدال ✅ وصلك " + fmtCoins(r2.coins) + " عملة"); return;
       }
+      if (a === "break") return rvBreakTarget((D.target || {}).breakable, async function () { await load(); view(); });
       if (a === "cashout") {
-        var fc = await ask("تحويل " + money(D.target.claimable) + " لوكيل شحن", [{ ph: "ID وكيل الشحن", mode: "numeric" }]); if (!fc || !fc[0]) return;
-        var rc = await call("hostAgency/cashout", { agent: fc[0] }); if (rc) toast("تم تحويل " + money(rc.usd) + " لوكيل الشحن ✅"); return;
+        return chargeAgentList(D.target.claimable);
       }
       if (a === "toagent") {
         var f2 = await ask("السحب إلى حساب وكيل العملات", [{ ph: "المبلغ بالدولار", type: "number", mode: "decimal" }]); if (!f2 || !(Number(f2[0]) > 0)) return;
