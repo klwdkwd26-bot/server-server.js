@@ -9394,6 +9394,13 @@ function playGiftFull(ev) {
     on("chip-presence", presenceSheet); on("chip-guide", giftGuideSheet);
     on("room-grid-btn", function () { if (tbx) tbx.classList.toggle("show"); });
     if (tbx) tbx.addEventListener("click", function (e) { if (e.target.closest(".room-tool-pill, .dock-ic")) setTimeout(function () { tbx.classList.remove("show"); }, 120); });
+    /* أي ضغطة برة القائمة تقفلها بس (من غير ما تضغط على اللي تحتها) */
+    if (tbx) document.addEventListener("click", function (e) {
+      if (!tbx.classList.contains("show") || tbx.contains(e.target) || (e.target.closest && e.target.closest("#room-grid-btn"))) return;
+      var rv = $("room-view"), open = rv && rv.classList.contains("open");
+      tbx.classList.remove("show");
+      if (open && rv.contains(e.target)) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
     function openInvite() {
       var ids = (S.friends || []).map(function (x) { return x && typeof x === "object" ? x.id || x.uid : x; });
       openSheet("<h3>\ud83d\udc65 \u062f\u0639\u0648\u0629 \u0623\u0635\u062f\u0642\u0627\u0621</h3>" + (ids.length ? ids.map(function (id) { return personRow(id, "\u0627\u0636\u063a\u0637 \u0644\u0644\u062f\u0639\u0648\u0629"); }).join("") : "<div class='empty'>\u0644\u0627 \u064a\u0648\u062c\u062f \u0623\u0635\u062f\u0642\u0627\u0621 \u0628\u0639\u062f</div>"));
