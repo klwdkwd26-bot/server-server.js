@@ -2160,6 +2160,41 @@
     }
   }
 
+  /* ⚡ بيانات الأصدقاء: نجيب كل صديق لوحده فوراً بدل ما نستنى تحميل كل المستخدمين */
+  var profAsked = {}, profPending = {}, profPaintT = 0;
+  function profCacheKey() { return "rv_fr_prof_" + (S && S.me ? S.me.id : ""); }
+  function rvProfCache() { try { return JSON.parse(localStorage.getItem(profCacheKey()) || "{}") || {}; } catch (e) { return {}; } }
+  function rvPaintProfiles() {
+    if (profPaintT) return;
+    profPaintT = setTimeout(function () {
+      profPaintT = 0;
+      try {
+        var c = rvProfCache();
+        (S.friends || []).map(relId).forEach(function (id) {
+          var v = cloud.usersMap && cloud.usersMap[id]; if (!v) return;
+          c[id] = { name: v.name || "", specialId: v.specialId || "", photo: String(v.photo || "").length < 30000 ? v.photo || "" : "" };
+        });
+        localStorage.setItem(profCacheKey(), JSON.stringify(c));
+      } catch (e) { /* */ }
+      try { renderInbox(); scheduleRenderAll(); } catch (e2) { /* */ }
+    }, 250);
+  }
+  function rvNeedProfiles(ids) {
+    if (!cloud.on || !cloud.db || UI.isGuest) return;
+    var cache = null;
+    ids.map(relId).forEach(function (id) {
+      if (!id || profAsked[id]) return;
+      profAsked[id] = profPending[id] = true;
+      cloud.usersMap = cloud.usersMap || {};
+      cache = cache || rvProfCache();
+      if (!cloud.usersMap[id] && cache[id]) cloud.usersMap[id] = cache[id];
+      cloud.db.ref("publicProfiles/" + id).once("value").then(function (sn) {
+        delete profPending[id];
+        var v = sn.val(); if (v) cloud.usersMap[id] = v;
+        rvPaintProfiles();
+      }, function () { delete profPending[id]; delete profAsked[id]; });
+    });
+  }
   function resolveLiveUser(id) {
     if (!id) return { id: "", num: 0, specialId: "", name: "\u0645\u0633\u062a\u062e\u062f\u0645", gender: "", age: "", photo: "", coverPhoto: "", bio: "", online: false, level: 1, vip: 0, verified: false, followersCount: 0, followingCount: 0, friendsCount: 0, receivedGifts: {}, exists: false };
     if (id === S.me.id) {
@@ -2175,7 +2210,7 @@
     }
     var exists = !!(fromCloud || fromLocal);
     var base = Object.assign({
-      id: id, num: uidToAgoraNum(id), specialId: "", name: exists ? "\u0645\u0633\u062a\u062e\u062f\u0645" : "\u062d\u0633\u0627\u0628 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d",
+      id: id, num: uidToAgoraNum(id), specialId: "", name: exists ? "\u0645\u0633\u062a\u062e\u062f\u0645" : (profPending[id] ? "جاري التحميل…" : "\u062d\u0633\u0627\u0628 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d"),
       gender: "", age: "", photo: "", coverPhoto: "", bio: "", online: false, level: 1, vip: 0, verified: false,
       followersCount: 0, followingCount: 0, friendsCount: 0, receivedGifts: {}
     }, fromLocal || {}, fromCloud || {});
@@ -2810,7 +2845,7 @@
         }
       });
       if (UI.dmId && !isFriendWith(UI.dmId)) closeDM();
-      updateProfileRelationshipCounts(); saveLocal(); scheduleRenderAll();
+      updateProfileRelationshipCounts(); rvNeedProfiles(S.friends || []); saveLocal(); scheduleRenderAll();
     });
 
     onDb("rel_req_in", myUserBase.child("friendRequestsReceived"), "value", function (snap) {
@@ -4035,6 +4070,7 @@
   }
   function qaBtn(act, id, label, cls) { return '<button type="button" class="rv-fr-btn ' + (cls || "") + '" data-qa="' + act + '" data-qid="' + esc(id) + '">' + label + '</button>'; }
   function friendCard(id, kind) {
+    rvNeedProfiles([id]);
     var u = resolveLiveUser(id), h = "";
     if (kind === "req") h = qaBtn("acc", id, "✅ قبول") + qaBtn("rej", id, "رفض", "ghost");
     else if (kind === "sent" || hasSentFriendReq(id)) h = qaBtn("cancel", id, "إلغاء الطلب", "ghost");
@@ -6683,16 +6719,23 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     if (s.uid) return;
     if (s.locked && !mod) { toast("\u0647\u0630\u0627 \u0627\u0644\u0645\u0642\u0639\u062f \u0645\u0642\u0641\u0644"); return; }
     var oldIdx = seatIndexOf(r, me);
-    if (oldIdx >= 0) {
-      UI.pendingSeatActionAt = now();
-      var nref = roomRef(r.id).child("seats/" + i + "/uid");
-      var nres = await nref.transaction(function (c) { return c == null ? me : undefined; });
-      if (!nres.committed) { toast("\u0627\u0644\u0645\u0642\u0639\u062f \u0627\u062a\u062d\u062c\u0632"); return; }
-      nref.onDisconnect().set(null);
-      try { roomRef(r.id).child("seats/" + oldIdx + "/uid").onDisconnect().cancel(); } catch (e) { /* */ }
-      await roomRef(r.id).child("seats/" + oldIdx).update({ uid: null, muted: false });
-      roomRef(r.id).child("seats/" + oldIdx + "/selfMuted").set(null).catch(function () { /* */ });
-      roomRef(r.id).child("seats/" + i + "/selfMuted").set(UI.micMuted ? true : null).catch(function () { /* */ });
+    if (oldIdx >= 0) { /* نقل من مايك لمايك: ننزل من القديم الأول وبعدين نطلع على الجديد */
+      var oref = roomRef(r.id).child("seats/" + oldIdx), nref = roomRef(r.id).child("seats/" + i + "/uid");
+      try {
+        UI.pendingSeatActionAt = 0;
+        oref.child("uid").onDisconnect().cancel();
+        await oref.update({ uid: null, muted: false });
+        var nres = await nref.transaction(function (c) { return c == null ? me : undefined; });
+        if (!nres.committed) throw new Error("taken");
+        UI.pendingSeatActionAt = now();
+        nref.onDisconnect().set(null);
+        oref.child("selfMuted").set(null).catch(function () { /* */ });
+        roomRef(r.id).child("seats/" + i + "/selfMuted").set(UI.micMuted ? true : null).catch(function () { /* */ });
+      } catch (e) {
+        /* فشل النقل: نرجع لمكاننا القديم */
+        try { await oref.child("uid").transaction(function (c) { return c == null ? me : undefined; }); oref.child("uid").onDisconnect().set(null); } catch (e2) { /* */ }
+        toast(e && e.message === "taken" ? "المقعد اتحجز" : "تعذر نقل المايك: " + String((e && (e.code || e.message)) || "").slice(0, 40));
+      }
       syncMicHardwareState(); return;
     }
     if (r.micApprovalMode && !mod) {
