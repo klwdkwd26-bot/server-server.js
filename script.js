@@ -1033,7 +1033,7 @@
       document.body.appendChild(c);
       $("hc-cf-no").onclick = function () { c.remove(); };
       $("hc-cf-ok").onclick = async function () {
-        var wa = rvAskWhatsapp(); if (!wa) return;
+        var wa = await rvAskWhatsapp(a, usd); if (!wa) return;
         var b = $("hc-cf-ok"); b.disabled = true; b.textContent = "جاري التحويل...";
         var r = await callEconomyApi("hostAgency/cashout", { agent: a.uid, whatsapp: wa });
         c.remove();
@@ -1048,16 +1048,16 @@
 
   /* 💱 فك التارجت لكوينز (نص القيمة) */
   function rvBreakTarget(available, done) {
-    var MIN = 100000, avail = Math.floor(Number(available) || 0);
-    if (avail < MIN) { toast("أقل تارجت للفك 100,000"); return; }
+    var MIN = 1000, avail = Math.floor(Number(available) || 0);
+    if (avail < MIN) { toast("أقل تارجت للفك 1,000"); return; }
     var fm = function (n) { return Number(n).toLocaleString("en-US"); };
     var m = document.createElement("div");
     m.style.cssText = "position:fixed;inset:0;z-index:10003;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl";
     var chip = "border:0;border-radius:18px;padding:9px 6px;flex:1;background:#e4e6eb;color:#222;font-family:inherit;font-weight:800";
     m.innerHTML = '<div style="background:#fff;color:#222;border-radius:20px;padding:18px;width:100%;max-width:380px">' +
-      '<b style="font-size:17px">💱 فك التارجت</b><div style="font-size:13px;color:#666;margin:6px 0 10px">المتاح: ' + fm(avail) + ' • أقل كمية 100,000</div>' +
+      '<b style="font-size:17px">💱 فك التارجت</b><div style="font-size:13px;color:#666;margin:6px 0 10px">المتاح: ' + fm(avail) + ' • أقل كمية 1,000</div>' +
       '<input data-i="1" type="text" inputmode="numeric" placeholder="اكتب كمية التارجت" style="width:100%;box-sizing:border-box;padding:12px 14px;border:0;border-radius:22px;background:#e4e6eb;color:#222;font-family:inherit">' +
-      '<div style="display:flex;gap:6px;margin-top:8px"><button type="button" data-v="100000" style="' + chip + '">100 ألف</button><button type="button" data-v="500000" style="' + chip + '">500 ألف</button><button type="button" data-v="1000000" style="' + chip + '">مليون</button><button type="button" data-v="' + avail + '" style="' + chip + '">الكل</button></div>' +
+      '<div style="display:flex;gap:6px;margin-top:8px"><button type="button" data-v="1000" style="' + chip + '">ألف</button><button type="button" data-v="10000" style="' + chip + '">10 آلاف</button><button type="button" data-v="100000" style="' + chip + '">100 ألف</button><button type="button" data-v="1000000" style="' + chip + '">مليون</button><button type="button" data-v="' + avail + '" style="' + chip + '">الكل</button></div>' +
       '<div data-o="1" style="text-align:center;font-weight:800;color:#1a9d5c;margin:12px 0;min-height:22px"></div>' +
       '<div style="display:flex;gap:8px"><button type="button" data-ok="1" style="flex:1;border:0;border-radius:20px;padding:12px;background:#5b9bff;color:#fff;font-weight:800;font-family:inherit">فك الآن</button><button type="button" data-no="1" style="flex:1;border:0;border-radius:20px;padding:12px;background:#e4e6eb;color:#222;font-weight:800;font-family:inherit">إلغاء</button></div></div>';
     document.body.appendChild(m);
@@ -1071,7 +1071,7 @@
       if (b.hasAttribute("data-no")) { m.remove(); return; }
       if (b.hasAttribute("data-v")) { inp.value = b.getAttribute("data-v"); show(); return; }
       var n = val();
-      if (n < MIN) { toast("أقل كمية 100,000"); return; }
+      if (n < MIN) { toast("أقل كمية 1,000"); return; }
       if (n > avail) { toast("التارجت المتاح " + fm(avail) + " بس"); return; }
       if (!global.confirm("فك " + fm(n) + " من التارجت وتاخد " + fm(Math.floor(n / 2)) + " كوينز؟")) return;
       busy = true; b.textContent = "جاري الفك...";
@@ -1083,12 +1083,87 @@
     };
   }
 
-  function rvAskWhatsapp() {
-    var v = global.prompt("اكتب رقم الواتساب بتاعك علشان وكيل الشحن يبعتلك الفلوس عليه");
-    if (v == null) return "";
-    v = String(v).replace(/[٠-٩]/g, function (c) { return "٠١٢٣٤٥٦٧٨٩".indexOf(c); }).replace(/[^0-9+]/g, "");
-    if (v.length < 8) { toast("اكتب رقم واتساب صحيح"); return ""; }
-    return v;
+  /* ===== تصميم وكلاء الشحن ونافذة الواتساب ===== */
+  var RVW_TICK = '<svg viewBox="0 0 24 24" aria-label="موثق"><path fill="#1488f5" d="M12 1l2.6 2.1 3.3-.2.9 3.2 2.8 1.8-1.2 3.1 1.2 3.1-2.8 1.8-.9 3.2-3.3-.2L12 23l-2.6-2.1-3.3.2-.9-3.2-2.8-1.8L3.600 13 2.400 9.900l2.800-1.800.9-3.200 3.300.2z"/><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M7.5 12.3l3 3 6-6"/></svg>';
+  function rvwStyle() {
+    if (document.getElementById("rvw-css")) return;
+    var st = document.createElement("style"); st.id = "rvw-css";
+    st.textContent = [
+      '.rvw{position:fixed;inset:0;display:flex;direction:rtl;font-family:inherit;color:#24124a;background:rgba(22,8,48,.72)}',
+      '.rvw *{box-sizing:border-box;font-family:inherit}.rvw button{cursor:pointer}',
+      '.rvw-x{width:42px;height:42px;flex:none;border:0;border-radius:50%;background:#ece9f4;color:#24124a;font-size:20px;font-weight:800}',
+      '.rvw-sheet{margin-top:auto;width:100%;max-height:84vh;display:flex;flex-direction:column;background:#fff;border-radius:28px 28px 0 0;padding:14px 14px calc(env(safe-area-inset-bottom,0px) + 10px);animation:rvw-up .25s ease-out}',
+      '.rvw-head{display:flex;align-items:center;gap:6px;text-align:center}.rvw-head h3{margin:0;font-size:20px;display:flex;justify-content:center;align-items:center;gap:6px}',
+      '.rvw-head h3 svg{width:22px;height:22px}.rvw-head small{display:block;font-size:12.5px;margin-top:3px}',
+      '.rvw-amt{display:flex;justify-content:space-between;align-items:center;margin:10px 0;padding:10px 20px;border-radius:22px;background:#24124a;border:3px solid #e8b32e;color:#fff;font-weight:800}',
+      '.rvw-amt strong{font-size:30px;color:#ffd451;direction:ltr}',
+      '.rvw-search{width:100%;flex:none;padding:12px 16px;border:0;border-radius:24px;background:#ecebf2;color:#24124a;font-size:15px}',
+      '.rvw-list{overflow:auto;min-height:170px;padding:4px 0;text-align:center}',
+      '.rvw-ag{width:100%;display:flex;align-items:center;gap:12px;margin:8px 0;padding:8px 10px;border:1.5px solid #e8b32e;border-radius:20px;background:#fff;color:#24124a;text-align:right}',
+      '.rvw-ag:active{background:#fff6dc}',
+      '.rvw-av{position:relative;width:56px;height:56px;flex:none;border-radius:50%;border:3px solid #e8b32e;background:#ddd center/cover no-repeat}',
+      '.rvw-av svg{position:absolute;width:21px;height:21px;left:-5px;bottom:-4px}',
+      '.rvw-who{flex:1;min-width:0}.rvw-who b{display:block;font-size:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
+      '.rvw-id{display:inline-block;margin-top:3px;padding:1px 14px;border-radius:12px;background:#e4dcfa;font-size:12px;font-weight:700}',
+      '.rvw-go{width:36px;height:36px;flex:none;border-radius:50%;background:#24124a;color:#fff;font-size:24px;line-height:32px;text-align:center}',
+      '.rvw-wrap{overflow:auto;padding:16px}.rvw-card{position:relative;margin:auto;width:100%;max-width:400px;padding-top:44px;animation:rvw-up .25s ease-out}',
+      '.rvw-wa{position:absolute;top:0;left:50%;margin-left:-45px;width:90px;height:90px;border-radius:50%;background:#16b72f;border:5px solid #f2bd30;box-shadow:0 0 22px #f2bd30aa;display:flex;align-items:center;justify-content:center}',
+      '.rvw-box{background:#fff;border-radius:28px;padding:52px 16px 16px;text-align:center}',
+      '.rvw-box>.rvw-x{position:absolute;top:56px;left:10px;width:34px;height:34px;font-size:16px}',
+      '.rvw-title{display:inline-block;margin:4px 0 0;padding:7px 24px;border-radius:24px;background:#24124a;border:3px solid #e8b32e;color:#fff;font-size:19px}',
+      '.rvw-box p{margin:10px 0;font-size:14px;font-weight:700;line-height:1.7}',
+      '.rvw-sel{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1.5px solid #e8b32e;border-radius:20px;text-align:right}',
+      '.rvw-price{flex:none;padding:8px 14px;border-radius:16px;background:#24124a;border:2px solid #e8b32e;color:#ffd451;font-size:22px;font-weight:800;direction:ltr}',
+      '.rvw-num{width:100%;margin-top:10px;padding:13px;border:2.5px solid #e8b32e;border-radius:22px;background:#fff;color:#24124a;font-size:20px;text-align:center;direction:ltr;outline:0}',
+      '.rvw-num:focus{box-shadow:0 0 0 3px #e8b32e55}.rvw-err{min-height:20px;color:#d32f2f;font-size:13px;font-weight:700}',
+      '.rvw-note{font-size:13px;margin:2px 0 10px}',
+      '.rvw-ok,.rvw-no{width:100%;padding:13px;border-radius:26px;font-size:17px;font-weight:800}',
+      '.rvw-ok{background:linear-gradient(#1bcb36,#0b8a22);border:3px solid #e8b32e;color:#fff}',
+      '.rvw-no{margin-top:8px;background:#fff;border:2px solid #3a1680;color:#24124a}',
+      '@keyframes rvw-up{from{transform:translateY(40px);opacity:0}}',
+      '@media (prefers-reduced-motion:reduce){.rvw-sheet,.rvw-card{animation:none}}'
+    ].join("");
+    document.head.appendChild(st);
+  }
+  function rvwAvatar(a) {
+    return '<div class="rvw-av"' + (a.photo ? ' style="background-image:url(' + esc(a.photo) + ')"' : '') + '>' + RVW_TICK + '</div>';
+  }
+
+  /* نافذة رقم الواتساب: بترجع الرقم أو "" لو اتلغت */
+  function rvAskWhatsapp(a, usd) {
+    rvwStyle();
+    if (document.getElementById("rvw-ask")) return Promise.resolve("");
+    return new Promise(function (resolve) {
+      var m = document.createElement("div"); m.id = "rvw-ask"; m.className = "rvw rvw-wrap"; m.style.zIndex = "10004";
+      m.innerHTML = '<div class="rvw-card" role="dialog" aria-modal="true">' +
+        '<div class="rvw-box"><button type="button" class="rvw-x" data-no="1" aria-label="إغلاق">✕</button>' +
+        '<h3 class="rvw-title">👑 رقم الواتساب بتاعك</h3>' +
+        '<p>اكتب رقم الواتساب بتاعك علشان وكيل الشحن يبعتلك الفلوس عليه</p>' +
+        '<div class="rvw-sel">' + rvwAvatar(a) + '<div class="rvw-who"><b>' + esc(a.name || "وكيل") + '</b><span class="rvw-id">ID: ' + esc(a.specialId) + '</span></div>' +
+        '<span class="rvw-price">$' + (Math.round((Number(usd) || 0) * 100) / 100) + '</span></div>' +
+        '<input class="rvw-num" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="+201012345678" aria-label="رقم الواتساب">' +
+        '<div class="rvw-err" role="alert"></div><div class="rvw-note">⚠️ راجع الرقم كويس قبل التأكيد</div>' +
+        '<button type="button" class="rvw-ok" data-ok="1">✓ تأكيد التحويل</button>' +
+        '<button type="button" class="rvw-no" data-no="1">إلغاء</button></div>' +
+        '<div class="rvw-wa"><svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M3 21l1.6-4.6A9 9 0 1 1 8 19.600z"/><path fill="#fff" stroke="none" d="M8.800 7.500c.4-.3 1-.2 1.200.2l.9 2.100-.8 1c.8 1.600 1.900 2.600 3.500 3.400l.8-1 2.100 1c.2 1.2-.9 2.300-2.200 2.300-3.3 0-7.100-3.900-7.100-7 0-.8.7-1.600 1.600-2z"/></svg></div></div>';
+      document.body.appendChild(m);
+      var input = m.querySelector("input"), err = m.querySelector(".rvw-err");
+      function done(v) { m.remove(); resolve(v); }
+      function submit() {
+        var v = String(input.value || "")
+          .replace(/[٠-٩]/g, function (c) { return "٠١٢٣٤٥٦٧٨٩".indexOf(c); })
+          .replace(/[^0-9+]/g, "");
+        if (v.length < 8) { err.textContent = "اكتب رقم واتساب صحيح (8 أرقام على الأقل)"; input.focus(); return; }
+        done(v);
+      }
+      m.onclick = function (e) {
+        e.stopPropagation();
+        if (e.target.closest("[data-no]")) return done("");
+        if (e.target.closest("[data-ok]")) submit();
+      };
+      input.oninput = function () { err.textContent = ""; };
+      input.onkeydown = function (e) { if (e.key === "Enter") submit(); };
+    });
   }
 
   /* ===== 🏢 وكالتي: مركز وكالة المضيفين ===== */
@@ -1269,20 +1344,23 @@
     }
     /* قايمة وكلاء الشحن المعتمدين من لوحة التحكم */
     async function chargeAgentList(usd) {
+      rvwStyle();
       var m = document.createElement("div");
-      m.style.cssText = "position:fixed;inset:0;z-index:10002;background:rgba(0,0,0,.5);display:flex;align-items:flex-end";
-      m.innerHTML = '<div style="background:#fff;color:#222;border-radius:22px 22px 0 0;padding:16px;width:100%;max-height:80vh;display:flex;flex-direction:column">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">اختار وكيل الشحن ✅</b><button type="button" data-x="1" style="border:0;background:none;font-size:22px">✕</button></div>' +
-        '<input data-q="1" placeholder="🔍 ابحث بالاسم أو ID" style="margin:10px 0;padding:12px 14px;border:0;border-radius:22px;background:#e4e6eb;color:#222;font-family:inherit">' +
-        '<div data-l="1" style="overflow:auto;min-height:160px;text-align:center">جاري تحميل الوكلاء...</div></div>';
+      m.className = "rvw"; m.style.zIndex = "10002";
+      m.innerHTML = '<div class="rvw-sheet">' +
+        '<div class="rvw-head"><span style="width:42px;flex:none"></span><div style="flex:1"><h3>' + RVW_TICK + 'اختار وكيل الشحن</h3><small>👑 وكلاء معتمدين من الإدارة</small></div>' +
+        '<button type="button" class="rvw-x" data-x="1" aria-label="إغلاق">✕</button></div>' +
+        '<div class="rvw-amt"><span>المبلغ المحول</span><strong>' + money(usd) + '</strong><span style="font-size:28px">💰</span></div>' +
+        '<input class="rvw-search" data-q="1" placeholder="🔍 ابحث بالاسم أو ID">' +
+        '<div class="rvw-list" data-l="1">جاري تحميل الوكلاء...</div></div>';
       document.body.appendChild(m);
       var box = m.querySelector("[data-l]"), q = m.querySelector("[data-q]"), agents = [], busy = false;
       m.onclick = async function (ev) {
         if (ev.target === m || ev.target.closest("[data-x]")) { if (!busy) m.remove(); return; }
         var it = ev.target.closest("[data-uid]"); if (!it || busy) return;
         var a = agents.filter(function (x) { return x.uid === it.getAttribute("data-uid"); })[0];
-        if (!a || !global.confirm("تحويل " + money(usd) + " للوكيل " + (a.name || "") + " (ID: " + a.specialId + ")؟")) return;
-        var wa = rvAskWhatsapp(); if (!wa) return;
+        if (!a) return;
+        var wa = await rvAskWhatsapp(a, usd); if (!wa) return;
         busy = true;
         var rc = await call("hostAgency/cashout", { agent: a.uid, whatsapp: wa });
         busy = false;
@@ -1294,10 +1372,9 @@
       function draw() {
         var t = String(q.value || "").trim().toLowerCase();
         box.innerHTML = agents.filter(function (a) { return !t || (a.name + " " + a.specialId).toLowerCase().indexOf(t) >= 0; }).map(function (a) {
-          return '<div data-uid="' + esc(a.uid) + '" style="display:flex;align-items:center;gap:12px;padding:10px;margin:6px 0;border-radius:16px;background:#f3f4f7;text-align:right;cursor:pointer">' +
-            '<div style="width:46px;height:46px;border-radius:50%;flex:none;background:#ccc center/cover no-repeat' + (a.photo ? ';background-image:url(' + esc(a.photo) + ')' : '') + '"></div>' +
-            '<div style="flex:1;min-width:0"><b>' + esc(a.name || "وكيل") + ' ✅</b><div style="font-size:12px;color:#777">ID: ' + esc(a.specialId) + '</div></div></div>';
-        }).join("") || "مفيش وكلاء شحن متاحين حاليًا";
+          return '<button type="button" class="rvw-ag" data-uid="' + esc(a.uid) + '">' + rvwAvatar(a) +
+            '<span class="rvw-who"><b>' + esc(a.name || "وكيل") + '</b><span class="rvw-id">ID: ' + esc(a.specialId) + '</span></span><span class="rvw-go">‹</span></button>';
+        }).join("") || (agents.length ? "مفيش نتايج" : "مفيش وكلاء شحن متاحين حاليًا");
       }
       draw(); q.oninput = draw;
     }
@@ -3843,7 +3920,7 @@
   function openSheet(html) {
     var sh = $("sheet"), sc = $("scrim");
     if (!sh || !sc) return;
-    sh.classList.remove("gift-sheet", "prof-sheet", "room-info-sheet");
+    sh.classList.remove("gift-sheet", "prof-sheet", "room-info-sheet", "rvp-sheet");
     sh.innerHTML = '<div class="sheet-handle"></div>' + html;
     sh.classList.add("open"); sc.classList.add("open");
   }
@@ -4627,6 +4704,49 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     return "<button type='button' class='idf' id='" + btnId + "' title='نسخ ID'><img class='idf-img' src='" + ID_FRAME_URL + "' alt='' onerror=\"this.style.display='none';this.parentNode.classList.add('noimg')\">" +
       "<span class='idf-tx'>ID: " + esc(specialId || "—") + " 📋</span></button>";
   }
+  /* ===== 🎴 بطاقة البروفايل داخل الغرفة ===== */
+  function rvpStyle() {
+    if (document.getElementById("rvp-css")) return;
+    var st = document.createElement("style"); st.id = "rvp-css";
+    st.textContent = [
+      '#sheet.rvp-sheet{background:linear-gradient(#fff,#f2ebfc)!important;color:#24124a!important;border-top:3px solid #e8b32e}',
+      '.rvp{direction:rtl;padding:0 12px;color:#24124a;text-align:right}.rvp button{font-family:inherit;cursor:pointer}',
+      '.rvp-top{display:flex;justify-content:space-between;align-items:flex-start;min-height:104px}',
+      '.rvp-more{width:34px;height:34px;border:0;border-radius:50%;background:#e9e2f8;color:#24124a;font-size:20px;font-weight:900}',
+      '.rvp-menu{display:none;position:absolute;left:12px;top:56px;z-index:30;min-width:170px;max-height:60vh;overflow:auto;background:#1d0f3d;border:2px solid #e8b32e;border-radius:16px;padding:6px}',
+      '.rvp-menu.on{display:block}.rvp-menu button{display:block;width:100%;text-align:right;margin:0;padding:10px 12px;border:0;border-radius:10px;background:none;color:#fff;font-size:13.5px}.rvp-menu button.danger{color:#ff8a9d}',
+      '.rvp-av{position:relative;width:122px;height:104px;display:flex;justify-content:center;align-items:center}',
+      '.rvp-av .pic{position:absolute;border-radius:50%;overflow:hidden;background:#d8d0ea}.rvp-av .pic .avatar{width:100%!important;height:100%!important;margin:0!important}',
+      '.rvp-av>img{position:absolute;left:0;top:0;width:100%;pointer-events:none}',
+      '.rvp-name{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:18px;font-weight:900}',
+      '.rvp-id{display:flex;align-items:center;justify-content:space-between;gap:10px;width:230px;max-width:100%;margin:6px 0;padding:7px 14px;border-radius:20px;border:2px solid #e8b32e;background:#1d0f3d;color:#fff;font-weight:800;font-size:14px;direction:ltr}',
+      '.rvp-ag{display:flex;align-items:center;gap:8px;margin:6px 0}',
+      '.rvp-ribbon{position:relative;overflow:hidden;flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 14px;border:0;border-radius:20px;background:linear-gradient(90deg,#6a24c9,#1d0f3d);color:#fff;font-size:13px;direction:rtl}',
+      '.rvp-ribbon b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.rvp-ribbon span{flex:none;direction:ltr}',
+      '.rvp-ribbon:after{content:"";position:absolute;top:0;bottom:0;width:40px;left:-50px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);animation:rvp-sw 2.4s linear infinite}',
+      '@keyframes rvp-sw{to{left:110%}}@media (prefers-reduced-motion:reduce){.rvp-ribbon:after{animation:none}}',
+      '.rvp-tag{flex:none;padding:5px 14px;border-radius:14px;border:2px solid #8a3fd1;background:#efe2ff;font-weight:800;font-size:12.5px}',
+      '.rvp .rpf-roles{justify-content:flex-start;align-items:center;margin:6px 0!important}.rvp .rpf-role:not(.o):not(.m){background:#24124a;color:#fff}',
+      '.rvp-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}',
+      '.rvp-stats div{text-align:center;padding:5px;border-radius:14px;background:#fff;border:1px solid #ded3f2;font-size:11px}.rvp-stats b{display:block;font-size:15px}',
+      '.rvp-rom{position:relative;direction:ltr;margin:6px 0;aspect-ratio:661/256;background:center/100% 100% no-repeat}',
+      '.rvp-rom i{position:absolute;width:13%;aspect-ratio:1;top:46%;transform:translate(-50%,-50%);border-radius:50%;background:#efe9fa center/cover no-repeat;display:flex;align-items:center;justify-content:center;font:900 18px sans-serif;font-style:normal;color:#8d7fb0}',
+      '.rvp-rom small{position:absolute;left:60.5%;top:76%;transform:translate(-50%,-50%);width:27%;text-align:center;font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl}',
+      '.rvp .rpf-bio{margin:6px 0!important;background:#ebe7f5;color:#24124a}',
+      '.rvp .rpf-actions{margin:8px -12px 0;background:#1d0f3d;border-top:2px solid #e8b32e}.rvp .rpf-circ i{border:2px solid #e8b32e;background:#140a2e!important}'
+    ].join("");
+    document.head.appendChild(st);
+  }
+  function rvpCouple(uid) {
+    if (!cloud || !cloud.db) return;
+    cloud.db.ref("cbPairs/" + uid).once("value").then(function (s) {
+      var p = s.val(), box = $("rvp-rom");
+      if (!p || !box || box.getAttribute("data-uid") !== String(uid)) return;
+      var b = resolveLiveUser(p) || {}, slot = box.querySelector("[data-partner]");
+      if (b.photo) { slot.style.backgroundImage = "url('" + b.photo + "')"; slot.textContent = ""; }
+      box.querySelector("small").textContent = b.name || "مرتبط";
+    }).catch(function () { /* */ });
+  }
   function showUserSheet(id, seatIdx) {
     var u = resolveLiveUser(id), me = S.me.id, r = UI.roomId ? getRoom(UI.roomId) : null;
     var mine = id === me, mod = !!(r && isRoomModOrOwner(r, me));
@@ -4669,26 +4789,33 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       else if (!blockedByThem) sec += chip("us-blk", "🚫", "حظر", "danger");
     }
     var roleChips = (isOwnerU ? "<span class='rpf-role o'>👑 مالك الغرفة</span>" : "") + (isModU ? "<span class='rpf-role m'>🛡️ مشرف</span>" : "") + (agentBadgeOf(id) && !badgeHidden(id, "agent") ? RVB.agent(agentBadgeOf(id)) : "") + (gmBadgeOf(id) && !badgeHidden(id, "gm") ? RVB.gm() : "") + (bdBadgeOf(id) && !badgeHidden(id, "bd") ? RVB.bd() : "") + roleBadgesHTML(id, "s", false) + (u.isAdmin && !badgeHidden(id, "admin") ? RVB.admin() : "") + (badgeHidden(id, "custom") ? "" : ubBadgeHTML(id)) + RVB.charm(ch);
-    openSheet("<div class='rpf'>" +
-      "<div class='rpf-hero'>" +
-        (!mine ? "<button id='us-report' type='button' class='rpf-report'>🚩 إبلاغ</button>" : "") +
-        "<div class='rpf-av'>" + avatarHTML(u, "lg") + "</div>" +
-        "<div class='rpf-name'>" + esc(u.name) + (mine ? " <small>(أنا)</small>" : "") + " " + genderChip(mine ? S.me : u) + "</div>" +
-        idFrameHTML("us-copy", u.specialId) +
-        (roleChips ? "<div class='rpf-roles'>" + roleChips + "</div>" : "") +
-        "<div data-habadge='" + esc(id) + "' style='display:flex;justify-content:center'></div>" +
-      "</div>" +
-      "<div class='rpf-stats'>" +
-        
-        "<div class='rpf-stat s2'><div style='font-size:22px;line-height:1'>💎</div><b>" + ch + "</b><span>الجاذبية</span></div>" +
-        "<div class='rpf-stat s3'><b>" + (vip ? vip : "—") + "</b><span>👑 VIP</span></div>" +
-      "</div>" +
+    rvpStyle();
+    var ART = global.RV_CARD_ART || {};
+    var rank = isOwnerU ? "o" : (isModU ? "m" : "u");
+    var photoHTML = avatarHTML(u, "lg"), ownFrame = photoHTML.indexOf("has-profile-frame") >= 0;
+    /* الإطار المشتري يفضل زي ما هو، وإلا إطار الرتبة (المقاسات بالنسبة لصورة الإطار) */
+    var POS = { o: "left:30px;top:26px;width:58px;height:58px", m: "left:32px;top:28px;width:56px;height:56px", u: "left:36px;top:32px;width:54px;height:54px", h: "left:32px;top:25px;width:58px;height:58px" };
+    var avBlock = "<div class='rvp-av' id='rvp-av'>" + (ownFrame ? photoHTML : "<div class='pic' style='" + POS[rank] + "'>" + photoHTML + "</div>" + (ART[rank] ? "<img alt='' src='" + ART[rank] + "'>" : "")) + "</div>";
+    var mePhoto = u.photo ? " style=\"background-image:url('" + esc(u.photo) + "')\"" : "";
+    var menu = sec + (!mine ? "<button id='us-report' type='button' class='danger'>🚩 إبلاغ</button>" : "");
+    openSheet("<div class='rvp'>" +
+      "<div class='rvp-top'>" + avBlock + (menu ? "<button type='button' class='rvp-more' id='rvp-more' aria-label='المزيد'>⋮</button>" : "") + "</div>" +
+      (menu ? "<div class='rvp-menu' id='rvp-menu'>" + menu + "</div>" : "") +
+      "<div class='rvp-name'><span>" + esc(u.name) + (mine ? " <small>(أنا)</small>" : "") + "</span>" + genderChip(mine ? S.me : u) + (u.country && u.country !== "WW" ? "<span>" + flagEmoji(u.country) + "</span>" : "") + "</div>" +
+      "<button type='button' class='rvp-id' id='us-copy' aria-label='نسخ ID'><span>⭐</span><span>ID: " + esc(u.specialId || "—") + "</span><span>📋</span></button>" +
       "<div id='rpf-agency' data-uid='" + esc(id) + "'></div>" +
+      (roleChips ? "<div class='rpf-roles'>" + roleChips + "</div>" : "") +
+      "<div class='rvp-stats'><div><b>💎 " + ch + "</b>الجاذبية</div><div><b>👑 " + (vip ? vip : "—") + "</b>VIP</div></div>" +
+      "<div class='rvp-rom' id='rvp-rom' data-uid='" + esc(id) + "' style=\"background-image:url('" + (ART.rom || "") + "')\"><i style='left:42.7%;" + (u.photo ? "background-image:url(&quot;" + esc(u.photo) + "&quot;)" : "") + "'></i><i style='left:80.5%' data-partner='1'>?</i><small></small></div>" +
       (u.bio ? "<div class='rpf-bio'>" + esc(u.bio) + "</div>" : "") +
-      (sec ? "<div class='rpf-sec'>" + sec + "</div>" : "") +
       (actions ? "<div class='rpf-actions'>" + actions + "</div>" : "") +
-    "</div>");
-    $("sheet").classList.add("prof-sheet");
+      "</div>");
+    $("sheet").classList.add("prof-sheet", "rvp-sheet");
+    rvpCouple(id);
+    var more = $("rvp-more");
+    if (more) more.onclick = function () { $("rvp-menu").classList.toggle("on"); };
+    var av = $("rvp-av");
+    if (av && !UI.upId) av.onclick = function () { closeSheet(); setTimeout(function () { openUserProfile(id); }, 40); };
     haProfileCard(id);
     function h(bid, fn) { var el = $(bid); if (el) el.onclick = fn; }
     h("us-mention", function () { closeSheet(); var d = $("room-dock-input"), inp = $("room-input"); if (!d || !inp) return; d.style.display = "flex"; inp.value = "@" + (u.name || "") + " " + inp.value; setTimeout(function () { inp.focus(); }, 60); });
@@ -4809,13 +4936,13 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   function haPaintCard(uid, r) {
     var box = $("rpf-agency"); if (!box || box.getAttribute("data-uid") !== String(uid)) return;
     var a = r.agency; if (!a) { box.innerHTML = ""; return; }
-    var flag = ""; try { flag = a.country ? flagEmoji(a.country) : ""; } catch (e) { /* */ }
-    var hint = r.applied ? "طلبك قيد المراجعة ⏳" : (r.canApply ? "اضغط للانضمام ➕" : "");
-    box.innerHTML = '<button type="button" id="rpf-agency-card" style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;margin:8px 0;padding:10px 14px;border-radius:16px;border:1.5px solid #e0912f;background:linear-gradient(135deg,#1b1620,#0c0a10);color:#fff;font-family:inherit;direction:rtl;text-align:right;cursor:pointer">' +
-      (a.photo ? '<img src="' + esc(a.photo) + '" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none;border:2px solid #f3d98b">' : '<span style="width:52px;height:52px;flex:none;font-size:30px;line-height:52px;text-align:center">🏢</span>') +
-      '<span style="flex:1;min-width:0"><b style="display:block;color:#ffc93c;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(a.name) + '</b><span style="display:block;font-size:13px;margin-top:4px">' + flag + " ID: " + esc(String(a.agencyId)) + '</span></span>' +
-      (hint ? '<span style="flex:none;font-size:11.5px;font-weight:800;color:#f3d98b">' + hint + '</span>' : "") + '</button>';
+    var hint = r.applied ? "⏳" : (r.canApply ? "➕" : "");
+    box.innerHTML = '<div class="rvp-ag"><button type="button" class="rvp-ribbon" id="rpf-agency-card"><b>🎙️ ' + esc(a.name) + '</b><span>' + hint + ' ID: ' + esc(String(a.agencyId)) + '</span></button>' +
+      (typeof a.owner === "boolean" ? '<span class="rvp-tag">' + (a.owner ? "وكيل" : "مضيف") + '</span>' : "") + '</div>';
     $("rpf-agency-card").onclick = function () { closeSheet(); haJoinPage(uid, r); };
+    /* المضيف/الوكيل العادي ياخد إطار الوكالة */
+    var av = $("rvp-av"), art = global.RV_CARD_ART || {}, img = av && av.querySelector(":scope > img"), pic = av && av.querySelector(".pic");
+    if (img && pic && art.h && img.getAttribute("src") === art.u) { img.src = art.h; pic.style.cssText = "left:32px;top:25px;width:58px;height:58px"; }
   }
   async function haAnswer(type, ref, accept) {
     if (type === "cbInvite") {

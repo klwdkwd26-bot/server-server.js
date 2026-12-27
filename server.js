@@ -2296,7 +2296,7 @@ app.post("/hostAgency/card", auth, async (req, res) => {
     if (!c || !c.ready) return res.json({ ok: true, agency: null });
     const canApply = !(await isOwner(req.uid)) && !(await agencyOf(req.uid));
     const applied = canApply && (await db.ref("hostApply/" + req.uid + "/" + ag).once("value")).exists();
-    res.json({ ok: true, agency: { agencyId: c.agencyId, name: c.name, photo: c.photo, country: c.country }, canApply, applied });
+    res.json({ ok: true, agency: { agencyId: c.agencyId, name: c.name, photo: c.photo, country: c.country, owner: ag === target }, canApply, applied });
   } catch (e) { console.error("[haCard]", e); res.status(500).json({ ok: false, error: "تعذر التحميل" }); }
 });
 /* البحث عن وكالة بالـ ID (للمضيف) */
@@ -2464,7 +2464,7 @@ app.post("/hostAgency/cashout", auth, async (req, res) => {
   } catch (e) { console.error("[haCashout]", e); res.status(500).json({ ok: false, error: "تعذر التحويل" }); }
 });
 /* فك التارجت: المستخدم بيحدد كمية من التارجت وبيرجعله نصها كوينز في محفظته */
-const HA_BREAK_MIN = 100000, HA_BREAK_PCT = 50;
+const HA_BREAK_MIN = 1000, HA_BREAK_PCT = 50;
 app.post("/hostAgency/breakTarget", auth, async (req, res) => {
   const taken = [];
   const undo = () => Promise.all(taken.map((x) => x.ref.transaction((c) => c ? Object.assign({}, c, { used: Math.max(0, (Number(c.used) || 0) - x.take) }) : c)));
