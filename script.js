@@ -3355,7 +3355,9 @@
       if (isNativeApp) {
         var FA = window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseAuthentication;
         if (!FA) throw { code: "native/no-plugin", message: "FirebaseAuthentication plugin missing" };
-        var nres = await FA.signInWithGoogle({ skipNativeAuth: true });
+        /* نمسح اختيار جوجل المحفوظ عشان قايمة الإيميلات تظهر كل مرة */
+        try { await FA.signOut(); } catch (soErr) { /* */ }
+        var nres = await FA.signInWithGoogle({ skipNativeAuth: true, useCredentialManager: false });
         var idToken = nres && nres.credential && nres.credential.idToken;
         if (!idToken) throw { code: "native/no-token", message: "no idToken" };
         res = await cloud.auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(idToken));

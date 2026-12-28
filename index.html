@@ -19,7 +19,7 @@ d.querySelector("button").onclick=function(){location.reload()};d.querySelector(
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="REAL VOICE" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="preload" as="script" href="./script.js?v=259" />
+  <link rel="preload" as="script" href="./script.js?v=260" />
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 
@@ -2989,6 +2989,7 @@ img.pf2-wi{width:46px;height:46px;object-fit:contain;flex:0 0 46px;filter:drop-s
   <div id="floating-room-orb" class="hidden">
     <div class="floating-orb-av" id="floating-orb-avatar">🎙️</div>
     <span id="floating-orb-label" style="font-size:12px;font-weight:800">غرفة</span>
+    <i class="rv-eq" aria-hidden="true"><b></b><b></b><b></b></i>
     <button class="btn sm red" id="floating-orb-leave" type="button">✕</button>
   </div>
 
@@ -3694,7 +3695,7 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
 </style>
 <script src="./card-art.js?v=1"></script>
 <script src="./level-art.js?v=1"></script>
-<script src="./script.js?v=259"></script>
+<script src="./script.js?v=260"></script>
 <script src="./promo.js?v=1"></script>
   <script src="./teenpatti.js?v=8"></script>
   <script src="./domino.js?v=1"></script>
@@ -3848,13 +3849,50 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
 })();
 </script>
 <style id="rv-orb-round">
-#floating-room-orb{width:66px!important;height:66px!important;min-width:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important;overflow:visible!important;left:14px!important;right:auto!important;cursor:pointer}
+#floating-room-orb{width:100px!important;height:70px!important;min-width:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important;overflow:visible!important;left:14px!important;right:auto!important;cursor:pointer;direction:ltr}
 #floating-room-orb.hidden{display:none!important}
-#floating-room-orb .floating-orb-av{width:66px;height:66px;box-sizing:border-box;border:3px solid #c4a0ff;box-shadow:0 6px 16px rgba(0,0,0,.5),0 0 14px rgba(168,85,247,.7);font-size:28px;animation:rvOrbSpin 6s linear infinite}
+#floating-room-orb .floating-orb-av{position:absolute;left:30px;top:0;width:70px;height:70px;box-sizing:border-box;border:4px solid #d9fdcb;background:#ffd666;font-size:28px;z-index:2;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 #floating-room-orb #floating-orb-label{display:none}
-#floating-room-orb #floating-orb-leave{position:absolute;top:-6px;right:-6px;width:24px;height:24px;min-width:0;min-height:0;padding:0;border:2px solid #fff;border-radius:50%;background:#ef4444;color:#fff;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center}
-#floating-room-orb #floating-orb-leave::after{content:'';position:absolute;inset:-8px}
-@keyframes rvOrbSpin{to{transform:rotate(360deg)}}
+#floating-room-orb #floating-orb-leave{position:absolute;left:0;top:13px;width:52px;height:44px;min-width:0;min-height:0;margin:0;padding:0 18px 0 0;border:0;border-radius:14px;background:#222;box-shadow:none;color:#d9fdcb;font-size:14px;display:flex;align-items:center;justify-content:center;z-index:1}
+#floating-room-orb .rv-eq{position:absolute;left:52px;bottom:7px;width:26px;height:18px;z-index:3;display:flex;align-items:flex-end;justify-content:center;gap:3px;pointer-events:none}
+#floating-room-orb .rv-eq b{width:4px;height:100%;border-radius:2px;background:#fff;transform-origin:bottom;animation:rvEq .8s ease-in-out infinite alternate;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+#floating-room-orb .rv-eq b:nth-child(2){animation-delay:-.5s}
+#floating-room-orb .rv-eq b:nth-child(3){animation-delay:-.25s}
+@keyframes rvEq{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
 </style>
+<script id="rv-orb-drag">
+/* سحب الغرفة المصغرة لأي مكان في الشاشة */
+(function () {
+  var o = document.getElementById("floating-room-orb"); if (!o) return;
+  o.style.touchAction = "none"; o.style.userSelect = "none";
+  o.addEventListener("dragstart", function (e) { e.preventDefault(); });
+  var st = null, moved = false;
+  function place(x, y) {
+    x = Math.max(4, Math.min(x, window.innerWidth - o.offsetWidth - 4));
+    y = Math.max(40, Math.min(y, window.innerHeight - o.offsetHeight - 8));
+    o.style.setProperty("left", x + "px", "important");
+    o.style.setProperty("top", y + "px", "important");
+    o.style.setProperty("bottom", "auto", "important");
+  }
+  o.addEventListener("pointerdown", function (e) {
+    var r = o.getBoundingClientRect();
+    st = { id: e.pointerId, x: e.clientX, y: e.clientY, l: r.left, t: r.top }; moved = false;
+  });
+  window.addEventListener("pointermove", function (e) {
+    if (!st || e.pointerId !== st.id) return;
+    var dx = e.clientX - st.x, dy = e.clientY - st.y;
+    if (!moved && Math.abs(dx) + Math.abs(dy) < 8) return; /* لمسة عادية مش سحب */
+    moved = true; place(st.l + dx, st.t + dy);
+  });
+  function end() { st = null; if (moved) setTimeout(function () { moved = false; }, 80); }
+  window.addEventListener("pointerup", end);
+  window.addEventListener("pointercancel", end);
+  /* بعد السحب ماندخلش الغرفة بالغلط */
+  document.addEventListener("click", function (e) {
+    if (moved && o.contains(e.target)) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  window.addEventListener("resize", function () { if (o.style.top && o.offsetWidth) place(parseFloat(o.style.left), parseFloat(o.style.top)); });
+})();
+</script>
 </body>
 </html>
