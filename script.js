@@ -3161,6 +3161,8 @@
         bio: (pub.bio || priv.bio || S.me.bio || ""),
         receivedGifts: Object.assign({}, priv.receivedGifts || pub.receivedGifts || {})
       });
+      /* 🐱 الحساب الجديد يأخذ الصورة الافتراضية، ويمكن تغييرها من تعديل الملف الشخصي */
+      if (!pub.name && !priv.name && !pub.photo && !priv.photo) S.me.photo = "https://klwdkwd26-bot.github.io/server-server.js/login-cover.webp";
       if (S.me.name && String(S.me.name).trim()) setOnboardDoneForUser(myId, false, true);
     } catch (e) { /* */ }
     /* سرعة الفتح: نشغّل مستمعي الغرف فوراً، وتخصيص الـ ID يتم في الخلفية */
@@ -9871,7 +9873,7 @@ function playGiftFull(ev) {
     function btn(id, ico, txt, a, b, c) { return "<button class='set3-row' id='" + id + "' type='button'><i class='ic' style='--a:" + a + ";--b:" + b + ";--c:" + c + "'>" + ico + "</i><span class='tx'>" + txt + "</span><i class='go'>‹</i></button>"; }
     function sw(id, ico, txt, a, b, c, on) { return "<label class='set3-row'><i class='ic' style='--a:" + a + ";--b:" + b + ";--c:" + c + "'>" + ico + "</i><span class='tx'>" + txt + "</span><input type='checkbox' class='sw3' id='" + id + "'" + (on ? " checked" : "") + "></label>"; }
     openSheet("<h3>⚙️ الإعدادات</h3><div class='set3'>" +
-      "<div class='set3-grp'>" + btn("st-edit", "✏️", "تعديل الملف الشخصي", "#38bdf8", "#0b7bd0", "#064e8a") + btn("st-link", "🔗", "ربط الحساب", "#34d399", "#059669", "#065f46") + btn("st-del", "🗑️", "حذف الحساب", "#ff7070", "#d62839", "#7a1020") + "</div>" +
+      "<div class='set3-grp'>" + btn("st-edit", "✏️", "تعديل الملف الشخصي", "#38bdf8", "#0b7bd0", "#064e8a") + btn("st-link", "🔗", "ربط الحساب", "#34d399", "#059669", "#065f46") + btn("st-del", "🗑️", "حذف الحساب", "#ff7070", "#d62839", "#7a1020") + btn("st-lang", "🌐", "لغة التطبيق", "#22d3ee", "#0891b2", "#155e75") + "</div>" +
       "<div class='set3-grp'>" + sw("st-notif", "🔔", "الإشعارات", "#fbbf24", "#d97706", "#7c3a04", st.notif !== false) +
       sw("st-sound", "🔊", "تنبيهات الإشعارات", "#f472b6", "#db2777", "#7a1347", st.sound !== false) +
       sw("st-hide", "🙈", "إخفائي من نتائج البحث", "#a78bfa", "#6d28d9", "#3b1a82", !!st.hideFromSearch) + "</div>" +
@@ -9879,9 +9881,20 @@ function playGiftFull(ev) {
     function bindSw(id, key) { $(id).onchange = function () { S.settings[key] = this.checked; save(); }; }
     bindSw("st-notif", "notif"); bindSw("st-sound", "sound"); bindSw("st-hide", "hideFromSearch");
     $("st-edit").onclick = editProfileSheet;
+    $("st-lang").onclick = languageSheet;
     $("st-link").onclick = linkAccountSheet;
     $("st-del").onclick = deleteAccountSheet;
     $("st-out").onclick = function () { closeSheet(); signOutApp(); };
+  }
+
+  /* ===== 🌐 لغة التطبيق ===== */
+  function languageSheet() {
+    var L = window.RVLang;
+    if (!L) return;
+    openSheet("<h3>🌐 لغة التطبيق</h3><div class='set3'><div class='set3-grp'>" + Object.keys(L.langs).map(function (c) {
+      return "<button class='set3-row' type='button' data-lang='" + c + "'><span class='tx'>" + L.langs[c] + "</span>" + (c === L.get() ? "<span class='set3-ok'>✅</span>" : "") + "</button>";
+    }).join("") + "</div></div>");
+    document.querySelectorAll("[data-lang]").forEach(function (b) { b.onclick = function () { L.set(b.getAttribute("data-lang")); }; });
   }
 
   /* ===== 🔗 ربط الحساب: اربط Google و Facebook بنفس الحساب عشان تدخل بأي واحد فيهم ===== */

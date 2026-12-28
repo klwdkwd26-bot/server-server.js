@@ -3326,6 +3326,7 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
   <section id="auth-gate" class="hidden">
     <div class="glass auth-card">
       <div style="text-align:center;margin-bottom:14px">
+        <img src="./login-cover.webp" alt="REAL VOICE" style="display:block;width:min(240px,32vh);height:auto;margin:0 auto 10px;border-radius:22%" />
         <p id="auth-welcome-sub" style="margin:6px 0 0;font-size:12.5px;color:var(--muted)">
           سجّل الدخول بحساب Google أو Facebook وادخل إلى الغرف الصوتية.
         </p>
@@ -3337,6 +3338,9 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
         <button id="google-login-btn" type="button" aria-label="تسجيل الدخول بحساب Google" style="display:block;width:100%;padding:0;margin:0 0 6px;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent"><img src="https://klwdkwd26-bot.github.io/server-server.js/rv-ecb6b50695.png" alt="تسجيل الدخول بحساب Google" style="display:block;width:100%;height:auto" /></button>
         <style>#facebook-login-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;box-sizing:border-box;height:62px;margin:10px 0 6px;padding:0 18px;border:2px solid rgba(255,255,255,.4);border-radius:999px;background:linear-gradient(135deg,#5b21d6 0%,#9b3df0 50%,#c254ff 100%);color:#fff;font-family:inherit;font-weight:800;font-size:21px;line-height:1;letter-spacing:.3px;text-shadow:0 2px 6px rgba(40,0,90,.65);cursor:pointer;overflow:hidden;box-shadow:0 0 0 2px rgba(120,60,255,.35),0 0 22px rgba(160,80,255,.75),inset 0 2px 6px rgba(255,255,255,.35),inset 0 -6px 12px rgba(50,0,120,.45);-webkit-tap-highlight-color:transparent;transition:transform .12s}#facebook-login-btn:active{transform:scale(.97)}#facebook-login-btn:after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.4),transparent);animation:fbshine 3.2s infinite}@keyframes fbshine{to{left:130%}}#facebook-login-btn .fbi{flex:none;width:34px;height:34px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 10px rgba(255,255,255,.6)}</style><button id="facebook-login-btn" type="button" aria-label="تسجيل الدخول بحساب Facebook"><span class="fbi"><svg width="22" height="22" viewBox="0 0 24 24" fill="#6a2be0" aria-hidden="true"><path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg></span><span>تسجيل دخول</span></button>
       </div>
+
+      <label style="display:flex;align-items:center;justify-content:center;gap:8px;margin:10px 0"><span>لغة التطبيق</span>
+        <select id="auth-lang" style="width:auto;padding:8px 12px;border-radius:12px;background:#24104f;color:#fff;border:1px solid #8b5cf6"></select></label>
 
       <div id="auth-step-onboard" class="hidden">
         <div id="onboard-error-box" class="auth-error hidden"></div>
@@ -3695,7 +3699,16 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
 </style>
 <script src="./card-art.js?v=1"></script>
 <script src="./level-art.js?v=1"></script>
-<script src="./script.js?v=260"></script>
+<script src="./i18n.js?v=3"></script>
+<script>
+(function () {
+  var s = document.getElementById("auth-lang"), L = window.RVLang;
+  if (!s || !L) return;
+  Object.keys(L.langs).forEach(function (c) { s.add(new Option(L.langs[c], c, false, c === L.get())); });
+  s.onchange = function () { L.set(s.value); };
+})();
+</script>
+<script src="./script.js?v=262"></script>
 <script src="./promo.js?v=1"></script>
   <script src="./teenpatti.js?v=8"></script>
   <script src="./domino.js?v=1"></script>
