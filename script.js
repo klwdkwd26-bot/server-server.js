@@ -8813,7 +8813,8 @@ function playGiftFull(ev) {
           if (!lucky) broadcastGiftFx(r, g, to, job.combo ? job.cbN : 1);
           /* هدايا الحظ: مفيش شريط "أرسل هدية" للخسارة أو المكسب الصغير — الشريط بس لمكسب ×5 فما فوق (بتصميم المستوى) */
           if (!useLucky || (res && Number(res.payout) > 0)) pushGiftBanner(g, to, r.id, useLucky && Number(res.payout) > 0 ? res : null, okCount, uq);
-          bumpGiftStats(r.id, to, me, price * okCount);
+          /* 💗 وكأس الروم: العادية بقيمتها كاملة، وهدية الحظ بـ 5% */
+          bumpGiftStats(r.id, to, me, lucky ? Math.floor(price * okCount * 5 / 100) : price * okCount);
         }
         if (failMsg && !lucky) break;
       }

@@ -156,7 +156,7 @@ const audit = (e) => {
 };
 
 app.get("/health", (_req, res) => res.json({ ok: true, agoraAppId: agoraCreds().appId, agoraCertSet: !!agoraCreds().cert, agoraCandidates: agoraCreds().pairs.length, build: SERVER_BUILD }));
-app.get("/", (_req, res) => res.json({ ok: true, service: "real-voice", version: "2026-12-28-self-target", routes: ["/rtc-token (GET/POST)", "/initWallet", "/sendGift", "/luckySend", "/rankings", "/roomRank", "/convertDiamonds", "/buyFrame", "/buyEntrance", "/dailyCheckinStatus", "/dailyCheckin", "/buyRoomBackground", "/roomBackgroundGallery", "/buyRoomBackgroundCatalog", "/removeRoomBackground", "/admin/roomBg*", "/topupRequest", "/admin/approveTopup", "/admin/rejectTopup", "/admin/agentSet", "/admin/agentFund", "/greedylion/state", "/greedylion/bet", "/greedylion/myHistory", "/admin/greedylionStats", "/admin/agentList", "/agent/me", "/agent/lookup", "/agent/send", "/admin/superAdmin*", "/admin/bd*", "/superadmin/*"] }));
+app.get("/", (_req, res) => res.json({ ok: true, service: "real-voice", version: "2026-12-28-cup-5pct", routes: ["/rtc-token (GET/POST)", "/initWallet", "/sendGift", "/luckySend", "/rankings", "/roomRank", "/convertDiamonds", "/buyFrame", "/buyEntrance", "/dailyCheckinStatus", "/dailyCheckin", "/buyRoomBackground", "/roomBackgroundGallery", "/buyRoomBackgroundCatalog", "/removeRoomBackground", "/admin/roomBg*", "/topupRequest", "/admin/approveTopup", "/admin/rejectTopup", "/admin/agentSet", "/admin/agentFund", "/greedylion/state", "/greedylion/bet", "/greedylion/myHistory", "/admin/greedylionStats", "/admin/agentList", "/agent/me", "/agent/lookup", "/agent/send", "/admin/superAdmin*", "/admin/bd*", "/superadmin/*"] }));
 
 /* ---------- Agora token ---------- */
 /* App ID في Agora مش سر (بيظهر في الكلاينت أصلاً) فبنثبّته كقيمة افتراضية.
@@ -458,7 +458,7 @@ app.post("/sendGift", auth, async (req, res) => {
       db.ref("publicProfiles/" + from + "/xp").transaction((c) => (Number(c) || 0) + (isLuckyG ? Math.floor(total / 10) : total)),
       db.ref("users/" + to + "/receivedGiftLog").push({ from, fromName: String(fromName), giftId, giftName: gName, e: gEmoji, count: qty, price, t: admin.database.ServerValue.TIMESTAMP }),
       db.ref("economy/transactions").push({ type: "gift", from, to, roomId, giftId, price, qty, diamonds, pct, t: admin.database.ServerValue.TIMESTAMP }),
-      ...rankBumpAll({ roomId, from, to, room: total, charm: total, wealth: isLuckyG ? Math.floor(total / 10) : total }),
+      ...rankBumpAll({ roomId, from, to, room: isLuckyG ? Math.floor(total * 5 / 100) : total, charm: total, wealth: isLuckyG ? Math.floor(total / 10) : total }),
     ]);
     /* شريط الهدية العام: بيظهر فوق في كل الغرف والرئيسية عند كل المستخدمين (لا يؤثر على نجاح الإرسال لو فشل) */
     try {
@@ -777,7 +777,7 @@ app.post("/luckySend", auth, async (req, res) => {
     upd["publicProfiles/" + from + "/xp"] = SVinc(Math.floor(total / 10));
     { const rk = rankKeys(), add = (kind, id, amt, base) => { amt = Math.floor(Number(amt) || 0); if (!id || !(amt > 0)) return; for (const per of ["d", "w", "m"]) upd[(base || "rankings/" + kind) + "/" + rk[per] + "/" + id] = SVinc(amt); };
       const okRoom = /^[^.#$\[\]\/]+$/.test(roomId);
-      if (okRoom) { add("room", roomId, total); add("rc", from, total, "rankings/rc/" + roomId); } add("wealth", from, Math.floor(total / 10)); add("charm", to, total); }
+      if (okRoom) { const cup = Math.floor(total * 5 / 100); add("room", roomId, cup); add("rc", from, cup, "rankings/rc/" + roomId); } add("wealth", from, Math.floor(total / 10)); add("charm", to, total); }
     const bookkeeping = Promise.allSettled([
       db.ref().update(upd),
       db.ref("users/" + to + "/receivedGifts/" + giftId).transaction((x) => ((x && typeof x === "object") ? Number(x.count || 0) : Number(x || 0)) + qty),
