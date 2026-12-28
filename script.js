@@ -4764,16 +4764,23 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     if (document.getElementById("pv-fix-css")) return;
     var st = document.createElement("style"); st.id = "pv-fix-css";
     st.textContent = [
-      '#up-page .pv-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 14px 0;gap:10px}',
-      '#up-page .pv-cards .pv-card{margin:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 8px;transform:none}',
-      '#up-page .pv-cards .pv-card::before{display:none}',
-      '#up-page .pv-cards .pv-card.vip{grid-column:1/-1;flex-direction:row;gap:12px;padding:12px}',
-      '#up-page .pv-card.vip b{font-size:24px}#up-page .pv-card.vip:after{pointer-events:none}',
-      '#up-page .pv-lvi{width:76px;height:76px;object-fit:contain}',
-      '#up-page .up-wal{grid-template-columns:1fr;margin:10px 14px 0}#up-page .up-wc{align-items:center}',
-      '#up-page .pv-hon{justify-content:center;align-items:center;margin:0 14px;padding:12px;gap:12px;border-radius:18px;background:#f4efff;border:1px solid #ded1fb}',
-      '#up-page .pv-hon .rv-ub-w{margin:0;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}',
-      '#up-page .pv-hon img.rv-ub{height:46px!important;width:auto!important;max-width:140px!important;zoom:1}'
+      "#up-page .pv-sheet .pv-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 0;perspective:none}",
+      "#up-page .pv-sheet .pv-cards .pv-card{grid-column:auto;height:124px;min-width:0;margin:0;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transform:none;box-shadow:0 4px 10px rgba(46,16,101,.25)}",
+      "#up-page .pv-sheet .pv-cards .pv-card::before{position:static;transform:none;font-size:34px;line-height:44px;height:44px}",
+      "#up-page .pv-sheet .pv-cards .pv-card.charm-level::before{content:'\\1F497'}",
+      "#up-page .pv-sheet .pv-cards .pv-card:has(.pv-lvi)::before{display:none}",
+      "#up-page .pv-sheet .pv-lvi{width:44px;height:44px;object-fit:contain}",
+      "#up-page .pv-sheet .pv-cards .pv-card small{font-size:11px;white-space:nowrap}",
+      "#up-page .pv-sheet .pv-cards .pv-card b{font-size:20px}",
+      "#up-page .pv-sheet .pv-cards .pv-card em{font-size:10.5px;line-height:1.3}",
+      "#up-page .pv-sheet .up-wal{grid-template-columns:1fr;margin:10px 0 0}",
+      "#up-page .pv-sheet .up-wal .up-wc{flex-direction:row;justify-content:space-between;align-items:center;padding:12px 16px}",
+      "#up-page .pv-sheet .up-wal .up-wc b{font-size:20px}",
+      "#up-page .pv-sheet .pv-hon{justify-content:center;align-items:center;margin:0;padding:10px;gap:10px;border-radius:18px;background:#f4efff;border:1px solid #ded1fb}",
+      "#up-page .pv-sheet .pv-hon:empty{display:none}",
+      "#up-page .pv-sheet .pv-hon .rv-ub-w{margin:0;height:auto!important;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;background:none;border:0;box-shadow:none}",
+      "#up-page .pv-sheet .pv-hon .rv-ub-w img{height:40px!important;width:auto!important;max-width:120px!important;object-fit:contain;zoom:1}",
+      "#up-page .pv-sheet .pv-car{margin:0}"
     ].join("");
     document.head.appendChild(st);
   }
