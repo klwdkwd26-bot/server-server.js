@@ -2194,17 +2194,43 @@
 
   /* ⚡ كاش الغرف: أول ما التطبيق يفتح الغرف تظهر فوراً من آخر مرة، وبعدها تتحدّث من السيرفر */
   var ROOMS_CACHE_KEY = "rv_rooms_cache_v1", roomsCacheAt = 0;
+  /* 🖼️ نسخ مصغّرة لصور الغرف: تُحفظ على الجهاز بدل الصور الكبيرة التي تسبب التهنيج */
+  var TH_KEY = "rv_room_thumbs_v1", thumbs = {}, thQueue = [], thBusy = false;
+  try { thumbs = JSON.parse(localStorage.getItem(TH_KEY) || "{}") || {}; } catch (e) { thumbs = {}; }
+  function thSig(p) { return p.length + ":" + p.slice(-24); }
+  function roomThumb(r) {
+    var p = String((r && r.roomPhoto) || "");
+    if (p.indexOf("data:") !== 0 || p.length <= 30000) return p;
+    var t = thumbs[r.id];
+    if (t && t.s === thSig(p)) return t.d;
+    if (thQueue.length < 60 && !thQueue.some(function (q) { return q.id === r.id; })) { thQueue.push({ id: r.id, p: p }); thNext(); }
+    return "";
+  }
+  function thNext() {
+    if (thBusy || !thQueue.length) return;
+    thBusy = true;
+    var q = thQueue[0], img = new Image();
+    function done() { thQueue.shift(); thBusy = false; setTimeout(thNext, 120); }
+    img.onload = function () {
+      try {
+        var k = Math.min(1, 300 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        thumbs[q.id] = { s: thSig(q.p), d: c.toDataURL("image/jpeg", 0.65) };
+        var ids = Object.keys(thumbs); if (ids.length > 60) delete thumbs[ids[0]];
+        localStorage.setItem(TH_KEY, JSON.stringify(thumbs));
+      } catch (e) { /* */ }
+      done();
+    };
+    img.onerror = done; img.src = q.p;
+  }
   function saveRoomsCache(list) {
     var t = Date.now(); if (t - roomsCacheAt < 4000) return; roomsCacheAt = t;
     try {
       var slim = (list || []).filter(function (r) { return r && !r.priv; }).slice(0, 60).map(function (r) {
-        var o = {}; Object.keys(r).forEach(function (k) { var v = r[k]; try { if (typeof v !== "function" && JSON.stringify(v).length <= (k === "roomPhoto" ? 150000 : 1500)) o[k] = v; } catch (e) { /* */ } }); return o;
+        var o = {}, small = roomThumb(r); Object.keys(r).forEach(function (k) { var v = k === "roomPhoto" ? small : r[k]; try { if (typeof v !== "function" && JSON.stringify(v).length <= (k === "roomPhoto" ? 60000 : 1500)) o[k] = v; } catch (e) { /* */ } }); return o;
       });
-      /* صور الغرف تُحفظ أيضاً، وإذا امتلأت المساحة نحذف صور الغرف الأخيرة */
-      var used = 0;
-      slim.forEach(function (o) { used += String(o.roomPhoto || "").length; if (used > 1500000) delete o.roomPhoto; });
-      try { localStorage.setItem(ROOMS_CACHE_KEY, JSON.stringify(slim)); }
-      catch (full) { slim.forEach(function (o) { delete o.roomPhoto; }); localStorage.setItem(ROOMS_CACHE_KEY, JSON.stringify(slim)); }
+      localStorage.setItem(ROOMS_CACHE_KEY, JSON.stringify(slim));
     } catch (e) { /* */ }
   }
   function seedRoomsFromCache() {
@@ -4107,7 +4133,7 @@
     if (!box) return;
     var html = list.length ? list.map(roomCardHTML).join("") : (cloud && cloud.on && !UI.isGuest && !UI.roomsSynced ? '<div class="gift-showcase-empty">\u062c\u0627\u0631\u064a \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u063a\u0631\u0641\u2026</div>' : '<div class="gift-showcase-empty">\u0644\u0627 \u062a\u0648\u062c\u062f \u063a\u0631\u0641 \u062d\u0627\u0644\u064a\u0627\u064b</div>');
     if (box.__rvHtml === html && box.querySelector("[data-room]")) return;
-    box.__rvHtml = html; box.innerHTML = html;
+    box.__rvHtml = html; box.innerHTML = html.replace(/<img /g, '<img decoding="async" ');
     bindRoomCards(box);
     if (boxId === "home-rooms") rvSaveHomeSnap(box, list);
     if ((boxId === "home-rooms" || (boxId === "rooms-list" && UI.rfilter !== "mine")) && global.RVRoomFrames) global.RVRoomFrames.apply(box, list.map(function (r) { return { id: String(r.id), owner: String(r.owner || ""), uid: roomDisplayId(r), n: count(r) }; }), cloud && cloud.db);
@@ -4118,7 +4144,7 @@
     if (!UI.roomsSynced || UI.country || UI.query || !list.length) return;
     clearTimeout(homeSnapTimer);
     homeSnapTimer = setTimeout(function () {
-      try { var h = box.innerHTML; if (h.length < 400000) localStorage.setItem("rv_home_snap_v1", h); } catch (e) { /* */ }
+      try { var h = box.innerHTML; list.forEach(function (r) { var p = String(r.roomPhoto || ""); if (p.indexOf("data:") === 0) h = h.split(p).join(roomThumb(r)); }); if (h.length < 400000) localStorage.setItem("rv_home_snap_v1", h); } catch (e) { /* */ }
     }, 1500); /* بعد ما إطارات الغرف تترسم */
   }
 
