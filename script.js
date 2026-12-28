@@ -10189,6 +10189,7 @@ function playGiftFull(ev) {
     on("ps-link", function () { linkAccountSheet(); });
     on("ps-delete", function () { deleteAccountSheet(); });
     on("ps-privacy", function () { privacySheet(); });
+    on("ps-lang", function () { languageSheet(); });
     on("ps-about", function () { aboutSheet(); });
     on("ps-out", function () { signOutApp(); });
     [["ps-notif", "notif"], ["ps-sound", "sound"]].forEach(function (p) {
