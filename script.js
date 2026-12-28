@@ -2198,9 +2198,13 @@
     var t = Date.now(); if (t - roomsCacheAt < 4000) return; roomsCacheAt = t;
     try {
       var slim = (list || []).filter(function (r) { return r && !r.priv; }).slice(0, 60).map(function (r) {
-        var o = {}; Object.keys(r).forEach(function (k) { var v = r[k]; try { if (typeof v !== "function" && JSON.stringify(v).length <= 1500) o[k] = v; } catch (e) { /* */ } }); return o;
+        var o = {}; Object.keys(r).forEach(function (k) { var v = r[k]; try { if (typeof v !== "function" && JSON.stringify(v).length <= (k === "roomPhoto" ? 150000 : 1500)) o[k] = v; } catch (e) { /* */ } }); return o;
       });
-      localStorage.setItem(ROOMS_CACHE_KEY, JSON.stringify(slim));
+      /* صور الغرف تُحفظ أيضاً، وإذا امتلأت المساحة نحذف صور الغرف الأخيرة */
+      var used = 0;
+      slim.forEach(function (o) { used += String(o.roomPhoto || "").length; if (used > 1500000) delete o.roomPhoto; });
+      try { localStorage.setItem(ROOMS_CACHE_KEY, JSON.stringify(slim)); }
+      catch (full) { slim.forEach(function (o) { delete o.roomPhoto; }); localStorage.setItem(ROOMS_CACHE_KEY, JSON.stringify(slim)); }
     } catch (e) { /* */ }
   }
   function seedRoomsFromCache() {
@@ -2321,7 +2325,7 @@
   }
 
   /* ⚡ بيانات الأصدقاء: نجيب كل صديق لوحده فوراً بدل ما نستنى تحميل كل المستخدمين */
-  var profAsked = {}, profPending = {}, profPaintT = 0;
+  var profAsked = {}, profPending = {}, profMissing = {}, profPaintT = 0;
   function profCacheKey() { return "rv_fr_prof_" + (S && S.me ? S.me.id : ""); }
   function rvProfCache() { try { return JSON.parse(localStorage.getItem(profCacheKey()) || "{}") || {}; } catch (e) { return {}; } }
   function rvPaintProfiles() {
@@ -2350,7 +2354,7 @@
       if (!cloud.usersMap[id] && cache[id]) cloud.usersMap[id] = cache[id];
       cloud.db.ref("publicProfiles/" + id).once("value").then(function (sn) {
         delete profPending[id];
-        var v = sn.val(); if (v) cloud.usersMap[id] = v;
+        var v = sn.val(); if (v) cloud.usersMap[id] = v; else profMissing[id] = true;
         rvPaintProfiles();
       }, function () { delete profPending[id]; delete profAsked[id]; });
     });
@@ -2364,13 +2368,16 @@
         me: true, exists: true
       });
     }
-    var fromCloud = cloud.usersMap[id], fromLocal = null;
+    /* ⚡ اعرض الاسم والصورة المحفوظين فوراً إلى أن يصل الرد من السيرفر */
+    var fromCloud = cloud.usersMap[id], fromLocal = fromCloud ? null : (rvProfCache()[id] || null);
+    if (!fromCloud) rvNeedProfiles([id]);
+    fromCloud = cloud.usersMap[id];
     for (var i = 0; i < (S.users || []).length; i++) {
-      if (S.users[i].id === id) { fromLocal = S.users[i]; break; }
+      if (S.users[i].id === id) { fromLocal = Object.assign({}, fromLocal || {}, S.users[i]); break; }
     }
     var exists = !!(fromCloud || fromLocal);
     var base = Object.assign({
-      id: id, num: uidToAgoraNum(id), specialId: "", name: exists ? "\u0645\u0633\u062a\u062e\u062f\u0645" : (profPending[id] ? "جاري التحميل…" : "\u062d\u0633\u0627\u0628 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d"),
+      id: id, num: uidToAgoraNum(id), specialId: "", name: exists ? "\u0645\u0633\u062a\u062e\u062f\u0645" : (profMissing[id] ? "\u062d\u0633\u0627\u0628 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d" : "جاري التحميل…"),
       gender: "", age: "", photo: "", coverPhoto: "", bio: "", online: false, level: 1, vip: 0, verified: false,
       followersCount: 0, followingCount: 0, friendsCount: 0, receivedGifts: {}
     }, fromLocal || {}, fromCloud || {});
