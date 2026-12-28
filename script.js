@@ -5630,6 +5630,9 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     var r = UI.floatingRoomId ? getRoom(UI.floatingRoomId) : null;
     o.classList.toggle("hidden", !r);
     if (r) $("floating-orb-label").textContent = r.name || "\u063a\u0631\u0641\u0629";
+    var av = $("floating-orb-avatar"), ph = (r && r.roomPhoto) || "";
+    /* نغير الصورة بس لو اتغيرت عشان اللفة ماتبدأش من الأول مع كل تحديث */
+    if (r && av && av.__ph !== ph) { av.__ph = ph; av.innerHTML = ph ? "<img src='" + esc(ph) + "' alt=''>" : "<span>\ud83c\udf99\ufe0f</span>"; }
   }
   function msgSig(m) { return String(m && (m.key || ((m.t || 0) + "|" + (m.uid || m.from || "") + "|" + (m.text || "")))); }
   function snapChatBase(r) { var b = {}; ((r && r.msgs) || []).forEach(function (m) { b[msgSig(m)] = 1; }); UI.chatBase = b; UI.lwLocal = []; }
