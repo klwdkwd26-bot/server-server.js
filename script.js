@@ -4614,6 +4614,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     var cov = img ? " style='background-image:url(\"" + esc(img) + "\")'" : "";
     var lvl = computeLevelFromXp(u.xp || 0), ch = getCharmLevel(u.charm || 0), vip = getEffectiveVip(u);
     var agb = agentBadgeOf(id), fem = u.gender === "\u0623\u0646\u062b\u0649";
+    pvLayoutStyle();
     var hon = "";
     var ubh = badgeHidden(id, "custom") ? "" : ubBadgeHTML(id); if (ubh) hon += "<span class='pv-hb rv-ub-w'>" + ubh + "</span>";
     if (agb && !badgeHidden(id, "agent")) hon += "<span class='pv-hb'>" + RVB.agent(agb) + "</span>";
@@ -4622,7 +4623,6 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     hon += roleBadgesHTML(id, "m", true);
     if (u.isAdmin && !badgeHidden(id, "admin")) hon += "<span class='pv-hb'>" + RVB.admin() + "</span>";
     if (u.verified) hon += "<span class='pv-hb'>\u2705 \u0645\u0648\u062b\u0642</span>";
-    hon += "<span class='pv-hb'>" + RVB.charm(ch) + "</span>"; /* المستوى موجود تحت في الإحصائيات — مش بنكرره */
     var items = getGiftWallItems(u), total = 0; items.forEach(function (x) { total += x.c; });
     var canGift = !!(r && inRoom(r, id) && (mine || !isBlockedEitherWay(id)));
     var ae = u.activeEntrance && typeof u.activeEntrance === "object" ? u.activeEntrance : null;
@@ -4655,11 +4655,11 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
         "</div>" +
         "<div class='pv-bio'>" + (u.bio ? esc(u.bio) : "\u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645 \u063a\u0627\u0645\u0636 \u0648 \u0644\u0645 \u064a\u0643\u062a\u0628 \u0627\u064a \u062a\u0628\u064a\u0627\u0646\u0627\u062a.") + "</div>" +
         "<div class='pv-cards'>" +
-          "<div class='pv-card vip'><small>\u0645\u0633\u062a\u0648\u0649 VIP</small><b>LV." + vip + "</b></div>" +
-          "<div class='pv-card rich'><small>💎 مستوى الثروة</small><b>LV." + lvl + "</b><em>" + pvShort(u.xp || 0) + "</em></div>" +
-          "<div class='pv-card charm-level'><small>💗 مستوى الجاذبية</small><b>LV." + ch + "</b><em>" + pvShort(u.charm || 0) + "</em></div>" +
-        "</div>" +
-        (mine ? "<div class='up-wal'><div class='up-wc c'><span>\ud83e\ude99 \u0639\u0645\u0644\u0627\u062a\u064a</span><b>" + fmtCoins(getTotalSpendableCoins()) + "</b></div></div>" : "") +
+        "<div class='pv-card vip'><small>مستوى VIP</small><b>LV." + vip + "</b></div>" +
+        pvLevelCard("rich", "wealth", "مستوى الثروة", lvl, u.xp) +
+        pvLevelCard("charm-level", "charm", "مستوى الجاذبية", ch, u.charm) +
+      "</div>" +
+      (mine ? "<div class='up-wal'><div class='up-wc c'><span>\ud83e\ude99 \u0639\u0645\u0644\u0627\u062a\u064a</span><b>" + fmtCoins(getTotalSpendableCoins()) + "</b></div></div>" : "") +
         "<div class='pv-h'>\u0634\u0631\u0641</div><div class='pv-hon'>" + hon + "</div>" +
         "<div class='pv-h'>\u0627\u0644\u0633\u064a\u0627\u0631\u0629</div>" +
         (ae && (ae.imageUrl || ae.name) ? "<div class='pv-car'>" + (ae.imageUrl ? (efIsVid(ae.imageUrl) ? (efThumbUrl(ae.imageUrl) ? "<img src='" + esc(efThumbUrl(ae.imageUrl)) + "' alt='' decoding='async'>" : "<span style='font-size:34px'>\ud83c\udfac</span>") : "<img src='" + esc(ae.imageUrl) + "' alt=''>") : "") + "<b>" + esc(ae.name || "\u062f\u062e\u0648\u0644\u064a\u0629") + "</b></div>" : "<div class='pv-empty'>\u0644\u0627 \u062a\u0648\u062c\u062f \u0633\u064a\u0627\u0631\u0629 \u0645\u0641\u0639\u0651\u0644\u0629</div>") +
@@ -4715,11 +4715,12 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       '.rvp-more{width:34px;height:34px;border:0;border-radius:50%;background:#e9e2f8;color:#24124a;font-size:20px;font-weight:900}',
       '.rvp-menu{display:none;position:absolute;left:12px;top:56px;z-index:30;min-width:170px;max-height:60vh;overflow:auto;background:#1d0f3d;border:2px solid #e8b32e;border-radius:16px;padding:6px}',
       '.rvp-menu.on{display:block}.rvp-menu button{display:block;width:100%;text-align:right;margin:0;padding:10px 12px;border:0;border-radius:10px;background:none;color:#fff;font-size:13.5px}.rvp-menu button.danger{color:#ff8a9d}',
-      '.rvp-av{position:relative;width:122px;height:104px;display:flex;justify-content:center;align-items:center}',
+      '.rvp-av{position:relative;min-width:96px;min-height:96px;display:flex;justify-content:center;align-items:center;margin:4px 6px}',
+      '.rvp-av.plain .avatar{width:88px!important;height:88px!important;margin:0!important;position:static!important;transform:none!important;border-radius:50%}',
       '.rvp-av .pic{position:absolute;border-radius:50%;overflow:hidden;background:#d8d0ea}.rvp-av .pic .avatar{width:100%!important;height:100%!important;margin:0!important}',
       '.rvp-av>img{position:absolute;left:0;top:0;width:100%;pointer-events:none}',
       '.rvp-name{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:18px;font-weight:900}',
-      '.rvp-id{display:flex;align-items:center;justify-content:space-between;gap:10px;width:230px;max-width:100%;margin:6px 0;padding:7px 14px;border-radius:20px;border:2px solid #e8b32e;background:#1d0f3d;color:#fff;font-weight:800;font-size:14px;direction:ltr}',
+      '.rvp-id{display:flex;align-items:center;justify-content:space-between;gap:8px;width:168px;max-width:100%;margin:5px 0;padding:4px 10px;border-radius:14px;border:2px solid #e8b32e;background:#1d0f3d;color:#fff;font-weight:800;font-size:11.5px;direction:ltr}',
       '.rvp-ag{display:flex;align-items:center;gap:8px;margin:6px 0}',
       '.rvp-ribbon{position:relative;overflow:hidden;flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 14px;border:0;border-radius:20px;background:linear-gradient(90deg,#6a24c9,#1d0f3d);color:#fff;font-size:13px;direction:rtl}',
       '.rvp-ribbon b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.rvp-ribbon span{flex:none;direction:ltr}',
@@ -4727,8 +4728,10 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       '@keyframes rvp-sw{to{left:110%}}@media (prefers-reduced-motion:reduce){.rvp-ribbon:after{animation:none}}',
       '.rvp-tag{flex:none;padding:5px 14px;border-radius:14px;border:2px solid #8a3fd1;background:#efe2ff;font-weight:800;font-size:12.5px}',
       '.rvp .rpf-roles{justify-content:flex-start;align-items:center;margin:6px 0!important}.rvp .rpf-role:not(.o):not(.m){background:#24124a;color:#fff}',
-      '.rvp-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}',
-      '.rvp-stats div{text-align:center;padding:5px;border-radius:14px;background:#fff;border:1px solid #ded3f2;font-size:11px}.rvp-stats b{display:block;font-size:15px}',
+      '.rvp-lv{display:flex;gap:8px;margin:6px 0}',
+      '.rvl{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:54px;border-radius:27px;border:2px solid;color:#fff;direction:ltr}',
+      '.rvl img{width:64px;height:64px;margin:-6px 0;object-fit:contain}',
+      '.rvl svg{width:50px;height:47px;overflow:visible}.rvl b{font-size:16px;font-weight:900;text-shadow:0 1px 3px #000}',
       '.rvp-rom{position:relative;direction:ltr;margin:6px 0;aspect-ratio:661/256;background:center/100% 100% no-repeat}',
       '.rvp-rom i{position:absolute;width:13%;aspect-ratio:1;top:46%;transform:translate(-50%,-50%);border-radius:50%;background:#efe9fa center/cover no-repeat;display:flex;align-items:center;justify-content:center;font:900 18px sans-serif;font-style:normal;color:#8d7fb0}',
       '.rvp-rom small{position:absolute;left:60.5%;top:76%;transform:translate(-50%,-50%);width:27%;text-align:center;font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl}',
@@ -4736,6 +4739,63 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       '.rvp .rpf-actions{margin:8px -12px 0;background:#1d0f3d;border-top:2px solid #e8b32e}.rvp .rpf-circ i{border:2px solid #e8b32e;background:#140a2e!important}'
     ].join("");
     document.head.appendChild(st);
+  }
+  /* ===== 🏅 شارات مستوى الجاذبية والثروة: شكل جديد كل 10 مستويات (1 → 100) ===== */
+  var RVL_C = [["#d9c3a5","#8a6a48"],["#8fe3b0","#178a55"],["#8fd4ff","#1668c7"],["#b9a4ff","#5b2fc9"],["#ff9fd0","#c4187a"],["#ff9a8b","#c62828"],["#ffc46b","#e06a00"],["#7ff0ee","#007f97"],["#e79bff","#7a0fb0"],["#ffe680","#c58a00"],["#fff3a6","#ff3d81"]];
+  var RVL_S = [
+    "M32 14a18 18 0 1 1 0 36a18 18 0 1 1 0-36z",
+    "M32 12L50 19V33C50 43 42 49 32 53C22 49 14 43 14 33V19z",
+    "M32 11L51 22V42L32 53L13 42V22z",
+    "M32 9L55 32L32 55L9 32z",
+    "M32 10L40 16L50 15L50 26L56 33L48 40L47 50L37 49L32 55L27 49L17 50L16 40L8 33L14 26L14 15L24 16z",
+    "M32 8L39 24L56 25L43 36L47 54L32 44L17 54L21 36L8 25L25 24z",
+    "M14 14L32 19L50 14L52 37C49 47 41 52 32 56C23 52 15 47 12 37z",
+    "M32 7L40 20L55 17L49 32L55 47L40 44L32 57L24 44L9 47L15 32L9 17L24 20z",
+    "M32 6L38 17L49 10L48 23L59 27L50 34L57 45L44 44L42 57L32 48L22 57L20 44L7 45L14 34L5 27L16 23L15 10L26 17z",
+    "M32 8L45 13L53 24V40L45 51L32 57L19 51L11 40V24L19 13z",
+    "M32 5L39 15L51 11L49 23L61 30L51 37L55 50L42 48L32 59L22 48L9 50L13 37L3 30L15 23L13 11L25 15z"
+  ];
+  /* كارت المستوى في صفحة البروفايل (بأيقونة المستوى) + ترتيب الصفحة */
+  function pvLevelCard(cls, kind, label, level, total) {
+    var set = global.RV_LEVEL_ART && global.RV_LEVEL_ART[kind], img = set && set[Math.min(9, Math.floor(level / 10))];
+    return "<div class='pv-card " + cls + "'>" + (img ? "<img class='pv-lvi' alt='' src='" + img + "'>" : "") + "<small>" + label + "</small><b>LV." + level + "</b><em>" + pvShort(total || 0) + "</em></div>";
+  }
+  function pvLayoutStyle() {
+    if (document.getElementById("pv-fix-css")) return;
+    var st = document.createElement("style"); st.id = "pv-fix-css";
+    st.textContent = [
+      '#up-page .pv-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 14px 0;gap:10px}',
+      '#up-page .pv-cards .pv-card{margin:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 8px;transform:none}',
+      '#up-page .pv-cards .pv-card::before{display:none}',
+      '#up-page .pv-cards .pv-card.vip{grid-column:1/-1;flex-direction:row;gap:12px;padding:12px}',
+      '#up-page .pv-card.vip b{font-size:24px}#up-page .pv-card.vip:after{pointer-events:none}',
+      '#up-page .pv-lvi{width:76px;height:76px;object-fit:contain}',
+      '#up-page .up-wal{grid-template-columns:1fr;margin:10px 14px 0}#up-page .up-wc{align-items:center}',
+      '#up-page .pv-hon{justify-content:center;align-items:center;margin:0 14px;padding:12px;gap:12px;border-radius:18px;background:#f4efff;border:1px solid #ded1fb}',
+      '#up-page .pv-hon .rv-ub-w{margin:0;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}',
+      '#up-page .pv-hon img.rv-ub{height:46px!important;width:auto!important;max-width:140px!important;zoom:1}'
+    ].join("");
+    document.head.appendChild(st);
+  }
+  function rvLevelBadge(kind, level) {
+    var n = Math.max(1, Math.min(100, Math.floor(Number(level) || 1))), t = Math.floor(n / 10), c = RVL_C[t];
+    /* الأيقونات المرسومة (level-art.js): أيقونة لكل 10 مستويات، و90–100 الأخيرة */
+    var img = global.RV_LEVEL_ART && global.RV_LEVEL_ART[kind] && global.RV_LEVEL_ART[kind][Math.min(9, t)];
+    if (img) return '<div class="rvl" style="background:linear-gradient(135deg,' + c[1] + ',#1d0f3d);border-color:' + (t >= 6 ? "#ffd451" : c[0]) + (t >= 5 ? ';box-shadow:0 0 10px ' + c[0] : '') + '">' +
+      '<img alt="' + (kind === "charm" ? "مستوى الجاذبية " : "مستوى الثروة ") + n + '" src="' + img + '"><b>Lv.' + n + '</b></div>';
+    var g = "rvl-" + kind + t, gold = "#ffd451", art = "";
+    if (t >= 4) { /* أجنحة */
+      var w = "M18 30C10 20 4 22 0 16C1 26 5 29 10 30C5 31 2 30 0 29C3 37 9 39 14 38C11 41 8 42 5 41C10 47 17 46 22 40z";
+      art += '<g fill="' + (t >= 8 ? gold : c[0]) + '" stroke="' + c[1] + '" stroke-width="1"><path d="' + w + '"/><path transform="matrix(-1 0 0 1 64 0)" d="' + w + '"/></g>';
+    }
+    art += '<path d="' + RVL_S[t] + '" fill="url(#' + g + ')" stroke="' + (t >= 6 ? gold : "#fff") + '" stroke-width="2.5" stroke-linejoin="round"/>';
+    art += kind === "charm"
+      ? '<path d="M32 43C16 33 21 22 27 23C30 23.5 31.500 25.500 32 27C32.500 25.500 34 23.500 37 23C43 22 48 33 32 43z" fill="#fff"/>'
+      : '<circle cx="32" cy="32" r="11" fill="' + gold + '" stroke="#fff" stroke-width="2"/><text x="32" y="37.500" text-anchor="middle" font-size="15" font-weight="900" fill="#8a5a00">$</text>';
+    if (t >= 6) art += '<path d="M21 14L19 3L26 8L32 0L38 8L45 3L43 14z" fill="' + gold + '" stroke="#a86b00" stroke-width="1"/>'; /* تاج */
+    if (t >= 9) art += '<g fill="#fff"><path d="M7 7l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/><path d="M57 45l1.500 3 3 1.500-3 1.500-1.500 3-1.500-3-3-1.500 3-1.500z"/></g>';
+    return '<div class="rvl" style="background:linear-gradient(135deg,' + c[1] + ',#1d0f3d);border-color:' + (t >= 6 ? gold : c[0]) + (t >= 5 ? ';box-shadow:0 0 10px ' + c[0] : '') + '">' +
+      '<svg viewBox="0 0 64 60" aria-label="' + (kind === "charm" ? "مستوى الجاذبية " : "مستوى الثروة ") + n + '"><defs><linearGradient id="' + g + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></linearGradient></defs>' + art + '</svg><b>Lv.' + n + '</b></div>';
   }
   function rvpCouple(uid) {
     if (!cloud || !cloud.db) return;
@@ -4788,14 +4848,12 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       if (blockedByMe) sec += chip("us-unblk", "🔓", "إلغاء الحظر");
       else if (!blockedByThem) sec += chip("us-blk", "🚫", "حظر", "danger");
     }
-    var roleChips = (isOwnerU ? "<span class='rpf-role o'>👑 مالك الغرفة</span>" : "") + (isModU ? "<span class='rpf-role m'>🛡️ مشرف</span>" : "") + (agentBadgeOf(id) && !badgeHidden(id, "agent") ? RVB.agent(agentBadgeOf(id)) : "") + (gmBadgeOf(id) && !badgeHidden(id, "gm") ? RVB.gm() : "") + (bdBadgeOf(id) && !badgeHidden(id, "bd") ? RVB.bd() : "") + roleBadgesHTML(id, "s", false) + (u.isAdmin && !badgeHidden(id, "admin") ? RVB.admin() : "") + (badgeHidden(id, "custom") ? "" : ubBadgeHTML(id)) + RVB.charm(ch);
+    var roleChips = (isOwnerU ? "<span class='rpf-role o'>👑 مالك الغرفة</span>" : "") + (isModU ? "<span class='rpf-role m'>🛡️ مشرف</span>" : "") + (agentBadgeOf(id) && !badgeHidden(id, "agent") ? RVB.agent(agentBadgeOf(id)) : "") + (gmBadgeOf(id) && !badgeHidden(id, "gm") ? RVB.gm() : "") + (bdBadgeOf(id) && !badgeHidden(id, "bd") ? RVB.bd() : "") + roleBadgesHTML(id, "s", false) + (u.isAdmin && !badgeHidden(id, "admin") ? RVB.admin() : "") + (badgeHidden(id, "custom") ? "" : ubBadgeHTML(id));
     rvpStyle();
     var ART = global.RV_CARD_ART || {};
     var rank = isOwnerU ? "o" : (isModU ? "m" : "u");
     var photoHTML = avatarHTML(u, "lg"), ownFrame = photoHTML.indexOf("has-profile-frame") >= 0;
-    /* الإطار المشتري يفضل زي ما هو، وإلا إطار الرتبة (المقاسات بالنسبة لصورة الإطار) */
-    var POS = { o: "left:30px;top:26px;width:58px;height:58px", m: "left:32px;top:28px;width:56px;height:56px", u: "left:36px;top:32px;width:54px;height:54px", h: "left:32px;top:25px;width:58px;height:58px" };
-    var avBlock = "<div class='rvp-av' id='rvp-av'>" + (ownFrame ? photoHTML : "<div class='pic' style='" + POS[rank] + "'>" + photoHTML + "</div>" + (ART[rank] ? "<img alt='' src='" + ART[rank] + "'>" : "")) + "</div>";
+    var avBlock = "<div class='rvp-av" + (ownFrame ? "" : " plain") + "' id='rvp-av'>" + photoHTML + "</div>";
     var mePhoto = u.photo ? " style=\"background-image:url('" + esc(u.photo) + "')\"" : "";
     var menu = sec + (!mine ? "<button id='us-report' type='button' class='danger'>🚩 إبلاغ</button>" : "");
     openSheet("<div class='rvp'>" +
@@ -4805,7 +4863,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       "<button type='button' class='rvp-id' id='us-copy' aria-label='نسخ ID'><span>⭐</span><span>ID: " + esc(u.specialId || "—") + "</span><span>📋</span></button>" +
       "<div id='rpf-agency' data-uid='" + esc(id) + "'></div>" +
       (roleChips ? "<div class='rpf-roles'>" + roleChips + "</div>" : "") +
-      "<div class='rvp-stats'><div><b>💎 " + ch + "</b>الجاذبية</div><div><b>👑 " + (vip ? vip : "—") + "</b>VIP</div></div>" +
+      "<div class='rvp-lv'>" + rvLevelBadge("charm", ch) + rvLevelBadge("wealth", lvl) + "</div>" +
       "<div class='rvp-rom' id='rvp-rom' data-uid='" + esc(id) + "' style=\"background-image:url('" + (ART.rom || "") + "')\"><i style='left:42.7%;" + (u.photo ? "background-image:url(&quot;" + esc(u.photo) + "&quot;)" : "") + "'></i><i style='left:80.5%' data-partner='1'>?</i><small></small></div>" +
       (u.bio ? "<div class='rpf-bio'>" + esc(u.bio) + "</div>" : "") +
       (actions ? "<div class='rpf-actions'>" + actions + "</div>" : "") +
@@ -5634,12 +5692,21 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     ls.concat((r.seats || []).map(function (s) { return s.uid; })).forEach(function (id) { if (id) here[id] = 1; });
     var J = UI.joins;
     if (!J || J.room !== r.id || J.base !== UI.chatBase) {
-      J = UI.joins = { room: r.id, base: UI.chatBase, seen: here, list: [] };
+      J = UI.joins = { room: r.id, base: UI.chatBase, seen: here, list: [], gone: {}, onSeat: {}, left: {} };
       if (S.me && S.me.id) { J.list.push({ join: S.me.id, t: Date.now() }); here[S.me.id] = 1; }
     } else {
-      Object.keys(here).forEach(function (id) { if (!J.seen[id]) J.list.push({ join: id, t: Date.now() }); });
+      /* النقل من مايك لمايك بيختفي فيه المستخدم لحظة: ما يتحسبش دخول جديد إلا لو غاب أكتر من 8 ثواني */
+      Object.keys(J.seen).forEach(function (id) { if (!here[id]) J.gone[id] = Date.now(); });
+      Object.keys(here).forEach(function (id) {
+        if (!J.seen[id] && !(Date.now() - J.gone[id] < 8000)) J.list.push({ join: id, t: Date.now() });
+        delete J.gone[id];
+      });
       J.seen = here; J.list = J.list.slice(-20);
     }
+    var seated = {};
+    (r.seats || []).forEach(function (s) { if (s.uid) seated[s.uid] = 1; });
+    Object.keys(J.onSeat).forEach(function (id) { if (!seated[id]) J.left[id] = Date.now(); });
+    J.onSeat = seated;
     var allMsgs = (r.msgs || []).concat(J.list, UI.lwLocal && UI.lwLocal.length ? UI.lwLocal : []);
     if (allMsgs.length > (r.msgs || []).length) allMsgs.sort(function (a, b) { return (Number(a.t) || 0) - (Number(b.t) || 0); });
     var body = allMsgs.slice(-40).filter(function (m) {
@@ -8455,7 +8522,9 @@ function playGiftFull(ev) {
     var me = S.me && S.me.id, q = roomRef(id).child("listeners"), ready = false;
     onDb("entryFx", q, "child_added", function (snap) {
       if (!ready || snap.key === me) return; /* اللي موجودين قبلي ما يظهروش، وأنا بيظهرلي محلياً */
-      queueEntryFx(snap.key);
+      var J = UI.joins, k = snap.key;
+      if (J && (J.onSeat[k] || Date.now() - J.left[k] < 8000)) return; /* نازل من المايك مش داخل جديد */
+      queueEntryFx(k);
     });
     q.once("value").then(function (snap) {
       ready = true;
