@@ -2026,6 +2026,21 @@
     if (spkEl) spkEl.textContent = "";
     setVoiceConnectionState(VOICE_STATES.DISCONNECTED, "\u063a\u064a\u0631 \u0645\u062a\u0635\u0644 \u0628\u0627\u0644\u0635\u0648\u062a");
   }
+  /* 🔊 موجة الصوت حول المايك: لأصحاب VIP فقط، ولكل مستوى لونه */
+  var VIP_WAVE = ["", "#27c24c", "#3ea2ff", "#ff7a00", "#ffd08a", "#ff2b2b", "#b23cd8", "#ffc21a", "#22e6d6"];
+  function vipWave(seat, lv) {
+    var w = seat.querySelector(".vip-wave"), orb = seat.querySelector(".seat-orb"), color = VIP_WAVE[lv];
+    seat.classList.toggle("vw", !!color);
+    if (!color || !orb) { if (w) w.remove(); return; }
+    if (!w) {
+      w = document.createElement("span"); w.className = "vip-wave"; w.innerHTML = "<i></i><i></i><i></i>";
+      if (getComputedStyle(seat).position === "static") seat.style.position = "relative";
+      seat.appendChild(w);
+    }
+    seat.style.setProperty("--vw", color);
+    w.style.cssText = "left:" + orb.offsetLeft + "px;top:" + orb.offsetTop + "px;width:" + orb.offsetWidth + "px;height:" + orb.offsetHeight + "px";
+  }
+
   function updateSpeakingIndicators() {
     var room = getRoom(UI.roomId);
     if (!room) return;
@@ -2041,6 +2056,7 @@
       var isRemoteSpeaking = (!muted && !!voice.speakingNums[uidToAgoraNum(s.uid)]);
       var isSpk = !muted && (isSelfSpeaking || isRemoteSpeaking);
       el.classList.toggle("speak", isSpk);
+      vipWave(el, isSpk ? getEffectiveVip(u) : 0);
       if (isSpk) activeNames.push(u.name || "\u0645\u0633\u062a\u062e\u062f\u0645");
     });
     var spkEl = $("room-active-speaker");
@@ -4463,7 +4479,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   }
   function vipBadgeHTML(id) {
     var lv = getEffectiveVip(resolveLiveUser(id));
-    return lv >= 1 && lv <= 4 ? "<img class='rv-ub' src='vip/badge" + lv + ".webp' alt='VIP" + lv + "' style='height:30px;width:auto'>" : "";
+    return lv >= 1 && lv <= 8 ? "<img class='rv-ub' src='vip/badge" + lv + ".webp' alt='VIP" + lv + "' style='height:30px;width:auto'>" : "";
   }
   function ubBadgeHTML(id) { return vipBadgeHTML(id) + customBadgeHTML(id); }
   function customBadgeHTML(id) {
@@ -5779,7 +5795,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
         '<div class="rv-ch-main"><div class="rv-ch-head"><span class="rv-ch-name">' + esc(u.name) + '</span>' +
         '<span class="rv-lvl ' + lvlCls + '" title="\u0627\u0644\u0645\u0633\u062a\u0648\u0649 ' + lvl + '">Lv.' + lvl + '</span>' +
         (vipN > 0 ? '<span class="rv-vipb">VIP' + vipN + '</span>' : '') + '</div>' +
-        '<div class="rv-ch-body">' + body2 + '</div></div></div>';
+        '<div class="rv-ch-body' + ((vipN >= 5 && vipN <= 8) && !m.img && m.type !== "gift" && m.type !== "sticker" ? " rv-bub" + vipN : "") + '">' + body2 + '</div></div></div>';
     }).join("");
     if (tab === "gifts" && !body) body = '<div class="rv-card rv-row">\ud83c\udf81 \u0644\u0627 \u062a\u0648\u062c\u062f \u0645\u0643\u0627\u0641\u0622\u062a \u0628\u0639\u062f</div>';
     var html = head + body;
@@ -9755,21 +9771,23 @@ function playGiftFull(ev) {
     pg.id = "vip-page"; pg.dir = "rtl";
     var tabs = ""; for (var i = 1; i <= 10; i++) tabs += "<button type='button' data-v='" + i + "'>VIP" + i + "</button>";
     pg.innerHTML = "<div class='vp-top'><button type='button' class='vp-x' aria-label='رجوع'>›</button><b>امتيازات VIP</b></div>" +
-      "<div class='vp-tabs'>" + tabs + "</div><div class='vp-body'><img class='vp-badge' alt=''><div class='vp-frame'><img alt=''></div><p></p></div>";
+      "<div class='vp-tabs'>" + tabs + "</div><div class='vp-body'><img class='vp-badge' alt=''><div class='vp-frame'><img alt=''></div><img class='vp-panel' alt='' style='width:min(320px,86%);height:auto;margin:10px auto'><span class='vp-wave'><i></i><i></i><i></i></span><small>موجة صوت VIP</small><p></p></div>";
     document.body.appendChild(pg);
     function show(n) {
       pg.querySelectorAll("[data-v]").forEach(function (b) { b.classList.toggle("on", Number(b.getAttribute("data-v")) === n); });
       pg.querySelector(".vp-badge").src = "vip/badge" + n + ".webp";
       pg.querySelector(".vp-frame img").src = "vip/frame" + n + ".gif";
+      var pn = pg.querySelector(".vp-panel"); pn.style.display = n >= 5 ? "block" : "none"; if (n >= 5) pn.src = "vip/panel" + n + ".webp";
+      pg.querySelector(".vp-wave").style.setProperty("--vw", VIP_WAVE[n]);
       pg.querySelector("p").textContent = mine === n ? "✅ مستواك الحالي" : "يُمنح من إدارة التطبيق";
     }
     pg.onclick = function (e) {
       if (e.target.closest(".vp-x")) return pg.remove();
       var b = e.target.closest("[data-v]"); if (!b) return;
       var n = Number(b.getAttribute("data-v"));
-      if (n > 4) toast("VIP" + n + " يتوفر قريباً ✨"); else show(n);
+      if (n > 8) toast("VIP" + n + " يتوفر قريباً ✨"); else show(n);
     };
-    show(mine >= 1 && mine <= 4 ? mine : 1);
+    show(mine >= 1 && mine <= 8 ? mine : 1);
   }
 
   /* ===== صفحات كاملة لكل أيقونة في حسابي ===== */

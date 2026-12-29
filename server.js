@@ -156,7 +156,7 @@ const audit = (e) => {
 };
 
 app.get("/health", (_req, res) => res.json({ ok: true, agoraAppId: agoraCreds().appId, agoraCertSet: !!agoraCreds().cert, agoraCandidates: agoraCreds().pairs.length, build: SERVER_BUILD }));
-app.get("/", (_req, res) => res.json({ ok: true, service: "real-voice", version: "2026-12-28-cup-5pct", routes: ["/rtc-token (GET/POST)", "/initWallet", "/sendGift", "/luckySend", "/rankings", "/roomRank", "/convertDiamonds", "/buyFrame", "/buyEntrance", "/dailyCheckinStatus", "/dailyCheckin", "/buyRoomBackground", "/roomBackgroundGallery", "/buyRoomBackgroundCatalog", "/removeRoomBackground", "/admin/roomBg*", "/topupRequest", "/admin/approveTopup", "/admin/rejectTopup", "/admin/agentSet", "/admin/agentFund", "/greedylion/state", "/greedylion/bet", "/greedylion/myHistory", "/admin/greedylionStats", "/admin/agentList", "/agent/me", "/agent/lookup", "/agent/send", "/admin/superAdmin*", "/admin/bd*", "/superadmin/*"] }));
+app.get("/", (_req, res) => res.json({ ok: true, service: "real-voice", version: "2026-12-29-vip8", routes: ["/rtc-token (GET/POST)", "/initWallet", "/sendGift", "/luckySend", "/rankings", "/roomRank", "/convertDiamonds", "/buyFrame", "/buyEntrance", "/dailyCheckinStatus", "/dailyCheckin", "/buyRoomBackground", "/roomBackgroundGallery", "/buyRoomBackgroundCatalog", "/removeRoomBackground", "/admin/roomBg*", "/topupRequest", "/admin/approveTopup", "/admin/rejectTopup", "/admin/agentSet", "/admin/agentFund", "/greedylion/state", "/greedylion/bet", "/greedylion/myHistory", "/admin/greedylionStats", "/admin/agentList", "/agent/me", "/agent/lookup", "/agent/send", "/admin/superAdmin*", "/admin/bd*", "/superadmin/*"] }));
 
 /* ---------- Agora token ---------- */
 /* App ID في Agora مش سر (بيظهر في الكلاينت أصلاً) فبنثبّته كقيمة افتراضية.
@@ -4132,19 +4132,19 @@ app.post("/admin/badgeSet", auth, adminOnly, async (req, res) => {
 });
 
 /* ---------- 👑 VIP: منح/سحب من لوحة التحكم (شارة + إطار) ---------- */
-const VIP_MAX = 4, VIP_BASE = "https://prince12e.github.io/server-server.js/vip/";
+const VIP_MAX = 8, VIP_BASE = "https://prince12e.github.io/server-server.js/vip/";
 app.post("/admin/vipSet", auth, adminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
     if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
     const level = Math.floor(Number(req.body && req.body.level));
-    if (!(level >= 0 && level <= VIP_MAX)) return res.status(400).json({ ok: false, error: "المستوى المتاح من 0 لـ 4" });
+    if (!(level >= 0 && level <= VIP_MAX)) return res.status(400).json({ ok: false, error: "المستوى المتاح من 0 لـ 8" });
     const days = saDays(req.body && req.body.days), expiresAt = level ? saExpiry(days) : 0;
     const up = {};
     for (let n = 1; n <= VIP_MAX; n++) up["users/" + u.uid + "/profileFrames/vip" + n] = null;
     for (const root of ["users/", "publicProfiles/"]) { up[root + u.uid + "/vip"] = level; up[root + u.uid + "/vipExpiresAt"] = expiresAt; }
     if (level) {
-      const frame = { id: "vip" + level, name: "إطار VIP" + level, imageUrl: VIP_BASE + "frame" + level + ".gif", expiresAt, grantedAt: Date.now(), source: "vip" };
+      const frame = { id: "vip" + level, name: "إطار VIP" + level, imageUrl: (level >= 5 ? "https://klwdkwd26-bot.github.io/server-server.js/vip/" : VIP_BASE) + "frame" + level + ".gif", expiresAt, grantedAt: Date.now(), source: "vip" };
       up["users/" + u.uid + "/profileFrames/vip" + level] = frame;
       up["users/" + u.uid + "/activeProfileFrame"] = frame;
       up["publicProfiles/" + u.uid + "/activeProfileFrame"] = frame;

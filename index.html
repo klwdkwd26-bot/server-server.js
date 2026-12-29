@@ -3709,7 +3709,7 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
   s.onchange = function () { L.set(s.value); };
 })();
 </script>
-<script src="./script.js?v=266"></script>
+<script src="./script.js?v=273"></script>
 <script src="./promo.js?v=1"></script>
   <script src="./teenpatti.js?v=8"></script>
   <script src="./domino.js?v=1"></script>
@@ -3908,5 +3908,23 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
   window.addEventListener("resize", function () { if (o.style.top && o.offsetWidth) place(parseFloat(o.style.left), parseFloat(o.style.top)); });
 })();
 </script>
+<style>
+/* 🐯 فقاعة دردشة VIP5 */
+#room-view #room-chat .rv-ch-body.rv-bub5{display:flex!important;align-items:center;justify-content:center;box-sizing:border-box!important;width:250px!important;max-width:100%!important;aspect-ratio:auto;min-height:145px!important;padding:30% 16% 14%!important;background:url("./vip/bubble5.webp") center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#fff!important;font-weight:700;text-align:center;overflow-wrap:anywhere;line-height:1.4}
+#room-view #room-chat .rv-ch-body.rv-bub6{display:flex!important;align-items:center;justify-content:center;box-sizing:border-box!important;width:250px!important;max-width:100%!important;aspect-ratio:auto;min-height:134px!important;padding:30% 16% 14%!important;background:url("./vip/bubble6.webp") center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#fff!important;font-weight:700;text-align:center;overflow-wrap:anywhere;line-height:1.4}
+#room-view #room-chat .rv-ch-body.rv-bub7{display:flex!important;align-items:center;justify-content:center;box-sizing:border-box!important;width:250px!important;max-width:100%!important;aspect-ratio:auto;min-height:143px!important;padding:30% 16% 14%!important;background:url("./vip/bubble7.webp") center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#fff!important;font-weight:700;text-align:center;overflow-wrap:anywhere;line-height:1.4}
+#room-view #room-chat .rv-ch-body.rv-bub8{display:flex!important;align-items:center;justify-content:center;box-sizing:border-box!important;width:250px!important;max-width:100%!important;aspect-ratio:auto;min-height:161px!important;padding:30% 16% 14%!important;background:url("./vip/bubble8.webp") center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#fff!important;font-weight:700;text-align:center;overflow-wrap:anywhere;line-height:1.4}
+</style>
+<style>
+/* 🔊 موجات صوت VIP */
+.vip-wave{position:absolute;pointer-events:none;z-index:6}
+.vp-wave{display:block;position:relative;width:64px;height:64px;margin:22px auto 16px;border-radius:50%;background:var(--vw)}
+.vip-wave i,.vp-wave i{position:absolute;inset:0;border-radius:50%;border:3px solid var(--vw);box-shadow:0 0 10px var(--vw);opacity:0;animation:vipWave 1.35s ease-out infinite}
+.vip-wave i:nth-child(2),.vp-wave i:nth-child(2){animation-delay:.45s}
+.vip-wave i:nth-child(3),.vp-wave i:nth-child(3){animation-delay:.9s}
+@keyframes vipWave{0%{transform:scale(.95);opacity:1}100%{transform:scale(1.6);opacity:0}}
+#room-view #room-seats .seat.speak.vw::before,#room-view #room-seats .seat.speak.vw .seat-orb::before,#room-view #room-seats .seat.speak.vw .seat-orb::after{display:none!important}
+#room-view #room-seats .seat.speak.vw .seat-orb{border-color:var(--vw)!important;box-shadow:0 0 0 2px var(--vw),0 0 14px var(--vw)!important}
+</style>
 </body>
 </html>
