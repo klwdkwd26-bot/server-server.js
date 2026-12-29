@@ -280,6 +280,22 @@
     /* بعض الموبايلات بترجع ملف مبيتقريش من أول مرة: ننسخه في الذاكرة الأول ونعيد المحاولة */
     return copyPickedFile(file, 2).then(function (copy) { return cropPhotoBlob(copy, outSize, quality); });
   }
+  /* 🎞️ صورة بروفايل متحركة: VIP6 وأعلى بس، مربعة 1:1 وحجمها لحد 1.1 ميجا */
+  function readGifAvatar(f) {
+    if (getEffectiveVip(S.me) < 6) return Promise.reject(new Error("الصورة المتحركة لأعضاء VIP6 وأعلى بس"));
+    if (f.size > 1.1 * 1024 * 1024) return Promise.reject(new Error("حجم الصورة المتحركة لازم يكون 1.1 ميجا أو أقل"));
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader(), fail = function () { reject(new Error("تعذر قراءة الصورة")); };
+      fr.onerror = fail;
+      fr.onload = function () {
+        var d = String(fr.result), im = new Image();
+        im.onerror = fail;
+        im.onload = function () { if (im.naturalWidth !== im.naturalHeight) reject(new Error("الصورة المتحركة لازم تكون مربعة 1:1")); else resolve(d); };
+        im.src = d;
+      };
+      fr.readAsDataURL(f);
+    });
+  }
   function copyPickedFile(file, retries) {
     if (!file) return Promise.resolve(file);
     if (file.size > 12 * 1024 * 1024) return Promise.resolve(file); /* رسالة الحجم بتطلع بعدها */
@@ -1500,6 +1516,7 @@
       '<input id="gm-to" inputmode="numeric" placeholder="ID المستخدم" style="' + inp + ';margin:12px 0 8px">' +
       '<div id="gm-who" style="min-height:20px;font-size:13px;opacity:.85;margin-bottom:10px"></div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px"><button id="gm-t-frame" type="button" style="' + tabCss + '">🖼️ إطارات</button><button id="gm-t-ent" type="button" style="' + tabCss + '">🚗 دخوليات</button><button id="gm-t-host" type="button" style="' + tabCss + '">🏢 وكالة مضيفين</button><button id="gm-t-agent" type="button" style="' + tabCss + '">💳 وكالة شحن</button><button id="gm-t-team" type="button" style="' + tabCss + '">🛡️ تعيين فريق</button><button id="gm-t-req" type="button" style="' + tabCss + '">📋 طلباتي</button></div>' +
+      '<div style="display:flex;gap:6px;margin-bottom:12px"><button id="gm-t-lv" type="button" style="' + tabCss + '">⬆️ المستويات</button><button id="gm-t-vip" type="button" style="' + tabCss + '">👑 VIP</button></div>' +
       '<div id="gm-body"><div style="opacity:.7;text-align:center;padding:14px">جاري التحميل...</div></div></div>';
     document.body.appendChild(o);
     var close = function () { o.remove(); };
@@ -1512,7 +1529,7 @@
     var BADGE_NAMES = { seller: "Coins Seller", agent: "Charge Agent", royal: "Royal Agent", diamond: "Diamond Agent", legend: "Legend Agent" };
     var ST = { pending: ["⏳ بانتظار موافقة المالك", "#f5b700"], approved: ["✅ تمت الموافقة", "#34d399"], rejected: ["❌ مرفوض", "#f87171"], cancelled: ["↩️ ملغي", "#9ca3af"], processing: ["⏳ جاري التنفيذ", "#f5b700"] };
     function paintTabs() {
-      [["frame", "gm-t-frame"], ["ent", "gm-t-ent"], ["host", "gm-t-host"], ["agent", "gm-t-agent"], ["team", "gm-t-team"], ["req", "gm-t-req"]].forEach(function (t) {
+      [["frame", "gm-t-frame"], ["ent", "gm-t-ent"], ["host", "gm-t-host"], ["agent", "gm-t-agent"], ["team", "gm-t-team"], ["lv", "gm-t-lv"], ["vip", "gm-t-vip"], ["req", "gm-t-req"]].forEach(function (t) {
         var b = $(t[1]); b.style.background = tab === t[0] ? "#f5b700" : "#2a2a38"; b.style.color = tab === t[0] ? "#222" : "#fff";
       });
     }
@@ -1534,9 +1551,16 @@
           gridHtml(list, tab === "frame" ? "مفيش إطارات في المكتبة" : "مفيش دخوليات في المكتبة") +
           '<button id="gm-send" type="button" style="' + btnCss + '">إرسال ' + (tab === "frame" ? "الإطار" : "الدخولية") + '</button>';
       } else if (tab === "host") {
-        h = '<div style="font-size:13px;opacity:.85;line-height:1.7;margin-bottom:8px">اطلب فتح وكالة مضيفين للمستخدم (اكتب الـ ID فوق). الطلب بيتبعت للمالك، ومبيتفعّلش إلا بعد موافقته.</div>' +
+        h = '<div style="font-size:13px;opacity:.85;line-height:1.7;margin-bottom:8px">افتح وكالة مضيفين للمستخدم (اكتب الـ ID فوق). الدعوة بتوصله على طول، والوكالة بتتفتح لما يقبلها.</div>' +
           '<input id="gm-hname" maxlength="40" placeholder="اسم الوكالة (اختياري)" value="' + esc(hostName) + '" style="' + inp + '">' +
-          '<button id="gm-req-host" type="button" style="' + btnCss + '">📨 إرسال الطلب للمالك</button>';
+          '<button id="gm-req-host" type="button" style="' + btnCss + '">📨 إرسال الدعوة</button>';
+      } else if (tab === "lv") {
+        h = '<input id="gm-w" type="number" min="1" max="30" placeholder="مستوى الثروة (1-30)" style="' + inp + ';margin-bottom:8px">' +
+          '<input id="gm-c" type="number" min="1" max="30" placeholder="مستوى الجاذبية (1-30)" style="' + inp + '">' +
+          '<button id="gm-lv" type="button" style="' + btnCss + '">⬆️ رفع المستوى</button>';
+      } else if (tab === "vip") {
+        h = '<select id="gm-vl" style="' + inp + '">' + [1, 2, 3, 4, 5, 6, 7].map(function (n) { return '<option value="' + n + '">VIP' + n + '</option>'; }).join("") + '</select>' +
+          '<button id="gm-vip" type="button" style="' + btnCss + '">👑 إرسال VIP لمدة 30 يوم</button>';
       } else if (tab === "team") {
         var bt = "flex:1;padding:12px;border:0;border-radius:12px;font-weight:800;font-size:14px;color:#fff;background:";
         h = '<div style="font-size:13px;opacity:.85;line-height:1.7;margin-bottom:8px">اكتب الـ ID فوق، وبعدين اختار الإجراء.</div>' +
@@ -1579,6 +1603,8 @@
     [["gm-t-frame", "frame"], ["gm-t-ent", "ent"], ["gm-t-host", "host"], ["gm-t-agent", "agent"], ["gm-t-team", "team"], ["gm-t-req", "req"]].forEach(function (t) {
       $(t[0]).onclick = async function () { tab = t[1]; picked = ""; if (tab === "req") await refresh(); paint(); };
     });
+    $("gm-t-lv").onclick = function () { tab = "lv"; paint(); };
+    $("gm-t-vip").onclick = function () { tab = "vip"; paint(); };
     $("gm-body").onclick = async function (e) {
       var pk = e.target.closest("[data-pick]");
       if (pk) { var d = $("gm-days"); if (d) days = Math.max(0, Math.min(365, Number(d.value) || 0)); picked = pk.getAttribute("data-pick"); paint(); return; }
@@ -1590,6 +1616,16 @@
       }
       if (busy) return;
       var to = toValue(), id = e.target.id;
+      if (id === "gm-lv" || id === "gm-vip") {
+        if (!to) return toast("اكتب ID المستخدم");
+        var lvl = id === "gm-lv", body = lvl ? { user: to, wealth: $("gm-w").value, charm: $("gm-c").value } : { user: to, level: Number($("gm-vl").value) };
+        if (!confirm("تأكيد التنفيذ للمستخدم " + to + "؟")) return;
+        var btn = e.target; busy = true; btn.disabled = true;
+        var r3 = await callEconomyApi(lvl ? "gm/levelSet" : "gm/vipSet", body);
+        busy = false; btn.disabled = false;
+        toast(r3.ok ? "تم ✅" : (r3.error || "تعذر التنفيذ"));
+        return;
+      }
       if (id === "gm-send") {
         if (!to) return toast("اكتب ID المستخدم"); if (!picked) return toast("اختار عنصر");
         var dd = $("gm-days"); if (dd) days = Math.max(0, Math.min(365, Number(dd.value) || 0));
@@ -1610,11 +1646,11 @@
         if (!to) return toast("اكتب ID المستخدم");
         var isHost = id === "gm-req-host";
         if (isHost) hostName = ($("gm-hname").value || "").trim(); else badge = $("gm-badge").value;
-        if (!confirm("إرسال الطلب للمالك؟ مش هيتفعّل إلا بعد موافقته.")) return;
+        if (!confirm(isHost ? "إرسال دعوة فتح الوكالة للمستخدم؟" : "إرسال الطلب للمالك؟ مش هيتفعّل إلا بعد موافقته.")) return;
         busy = true; e.target.disabled = true;
         var r2 = await callEconomyApi(isHost ? "gm/requestHostAgency" : "gm/requestAgent", isHost ? { user: to, name: hostName } : { user: to, badge: badge });
         busy = false; e.target.disabled = false;
-        if (r2.ok) { toast("اتبعت الطلب للمالك 📨"); await refresh(); tab = "req"; paint(); } else toast(r2.error || "تعذر إرسال الطلب");
+        if (r2.ok) { toast(isHost ? "اتبعتت الدعوة للمستخدم ✅" : "اتبعت الطلب للمالك 📨"); await refresh(); if (!isHost) tab = "req"; paint(); } else toast(r2.error || "تعذر إرسال الطلب");
       }
     };
     paint();
@@ -2811,7 +2847,7 @@
       var bal = typeof w === "object" ? Number(w.balance != null ? w.balance : (w.coins != null ? w.coins : 0)) : Number(w || 0);
       var sBonus = typeof w === "object" ? Number(w.senderBonusBalance || 0) : 0;
       var rReward = typeof w === "object" ? Number(w.recipientRewardBalance || 0) : 0;
-      S.me.coins = Math.max(0, Number.isFinite(bal) ? bal : 0);
+      if (w && (typeof w !== "object" || w.balance != null || w.coins != null) && Number.isFinite(bal)) S.me.coins = Math.max(0, bal);
       S.me.senderBonusBalance = Math.max(0, Number.isFinite(sBonus) ? sBonus : 0);
       S.me.recipientRewardBalance = Math.max(0, Number.isFinite(rReward) ? rReward : 0);
       var dm = typeof w === "object" ? Number(w.diamonds || 0) : 0;
@@ -4137,7 +4173,8 @@
   }
 
   function roomCardHTML(r) {
-    return '<div class="room-sq" data-room="' + esc(r.id) + '">' + roomSqMediaHTML(r, count(r)) +
+    var oid = r.ownerId || r.owner || r.createdBy, vip = oid ? getEffectiveVip(resolveLiveUser(oid)) : 0;
+    return '<div class="room-sq" data-room="' + esc(r.id) + '">' + (vip === 6 || vip === 7 ? '<i class="rv-glow v' + vip + '"></i>' : '') + roomSqMediaHTML(r, count(r)) +
       '<div class="room-sq-name">' + esc(r.name || "\u063a\u0631\u0641\u0629") + "</div></div>";
   }
   function bindRoomCards(box) {
@@ -4246,8 +4283,29 @@
     }
   }
 
+  var rkcAt = 0;
+  function rkCards() { /* أول 3 في كل كارت (ترتيب اليوم) */
+    if (Date.now() - rkcAt < 60000 || !cloud.on || !$("rkc-wealth")) return;
+    rkcAt = Date.now();
+    ["wealth", "charm", "room"].forEach(function (k) {
+      callEconomyApi("rankings", { kind: k, period: "d" }).then(function (res) {
+        if (!res || !res.ok) { rkcAt = 0; return; }
+        var top = (res.rows || []).slice(0, 3);
+        function paintTop() {
+          $("rkc-" + k).innerHTML = [0, 1, 2].map(function (i) {
+            var x = top[i]; if (!x) return "<span></span>";
+            if (k !== "room") return "<span>" + avatarHTML(resolveLiveUser(x.id), "") + "</span>";
+            var r = getRoom(x.id) || {};
+            return "<span>" + (r.roomPhoto ? '<img src="' + esc(r.roomPhoto) + '" alt="">' : "🎙️") + "</span>";
+          }).join("");
+        }
+        paintTop(); setTimeout(paintTop, 2500); /* بعد ما الأسماء والصور توصل */
+      });
+    });
+  }
   function renderRooms() {
     if (!S) return;
+    rkCards();
     var me = S.me.id;
     var list = (S.rooms || []).filter(function (r) {
       return UI.rfilter === "mine" ? (r.owner === me || (r.mods || []).indexOf(me) >= 0) : !r.priv;
@@ -5803,6 +5861,11 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     box.__rvHtml = html;
     box.innerHTML = html;
     if (near) box.scrollTop = box.scrollHeight;
+  }
+  function openRoomKeyboard() {
+    var i = $("room-input"); if (!i) return;
+    i.blur(); void i.offsetHeight; /* نجبر المتصفح يرسم الخانة قبل التركيز */
+    i.focus(); i.click();
   }
   function sendRoomMsg() {
     var inp = $("room-input"), r = getRoom(UI.roomId);
@@ -7489,7 +7552,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     if (!layer) { layer = document.createElement("div"); layer.id = "rv-gfx-layer"; layer.className = "rv-gfx-layer"; document.body.appendChild(layer); }
     var W = Math.max(320, global.innerWidth || 360), H = Math.max(500, global.innerHeight || 700);
     var count = Math.max(4, Math.min(16, Math.round(Number(ev.c) || 1)));
-    var src = gImg(ev.img), emoji = ev.e || "🎁";
+    var src = gSmall(ev.img), emoji = ev.e || "🎁";
     for (var i = 0; i < count; i++) {
       let node = document.createElement("div");
       node.className = "rv-combo-rain";
@@ -7858,7 +7921,7 @@ function playGiftFull(ev) {
   function lfxIcon(ev) {
     var isImg = /^(https?:|data:image\/|\.\/)/.test(String(gImg(ev.img) || ""));
     var n = document.createElement(isImg ? "img" : "span");
-    if (isImg) { n.src = gImg(ev.img); n.alt = ""; n.decoding = "async"; } else n.textContent = ev.e || "🎁";
+    if (isImg) { n.src = gSmall(ev.img); n.alt = ""; n.decoding = "async"; } else n.textContent = ev.e || "🎁";
     return n;
   }
   function lfxSeatPt(uid) {
@@ -8342,6 +8405,8 @@ function playGiftFull(ev) {
   /* 🎁 هدايا فيديو (mp4): مصدر صورة مصغّرة للقوائم + صوت مستخرج من نفس الفيديو (Cloudinary بيحوّل الامتداد لـ mp3) */
   function gImg(u) { u = String(u || ""); return efIsVid(u) ? (efThumbUrl(u) || "") : u; }
   function gVidAudioUrl(u) { var m = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/video\/upload\/.+?)\.(mp4|webm|mov|m4v)(\?[^#]*)?(#.*)?$/i.exec(String(u || "")); return m ? m[1] + ".mp3" : ""; }
+  /* نسخة صغيرة من صورة الهدية (Cloudinary) للقوائم والطيران بدل الملف الأصلي التقيل */
+  function gSmall(u) { return gImg(u).replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(v\d+\/)/, "$1c_limit,w_200,q_auto,f_auto/$2"); }
   function efMediaHTML(url, cls, alt) {
     if (efIsVid(url)) {
       var t = efThumbUrl(url);
@@ -8938,7 +9003,7 @@ function playGiftFull(ev) {
     var pr = el.querySelector(".pr"); if (pr) pr.textContent = "🪙 " + fmtCoins(price);
     var gi = el.querySelector(".gi");
     if (gi) {
-      var gu = gImg(g && g.image), gk = gu || (g && g.e) || "🎁";
+      var gu = gSmall(g && g.image), gk = gu || (g && g.e) || "🎁";
       if (gi.__k !== gk) {
         gi.__k = gk; gi.textContent = "";
         if (/^(https?:|data:image\/|\.\/)/.test(String(gu || ""))) { var gim = document.createElement("img"); gim.src = gu; gim.alt = ""; gim.decoding = "async"; gi.appendChild(gim); }
@@ -9201,7 +9266,7 @@ function playGiftFull(ev) {
       $("gx-grid").innerHTML = list.length ? list.map(function (g) {
         var lk = isLuckyGift(g);
         return "<div class='gx-it" + (g.id === chosen ? " sel" : "") + "' data-g='" + esc(g.id) + "'>" + (lk ? "<span class='gx-lkb'>🍀</span>" : "") +
-          "<div class='gx-ic'>" + (gImg(g.image) ? "<img src='" + esc(gImg(g.image)) + "' alt=''>" : esc(g.e || "🎁")) + "</div>" +
+          "<div class='gx-ic'>" + (gImg(g.image) ? "<img src='" + esc(gSmall(g.image)) + "' alt='' loading='lazy' decoding='async'>" : esc(g.e || "🎁")) + "</div>" +
           "<div class='gx-nm'>" + esc(g.n || "") + "</div>" +
           "<div class='gx-pr'>" + fmtCoins((Number(g.p) || 0) * selQty * Math.max(1, pickedList().length)) + " <i class='cn'></i></div>" + ((selQty > 1 || pickedList().length > 1) ? "<div class='gx-mx'>" + fmtCoins(g.p || 0) + " × " + selQty + (pickedList().length > 1 ? " × " + pickedList().length : "") + "</div>" : "") + "</div>";
       }).join("") : "<div class='gx-empty'>" + empty + "</div>";
@@ -9673,12 +9738,14 @@ function playGiftFull(ev) {
     on("chat-title", function () { if (UI.dmId) openUserProfile(UI.dmId); });
     on("chat-follow", function () { if (UI.dmId && userRoomOf(UI.dmId)) goFollow(UI.dmId); });
     setInterval(function () { if ($("rv-inbox") || UI.dmId) socialRefresh(); }, 3000);
-    on("room-cup-btn", openRoomCup); on("room-cup-top", function () { var b = $("room-cup-btn"); if (b) b.click(); }); rkInit(); on("rk-banner", openRank); rcInit(); on("room-day-pill", openRcSheet);
+    on("room-cup-btn", openRoomCup); on("room-cup-top", function () { var b = $("room-cup-btn"); if (b) b.click(); }); rkInit(); ["wealth", "charm", "room"].forEach(function (k) { on("rkc-btn-" + k, function () { RK.kind = k; }); }); on("rk-banner", openRank); rcInit(); on("room-day-pill", openRcSheet);
     on("room-cup-strip", openRoomCup);
     on("room-id-chip", function () { var r = getRoom(UI.roomId); if (!r) return; var v = roomDisplayId(r); try { navigator.clipboard.writeText(v); } catch (e) { /* */ } toast("تم نسخ ID الغرفة: " + v + " ✅"); });
     on("gift-cup-back", function () { $("gift-cup-page").classList.remove("open"); });
     on("room-info-top", function () { $("room-info-btn").click(); });
-    on("room-chat-btn", function () { var tn = Date.now(); if (giftBusy || tn - lastGiftEnd < 1500 || tn - sheetClosedAt < 800) return; /* لمسة زيادة بعد إرسال هدية متفتحش الشات بالغلط */ var d = $("room-dock-input"); var open = d.style.display === "none"; d.style.display = open ? "flex" : "none"; if (open) $("room-input").focus(); });
+    on("room-chat-btn", function () { var tn = Date.now(); if (giftBusy || tn - lastGiftEnd < 1500 || tn - sheetClosedAt < 800) return; /* لمسة زيادة بعد إرسال هدية متفتحش الشات بالغلط */ var d = $("room-dock-input"); var open = d.style.display === "none"; d.style.display = open ? "flex" : "none"; if (open) openRoomKeyboard(); });
+    on("room-send", function (e) { e.preventDefault(); }, "pointerdown"); /* الكيبورد يفضل مفتوح بعد الإرسال */
+    on("room-input", function () { setTimeout(function () { var i = $("room-input"), d = $("room-dock-input"); if (i && d && document.activeElement !== i && !i.value.trim()) d.style.display = "none"; }, 250); }, "blur");
     on("room-chat-img", function () {
       var f = this.files && this.files[0], r = getRoom(UI.roomId); if (!f || !r) return; var inp = this;
       readImageFileAsDataUrl(f, 520, 0.6).then(function (d) { pushRoomMsg(r, { uid: S.me.id, from: S.me.id, text: "\ud83d\udcf7", img: d, type: "image" }); inp.value = ""; }).catch(function () { toast("\u062a\u0639\u0630\u0631 \u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u0635\u0648\u0631\u0629"); });
@@ -10068,7 +10135,7 @@ function playGiftFull(ev) {
     [["mee-photo", "photo", 256, 0.7], ["mee-cover", "coverPhoto", 640, 0.55]].forEach(function (p) {
       $(p[0]).onchange = function () {
         var f = this.files && this.files[0]; if (!f) return;
-        var inp = this, job = p[1] === "photo" ? cropPhotoFile(f, 320, 0.75) : readImageFileAsDataUrl(f, p[2], p[3]);
+        var inp = this, job = p[1] === "photo" ? (f.type === "image/gif" ? readGifAvatar(f) : cropPhotoFile(f, 320, 0.75)) : readImageFileAsDataUrl(f, p[2], p[3]);
         job.then(function (d) { S.me[p[1]] = d; meEditDone(); inp.value = ""; }).catch(function (e) { inp.value = ""; if (e && e.message) toast(e.message); });
       };
     });

@@ -1469,7 +1469,7 @@ app.post("/admin/levelLookup", auth, adminOnly, async (req, res) => {
     res.json({ ok: true, uid: u.uid, user: await userBrief(u.uid), xp, charm, wealthLevel: lvFrom("wealth", xp), charmLevel: lvFrom("charm", charm) });
   } catch (e) { console.error("[levelLookup]", e); res.status(500).json({ ok: false, error: "تعذر التحميل" }); }
 });
-app.post("/admin/levelSet", auth, adminOnly, async (req, res) => {
+async function levelSetHandler(req, res) {
   try {
     const b = req.body || {};
     const u = await findUserByAny(b.user);
@@ -1479,6 +1479,13 @@ app.post("/admin/levelSet", auth, adminOnly, async (req, res) => {
     if (Number.isNaN(w) || Number.isNaN(c)) return res.status(400).json({ ok: false, error: "المستوى لازم يكون رقم من 1 إلى 100" });
     if (w === null && c === null) return res.status(400).json({ ok: false, error: "حدد مستوى الثروة أو الجاذبية" });
     const up = {}, uid = u.uid, now = Date.now(), out = {};
+    if (req.gm) {
+      if (uid === req.uid) return res.status(403).json({ ok: false, error: "مينفعش تعدّل مستوى حسابك" });
+      if ((w !== null && w > 30) || (c !== null && c > 30)) return res.status(403).json({ ok: false, error: "أقصى مستوى للمدير العام 30" });
+      const [x1, x2] = await Promise.all([db.ref("users/" + uid).once("value"), db.ref("publicProfiles/" + uid).once("value")]);
+      const top = (k) => Math.max(Number((x1.val() || {})[k]) || 0, Number((x2.val() || {})[k]) || 0);
+      if ((w !== null && lvThreshold("wealth", w) <= top("xp")) || (c !== null && lvThreshold("charm", c) <= top("charm"))) return res.status(400).json({ ok: false, error: "المستخدم وصل للمستوى ده أو أعلى" });
+    }
     if (w !== null) { const x = lvThreshold("wealth", w); up["users/" + uid + "/xp"] = x; up["publicProfiles/" + uid + "/xp"] = x; up["publicProfiles/" + uid + "/level"] = w; out.wealthLevel = w; out.xp = x; }
     if (c !== null) { const x = lvThreshold("charm", c); up["users/" + uid + "/charm"] = x; up["publicProfiles/" + uid + "/charm"] = x; up["publicProfiles/" + uid + "/charmLevel"] = c; out.charmLevel = c; out.charm = x; }
     up["users/" + uid + "/levelAdj"] = now;
@@ -1486,7 +1493,8 @@ app.post("/admin/levelSet", auth, adminOnly, async (req, res) => {
     audit({ action: "levelSet", adminUid: req.uid, targetUid: uid, note: (w !== null ? "wealth=" + w + " " : "") + (c !== null ? "charm=" + c : "") });
     res.json(Object.assign({ ok: true, uid }, out));
   } catch (e) { console.error("[levelSet]", e); res.status(500).json({ ok: false, error: "تعذر تعديل المستوى" }); }
-});
+}
+app.post("/admin/levelSet", auth, adminOnly, levelSetHandler);
 /* body: { dryRun?: bool, confirm: "تصفير", kind?: "both"|"wealth"|"charm" } */
 app.post("/admin/levelsResetAll", auth, adminOnly, async (req, res) => {
   try {
@@ -3212,13 +3220,18 @@ app.post("/gm/requestAgent", auth, gmOnly, async (req, res) => {
     await gmMakeRequest(req, res, "agent", u.uid, { badge });
   } catch (e) { console.error("[gmRequestAgent]", e); if (!res.headersSent) res.status(500).json({ ok: false, error: "تعذر إرسال الطلب" }); }
 });
+app.post("/gm/levelSet", auth, gmOnly, (req, res) => { req.gm = true; return levelSetHandler(req, res); });
+app.post("/gm/vipSet", auth, gmOnly, (req, res) => { req.gm = true; return vipSetHandler(req, res); });
 app.post("/gm/requestHostAgency", auth, gmOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
     if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
     if ((await db.ref("hostAgencies/" + u.uid + "/active").once("value")).val() === true) return res.status(400).json({ ok: false, error: "المستخدم ده عنده وكالة مضيفين بالفعل" });
     if ((await db.ref("hostMembers/" + u.uid).once("value")).exists()) return res.status(400).json({ ok: false, error: "المستخدم ده مضيف في وكالة تانية" });
-    await gmMakeRequest(req, res, "hostAgency", u.uid, { name: gmClean(req.body && req.body.name, 40) });
+    /* من غير موافقة المالك: الدعوة بتتبعت للمستخدم على طول */
+    await haSendOwnerInvite(req.uid, "gm", u.uid, { name: gmClean(req.body && req.body.name, 40) });
+    audit({ action: "gmHostAgency", adminUid: req.uid, targetUid: u.uid, note: GM_KINDS.hostAgency });
+    res.json({ ok: true });
   } catch (e) { console.error("[gmRequestHost]", e); if (!res.headersSent) res.status(500).json({ ok: false, error: "تعذر إرسال الطلب" }); }
 });
 /* المدير العام يعيّن / يشيل سوبر أدمن، ويعيّن / يشيل موظف BD (تحت سوبر أدمن) */
@@ -4133,12 +4146,19 @@ app.post("/admin/badgeSet", auth, adminOnly, async (req, res) => {
 
 /* ---------- 👑 VIP: منح/سحب من لوحة التحكم (شارة + إطار) ---------- */
 const VIP_MAX = 8, VIP_BASE = "https://prince12e.github.io/server-server.js/vip/";
-app.post("/admin/vipSet", auth, adminOnly, async (req, res) => {
+async function vipSetHandler(req, res) {
   try {
     const u = await findUserByAny(req.body && req.body.user);
     if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
     const level = Math.floor(Number(req.body && req.body.level));
     if (!(level >= 0 && level <= VIP_MAX)) return res.status(400).json({ ok: false, error: "المستوى المتاح من 0 لـ 8" });
+    if (req.gm) {
+      if (u.uid === req.uid) return res.status(403).json({ ok: false, error: "مينفعش تبعت VIP لحسابك" });
+      if (level < 1 || level > 7) return res.status(403).json({ ok: false, error: "المدير العام يبعت من VIP1 لـ VIP7" });
+      const p = (await db.ref("publicProfiles/" + u.uid).once("value")).val() || {};
+      if (Number(p.vip) > level && (!p.vipExpiresAt || p.vipExpiresAt > Date.now())) return res.status(400).json({ ok: false, error: "المستخدم عنده VIP أعلى" });
+      req.body.days = 30;
+    }
     const days = saDays(req.body && req.body.days), expiresAt = level ? saExpiry(days) : 0;
     const up = {};
     for (let n = 1; n <= VIP_MAX; n++) up["users/" + u.uid + "/profileFrames/vip" + n] = null;
@@ -4163,7 +4183,8 @@ app.post("/admin/vipSet", auth, adminOnly, async (req, res) => {
     audit({ action: level ? "vipSet" : "vipRemove", adminUid: req.uid, targetUid: u.uid, note: "VIP" + level + " — " + (days ? days + " يوم" : "دائم") });
     res.json({ ok: true, uid: u.uid, level });
   } catch (e) { console.error("[vipSet]", e); res.status(500).json({ ok: false, error: "تعذر تنفيذ العملية" }); }
-});
+}
+app.post("/admin/vipSet", auth, adminOnly, vipSetHandler);
 
 /* ---------- 💞 نظام CB: ارتباط بين شخصين (لشخص واحد بس) ----------
    - المرسل بيدفع 5000 عملة قبل ما الطلب يتبعت. الرفض بيرجّع الـ 5000، والقبول بيربطهم.

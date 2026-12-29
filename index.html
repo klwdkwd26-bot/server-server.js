@@ -2863,14 +2863,7 @@ img.pf2-wi{width:46px;height:46px;object-fit:contain;flex:0 0 46px;filter:drop-s
       </div>
 
 
-      <div class="rk-banner" id="rk-banner">
-        <img class="rk-bn-img" alt="" src="https://klwdkwd26-bot.github.io/server-server.js/rv-449aca9ee3.webp">
-        <div>
-          <div class="rk-bn-t">🏆 قائمة الترتيب</div>
-          <div class="rk-bn-s">أفضل الغرف والمساهمين والأكثر شهرة — يومي · أسبوعي · شهري</div>
-        </div>
-        <span class="rk-bn-go">‹</span>
-      </div>
+      <div class="rk-banner rk-cards" id="rk-banner"><button type="button" class="rkc wealth" id="rkc-btn-wealth"><b>الثروة</b><div id="rkc-wealth"><span></span><span></span><span></span></div></button><button type="button" class="rkc charm" id="rkc-btn-charm"><b>الجاذبية</b><div id="rkc-charm"><span></span><span></span><span></span></div></button><button type="button" class="rkc room" id="rkc-btn-room"><b>الغرفة</b><div id="rkc-room"><span></span><span></span><span></span></div></button></div>
 
       <div class="hf-strip" id="home-flags"></div>
       <div class="hf-info" id="home-flag-info" style="display:none"></div>
@@ -3709,7 +3702,7 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
   s.onchange = function () { L.set(s.value); };
 })();
 </script>
-<script src="./script.js?v=276"></script>
+<script src="./script.js?v=281"></script>
 <script src="./promo.js?v=1"></script>
   <script src="./teenpatti.js?v=8"></script>
   <script src="./domino.js?v=1"></script>
@@ -3952,6 +3945,30 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
 <style>
 /* 🌈 الاسم تحت المايك نفسه بألوان متحركة لأصحاب VIP */
 #room-view#room-view#room-view#room-view#room-view#room-view #room-seats .seat .seat-name span.vip-nm{background:linear-gradient(90deg,var(--n1),var(--n2),#fff,var(--n2),var(--n1))!important;background-size:250% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;filter:drop-shadow(0 0 2px var(--n1));font-weight:900!important;animation:vipName 2.2s linear infinite}
+</style>
+<style id="rv-fix-3">
+/* فقاعات الشات ما تتضغطش فوق بعض */
+#room-view #room-chat>*{flex-shrink:0!important}
+/* الإطار اللي فتحته ضيقة (VIP) يكبر عشان الصورة تبان */
+#room-view #room-seats .seat-orb.has-profile-frame:not(#_):not(#_):not(#_){--fo:clamp(1.4,calc(.8 / var(--fh)),1.7)}
+</style>
+<style id="rv-home-ranks">
+.rk-banner.rk-cards{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+.rk-cards::before,.rk-cards::after{display:none!important}
+.rkc{border:1px solid rgba(255,255,255,.45);border-radius:16px;padding:8px 4px 12px;color:#fff;font:inherit;min-width:0}
+.rkc b{display:block;font-size:14px;margin-bottom:8px}
+.rkc.wealth{background:linear-gradient(160deg,#ffb52e,#f0701c)}
+.rkc.charm{background:linear-gradient(160deg,#ff6ea9,#d92d7a)}
+.rkc.room{background:linear-gradient(160deg,#5b8cff,#3346d3)}
+.rkc div{display:flex;justify-content:center;align-items:center}
+.rkc span{width:30px;height:30px;border-radius:50%;overflow:hidden;border:2px solid #ffe08a;background:rgba(0,0,0,.25);display:grid;place-items:center;margin:0 -2px;font-size:11px}
+.rkc span:first-child{width:40px;height:40px;order:2;z-index:1}
+.rkc span:nth-child(2){order:1}.rkc span:nth-child(3){order:3}
+.rkc span>*{width:100%;height:100%;object-fit:cover}
+.room-sq{position:relative}
+.rv-glow{position:absolute;left:0;right:0;top:0;aspect-ratio:1;border-radius:18px;pointer-events:none;z-index:4;border:2px solid #c77dff;box-shadow:0 0 14px 3px #a020f0,inset 0 0 12px #c77dff;animation:rvGlow 1.6s ease-in-out infinite alternate}
+.rv-glow.v7{border-color:#ffe27a;box-shadow:0 0 16px 4px #ffb300,inset 0 0 14px #ffd54a}
+@keyframes rvGlow{from{opacity:.35}to{opacity:1}}
 </style>
 </body>
 </html>
