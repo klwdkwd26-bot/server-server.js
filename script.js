@@ -4174,8 +4174,8 @@
 
   function roomCardHTML(r) {
     var oid = r.ownerId || r.owner || r.createdBy, vip = oid ? getEffectiveVip(resolveLiveUser(oid)) : 0;
-    return '<div class="room-sq" data-room="' + esc(r.id) + '">' + (vip === 6 || vip === 7 ? '<i class="rv-glow v' + vip + '"></i>' : '') + roomSqMediaHTML(r, count(r)) +
-      '<div class="room-sq-name">' + esc(r.name || "\u063a\u0631\u0641\u0629") + "</div></div>";
+    return '<div class="room-sq" data-room="' + esc(r.id) + '">' + roomSqMediaHTML(r, count(r)) +
+      '<div class="room-sq-name">' + (vip >= 6 && vip <= 10 ? '<span class="rv-vnm vipn' + vip + '">' + esc(r.name || "\u063a\u0631\u0641\u0629") + "</span>" : esc(r.name || "\u063a\u0631\u0641\u0629")) + "</div></div>";
   }
   function bindRoomCards(box) {
     var cs = box.querySelectorAll("[data-room]");
@@ -4288,7 +4288,11 @@
     if (Date.now() - rkcAt < 60000 || !cloud.on || !$("rkc-wealth")) return;
     rkcAt = Date.now();
     ["wealth", "charm", "room"].forEach(function (k) {
-      callEconomyApi("rankings", { kind: k, period: "d" }).then(function (res) {
+      function load(p) { return callEconomyApi("rankings", { kind: k, period: p }).then(function (res) {
+        if (res && res.ok && !(res.rows || []).length && p !== "m") return load(p === "d" ? "w" : "m");
+        return res;
+      }); }
+      load("d").then(function (res) {
         if (!res || !res.ok) { rkcAt = 0; return; }
         var top = (res.rows || []).slice(0, 3);
         function paintTop() {
@@ -4752,7 +4756,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
         "<div class='pv-top'><button type='button' class='pv-ib' id='up-close'>\u2192</button>" + (mine ? "<button type='button' class='pv-ib' id='up-edit' title='تعديل الملف'>\u270f\ufe0f</button>" : "<button type='button' class='pv-ib' id='up-more'>\u22ee</button>") + "</div>" +
         "<div id='pv-room-box'></div>" +
         "<div class='pv-av'>" + avatarHTML(u, "") + "<span class='pv-on" + (u.online ? "" : " off") + "'></span></div>" +
-        "<div class='pv-info'><div class='pv-nm'>" + esc(u.name) + (mine ? " <small style='font-size:13px;opacity:.8'>(\u0623\u0646\u0627)</small>" : "") + "</div>" +
+        "<div class='pv-info'><div class='pv-nm'>" + (getEffectiveVip(u) > 0 ? "<span class='rv-vnm vipn" + Math.min(10, getEffectiveVip(u)) + "'>" + esc(u.name) + "</span>" : esc(u.name)) + (mine ? " <small style='font-size:13px;opacity:.8'>(\u0623\u0646\u0627)</small>" : "") + "</div>" +
           "<div class='pv-row'>" + genderPill + flag + "<button type='button' class='pv-pill pv-id' id='up-copy'>ID " + esc(u.specialId || "\u2014") + " \ud83d\udccb</button></div>" +
           "<div class='pv-badges'>" + bdg + "<span data-habadge='" + esc(id) + "'></span></div>" +
         "</div>" +
@@ -5852,7 +5856,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
         '<div class="rv-ch-av">' + av + '</div>' +
         '<div class="rv-ch-main"><div class="rv-ch-head"><span class="rv-ch-name' + (vipN > 0 ? ' vipn vipn' + vipN : '') + '">' + esc(u.name) + '</span>' +
         '<span class="rv-lvl ' + lvlCls + '" title="\u0627\u0644\u0645\u0633\u062a\u0648\u0649 ' + lvl + '">Lv.' + lvl + '</span>' +
-        (vipN > 0 ? '<span class="rv-vipb">VIP' + vipN + '</span>' : '') + '</div>' +
+        (vipN > 0 ? (vipN <= 8 ? '<img class="rv-vipimg" src="vip/badge' + vipN + '.webp" alt="VIP' + vipN + '">' : '<span class="rv-vipb">VIP' + vipN + '</span>') : '') + '</div>' +
         '<div class="rv-ch-body' + ((vipN >= 5 && vipN <= 8) && !m.img && m.type !== "gift" && m.type !== "sticker" ? " rv-bub" + vipN : "") + '">' + body2 + '</div></div></div>';
     }).join("");
     if (tab === "gifts" && !body) body = '<div class="rv-card rv-row">\ud83c\udf81 \u0644\u0627 \u062a\u0648\u062c\u062f \u0645\u0643\u0627\u0641\u0622\u062a \u0628\u0639\u062f</div>';
