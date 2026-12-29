@@ -2086,12 +2086,12 @@
       var el = seatEls[idx];
       if (!el) return;
       if (!s.uid) { el.classList.remove("speak"); return; }
-      var u = resolveLiveUser(s.uid);
       var muted = s.muted || s.selfMuted || (s.uid === S.me.id && UI.micMuted);
       var isSelfSpeaking = (s.uid === S.me.id && !muted && voice.localSpeaking);
       var isRemoteSpeaking = (!muted && !!voice.speakingNums[uidToAgoraNum(s.uid)]);
       var isSpk = !muted && (isSelfSpeaking || isRemoteSpeaking);
       el.classList.toggle("speak", isSpk);
+      var u = isSpk ? resolveLiveUser(s.uid) : null; /* ⚡ بنجيب البيانات للي بيتكلم بس */
       vipWave(el, isSpk ? getEffectiveVip(u) : 0);
       if (isSpk) activeNames.push(u.name || "\u0645\u0633\u062a\u062e\u062f\u0645");
     });
@@ -2313,6 +2313,15 @@
   function hasSentFriendReq(otherId) { return isValidOtherUid(otherId) && Array.isArray(S.sentReq) && S.sentReq.indexOf(otherId) >= 0; }
   function hasReceivedFriendReq(otherId) { return isValidOtherUid(otherId) && Array.isArray(S.requests) && S.requests.indexOf(otherId) >= 0; }
 
+  /* 👑 VIP7 لحد VIP10 يقدر يراسل أي حد من غير طلب صداقة */
+  function isDmVip(u) { var v = getEffectiveVip(u); return v >= 7 && v <= 10; }
+  function canDm(otherId) {
+    if (!isValidOtherUid(otherId) || isBlockedEitherWay(otherId)) return false;
+    if (isFriendWith(otherId) || isDmVip(S.me)) return true;
+    /* الطرف التاني يقدر يرد بس لو الـ VIP هو اللي بعتله */
+    return (S.dms[otherId] || []).some(function (m) { return m.from === otherId; }) && isDmVip(resolveLiveUser(otherId));
+  }
+
   function getRelationshipStatus(otherId) {
     if (!otherId || otherId === S.me.id) return { state: "self", following: false, followedBy: false, label: "\u0623\u0646\u062a" };
     if (hasBlockedUser(otherId)) return { state: "blocked_by_me", following: false, followedBy: false, label: "\u0645\u062d\u0638\u0648\u0631" };
@@ -2405,7 +2414,20 @@
   /* ⚡ بيانات الأصدقاء: نجيب كل صديق لوحده فوراً بدل ما نستنى تحميل كل المستخدمين */
   var profAsked = {}, profPending = {}, profMissing = {}, profPaintT = 0;
   function profCacheKey() { return "rv_fr_prof_" + (S && S.me ? S.me.id : ""); }
-  function rvProfCache() { try { return JSON.parse(localStorage.getItem(profCacheKey()) || "{}") || {}; } catch (e) { return {}; } }
+  /* ⚡ الكاش بيتقرا كتير جداً: نفك الـ JSON مرة واحدة بس لما المحتوى يتغير */
+  var profRaw = null, profParsed = {};
+  function rvProfCache() { try { var raw = localStorage.getItem(profCacheKey()) || "{}"; if (raw !== profRaw) { profParsed = JSON.parse(raw) || {}; profRaw = raw; } return profParsed; } catch (e) { return {}; } }
+  /* ⚡ بحث سريع عن المستخدم بدل ما نلف على القائمة كلها كل مرة */
+  var usersIdx = null, usersIdxSrc = null, usersIdxLen = -1, profFails = {};
+  function rvUserById(id) {
+    var list = (S && S.users) || [];
+    if (usersIdxSrc !== list || usersIdxLen !== list.length) {
+      usersIdx = Object.create(null); usersIdxSrc = list; usersIdxLen = list.length;
+      for (var i = list.length - 1; i >= 0; i--) if (list[i]) usersIdx[list[i].id] = list[i];
+    }
+    return usersIdx[id] || null;
+  }
+  function rvRepaintRoom() { try { if (UI.roomId && getRoom(UI.roomId)) renderRoom(); } catch (e) { /* */ } }
   function rvPaintProfiles() {
     if (profPaintT) return;
     profPaintT = setTimeout(function () {
@@ -2419,6 +2441,7 @@
         localStorage.setItem(profCacheKey(), JSON.stringify(c));
       } catch (e) { /* */ }
       try { renderInbox(); scheduleRenderAll(); } catch (e2) { /* */ }
+      rvRepaintRoom(); /* من غيرها المقاعد بتفضل "جاري التحميل" لحد ما تخرج وتدخل */
     }, 250);
   }
   function rvNeedProfiles(ids) {
@@ -2434,7 +2457,11 @@
         delete profPending[id];
         var v = sn.val(); if (v) cloud.usersMap[id] = v; else profMissing[id] = true;
         rvPaintProfiles();
-      }, function () { delete profPending[id]; delete profAsked[id]; });
+      }, function () {
+        delete profPending[id];
+        profFails[id] = (profFails[id] || 0) + 1;
+        if (profFails[id] <= 3) setTimeout(function () { delete profAsked[id]; rvNeedProfiles([id]); }, 2000 * profFails[id]);
+      });
     });
   }
   function resolveLiveUser(id) {
@@ -2450,9 +2477,8 @@
     var fromCloud = cloud.usersMap[id], fromLocal = fromCloud ? null : (rvProfCache()[id] || null);
     if (!fromCloud) rvNeedProfiles([id]);
     fromCloud = cloud.usersMap[id];
-    for (var i = 0; i < (S.users || []).length; i++) {
-      if (S.users[i].id === id) { fromLocal = Object.assign({}, fromLocal || {}, S.users[i]); break; }
-    }
+    var listed = rvUserById(id);
+    if (listed) fromLocal = Object.assign({}, fromLocal || {}, listed);
     var exists = !!(fromCloud || fromLocal);
     var base = Object.assign({
       id: id, num: uidToAgoraNum(id), specialId: "", name: exists ? "\u0645\u0633\u062a\u062e\u062f\u0645" : (profMissing[id] ? "\u062d\u0633\u0627\u0628 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d" : "جاري التحميل…"),
@@ -2963,7 +2989,7 @@
         return Object.assign({ id: k }, val[k]);
       });
       saveLocal();
-      if (UI.roomId) renderTop(); /* الصفحة اللي ورا الغرفة هتترسم عند الخروج */
+      if (UI.roomId) { renderTop(); rvRepaintRoom(); } /* الصفحة اللي ورا الغرفة هتترسم عند الخروج */
       else scheduleRenderAll();
     }
     function profChanged(snap, removed) {
@@ -3089,7 +3115,7 @@
           attachDmThreadListener(myId, fid);
         }
       });
-      if (UI.dmId && !isFriendWith(UI.dmId)) closeDM();
+      if (UI.dmId && !canDm(UI.dmId)) closeDM();
       updateProfileRelationshipCounts(); rvNeedProfiles(S.friends || []); saveLocal(); scheduleRenderAll();
     });
 
@@ -3199,6 +3225,16 @@
         if (!isBlockedEitherWay(peerId) && isFriendWith(peerId)) {
           if (!S.dms[peerId]) S.dms[peerId] = [];
           attachDmThreadListener(myId, peerId);
+        } else if (!isBlockedEitherWay(peerId)) {
+          /* مش صديق: نعرض المحادثة لو أنا VIP7+ أو الطرف التاني VIP7+ */
+          cloud.db.ref("publicProfiles/" + peerId).once("value").then(function (sn) {
+            var p = sn.val();
+            if (!p || isBlockedEitherWay(peerId) || !(isDmVip(S.me) || isDmVip(p))) return;
+            cloud.usersMap = cloud.usersMap || {};
+            cloud.usersMap[peerId] = p;
+            if (!S.dms[peerId]) S.dms[peerId] = [];
+            attachDmThreadListener(myId, peerId);
+          }).catch(function () { /* */ });
         }
       });
     });
@@ -4953,6 +4989,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       else if (rel.state === "request_sent") actions += circ("us-cancelreq", "⏳", "إلغاء الطلب", "c-chat");
       else if (rel.state === "request_received") actions += circ("us-accept", "✅", "قبول", "c-ok") + circ("us-reject", "✖️", "رفض", "c-no");
       else actions += circ("us-addfriend", "➕", "إضافة", "c-chat");
+      if (rel.state !== "friends" && canDm(id)) actions += circ("us-dm", "💬", "رسالة", "c-chat");
     }
     if (r && (mine || (!blockedByMe && !blockedByThem)) && (mine || inRoom(r, id))) actions += circ("us-gift", "🎁", "هدية", "c-gift");
     if (goRoomId) actions += circ("us-goroom", "📍", "انضم للغرفة", "c-chat");
@@ -10242,7 +10279,7 @@ function playGiftFull(ev) {
     var id = UI.dmId;
     if (!id) return false;
     if (UI.isGuest || !cloud.on || !cloud.db) { toast("الرسائل الخاصة تتطلب حساباً مسجلاً"); return false; }
-    if (isBlockedEitherWay(id) || !isFriendWith(id)) { toast("لا يمكن إرسال رسالة"); return false; }
+    if (!canDm(id)) { toast("الرسائل للأصدقاء بس، أو لأعضاء VIP7 فأعلى"); return false; }
     if (!allowActionRateLimit()) return false;
     var m = Object.assign({ from: S.me.id, to: id, status: "sent", read: false, t: now() }, msg);
     var ref = cloud.db.ref("dms/" + dmThreadId(S.me.id, id)).push();
