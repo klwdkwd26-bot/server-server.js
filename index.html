@@ -3709,7 +3709,7 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
   s.onchange = function () { L.set(s.value); };
 })();
 </script>
-<script src="./script.js?v=275"></script>
+<script src="./script.js?v=276"></script>
 <script src="./promo.js?v=1"></script>
   <script src="./teenpatti.js?v=8"></script>
   <script src="./domino.js?v=1"></script>
@@ -3945,9 +3945,13 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
 #room-view .vipn6{--n1:#7a12a8;--n2:#ff6bf5}
 #room-view .vipn7{--n1:#b57b00;--n2:#ffe23d}
 #room-view .vipn8{--n1:#00968a;--n2:#4dfff0}
-#room-view#room-view#room-view#room-view#room-view#room-view #room-seats .seat.vipn .seat-name,#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .rv-ch-name.vipn{background:linear-gradient(90deg,var(--n1),var(--n2),#fff,var(--n2),var(--n1))!important;background-size:250% 100%!important;animation:vipName 2.2s linear infinite;border:1px solid var(--n2)!important;border-radius:999px!important;box-shadow:0 0 8px var(--n2)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:0 1px 2px #000,0 0 3px #000!important;font-weight:800!important}
+#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .rv-ch-name.vipn{background:linear-gradient(90deg,var(--n1),var(--n2),#fff,var(--n2),var(--n1))!important;background-size:250% 100%!important;animation:vipName 2.2s linear infinite;border:1px solid var(--n2)!important;border-radius:999px!important;box-shadow:0 0 8px var(--n2)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:0 1px 2px #000,0 0 3px #000!important;font-weight:800!important}
 #room-view#room-view#room-view#room-view#room-view#room-view #room-chat .rv-ch-name.vipn{padding:1px 10px!important}
 @keyframes vipName{from{background-position:100% 0}to{background-position:-66.6% 0}}
+</style>
+<style>
+/* 🌈 الاسم تحت المايك نفسه بألوان متحركة لأصحاب VIP */
+#room-view#room-view#room-view#room-view#room-view#room-view #room-seats .seat .seat-name span.vip-nm{background:linear-gradient(90deg,var(--n1),var(--n2),#fff,var(--n2),var(--n1))!important;background-size:250% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;filter:drop-shadow(0 0 2px var(--n1));font-weight:900!important;animation:vipName 2.2s linear infinite}
 </style>
 </body>
 </html>

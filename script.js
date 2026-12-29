@@ -7034,7 +7034,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       var hearts = Number((r.seatHearts && s.uid && r.seatHearts[s.uid]) || 0);
       var vn = u ? getEffectiveVip(u) : 0;
       return '<div class="seat' + (vn ? ' vipn vipn' + vn : '') + (u ? ' occ' : '') + (speaking ? ' speak' : '') + (s.locked ? ' locked' : '') + (i === 0 ? ' host' : '') + (hasFrame ? ' has-frame' : '') + '" data-seat="' + i + '" data-uid="' + esc(s.uid || '') + '"><div class="seat-orb' + (u ? "" : " empty") + (hasFrame ? " has-profile-frame" : "") + '">' + inner + "</div>" + ((s.uid && (s.muted || s.selfMuted || (s.uid === S.me.id && UI.micMuted))) ? '<span class="seat-mutebadge"></span>' : "") +
-        '<div class="seat-name">' + (u ? esc(u.name) : (i + 1)) + '</div><div class="seat-heart">' + shortNum(hearts) + ' <i>\ud83d\udc97</i></div></div>';
+        '<div class="seat-name">' + (u ? (vn ? '<span class="vip-nm vipn' + vn + '">' + esc(u.name) + '</span>' : esc(u.name)) : (i + 1)) + '</div><div class="seat-heart">' + shortNum(hearts) + ' <i>\ud83d\udc97</i></div></div>';
     }).join("");
     if (seatsGrid && seatsGrid.__rvHtml !== seatsHtml) { seatsGrid.innerHTML = seatsHtml; seatsGrid.__rvHtml = seatsHtml; }
     cbDecorateSeats(r);
