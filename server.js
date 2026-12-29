@@ -227,6 +227,41 @@ app.get("/rooms-lite", auth, async (req, res) => {
   } catch (e) { console.error("[rooms-lite]", e); res.status(500).json({ ok: false }); }
 });
 
+/* 🏠 عضوية الغرف: الانضمام/المغادرة وقايمة "تم الانضمام" (بتتكتب من السيرفر بس، من غير تغيير في قواعد Firebase) */
+app.post("/roomMember", auth, async (req, res) => {
+  try {
+    const action = String((req.body && req.body.action) || "list"), uid = req.uid;
+    const mine = db.ref("userRooms/" + uid + "/joined");
+    if (action === "list") return res.json({ ok: true, ids: Object.keys((await mine.once("value")).val() || {}) });
+    const rid = String((req.body && req.body.roomId) || "");
+    if (!rid || rid.length > 100 || /[.#$\[\]\/]/.test(rid)) return res.status(400).json({ ok: false, error: "غرفة غير صالحة" });
+    const member = db.ref("roomMembers/" + rid + "/" + uid);
+    if (action === "leave") {
+      await Promise.all([mine.child(rid).remove(), member.remove()]);
+      return res.json({ ok: true, joined: false });
+    }
+    if (action !== "join") return res.status(400).json({ ok: false, error: "طلب غير معروف" });
+    const [owner, ban] = await Promise.all([db.ref("rooms/" + rid + "/owner").once("value"), db.ref("rooms/" + rid + "/bans").once("value")]);
+    if (!owner.exists()) return res.status(404).json({ ok: false, error: "الغرفة غير متاحة" });
+    if (Object.values(ban.val() || {}).includes(uid) || (ban.val() || {})[uid]) return res.status(403).json({ ok: false, error: "أنت محظور من هذه الغرفة" });
+    const now = Date.now();
+    const added = await member.transaction((cur) => (cur === null ? now : undefined));
+    await mine.child(rid).set(added.snapshot.val() || now);
+    /* رسالة "انضم إلى الغرفة" مرة واحدة كل 24 ساعة عشان الخروج والدخول ما يملاش الشات */
+    if (added.committed) {
+      const said = await db.ref("roomJoinAnnounced/" + rid + "/" + uid).transaction((t) => (t && now - t < 86400000 ? undefined : now));
+      if (said.committed) {
+        await db.ref("rooms/" + rid + "/msgs").transaction((cur) => {
+          const a = Array.isArray(cur) ? cur.filter(Boolean) : Object.values(cur || {});
+          a.push({ key: "mj" + now + uid.slice(0, 6), type: "member", uid, from: uid, text: "انضم إلى الغرفة", t: now });
+          return a.slice(-100);
+        });
+      }
+    }
+    res.json({ ok: true, joined: true });
+  } catch (e) { console.error("[roomMember]", e); res.status(500).json({ ok: false, error: "تعذر تنفيذ العملية" }); }
+});
+
 app.get("/rtc-token", async (req, res) => {
   let isUser = false;
   try {

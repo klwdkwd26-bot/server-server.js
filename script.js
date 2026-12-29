@@ -4230,7 +4230,7 @@
 
   var homeSnapTimer = null;
   function rvSaveHomeSnap(box, list) {
-    if (!UI.roomsSynced || UI.country || UI.query || !list.length) return;
+    if (!UI.roomsSynced || UI.country || UI.query || (UI.htab && UI.htab !== "all") || !list.length) return;
     clearTimeout(homeSnapTimer);
     homeSnapTimer = setTimeout(function () {
       try { var h = box.innerHTML; list.forEach(function (r) { var p = String(r.roomPhoto || ""); if (p.indexOf("data:") === 0) h = h.split(p).join(roomThumb(r)); }); if (h.length < 400000) localStorage.setItem("rv_home_snap_v1", h); } catch (e) { /* */ }
@@ -4268,8 +4268,74 @@
     }, 4500);
   }
 
+  /* ===== 🏠 الانضمام للغرف + تبويبات "الأخير" و"تم الانضمام" ===== */
+  var MEM = { uid: "", ids: null, at: 0, busy: false };
+  function memKey(k) { return "rv_" + k + "_" + ((S && S.me && S.me.id) || ""); }
+  function memRead(k) { try { var a = JSON.parse(global.localStorage.getItem(memKey(k))); return Array.isArray(a) ? a : null; } catch (e) { return null; } }
+  function memWrite(k, a) { try { global.localStorage.setItem(memKey(k), JSON.stringify(a)); } catch (e) { /* */ } }
+  function memSignedIn() { return !!(cloud.on && !UI.isGuest && UI.authReady && S && S.me); }
+  function memRefreshUI() { if (UI.roomId) renderJoinBtn(getRoom(UI.roomId)); else if (UI.page === "home") renderHome(); }
+  function memLoad() {
+    if (!S || !S.me) return;
+    if (MEM.uid !== S.me.id) MEM = { uid: S.me.id, ids: memRead("joined"), at: 0, busy: false };
+    if (!memSignedIn() || MEM.busy || Date.now() - MEM.at < 60000) return;
+    var box = MEM; box.busy = true; box.at = Date.now();
+    callEconomyApi("roomMember", { action: "list" }).then(function (res) {
+      box.busy = false;
+      if (box !== MEM || !res || !res.ok) return;
+      MEM.ids = res.ids || []; memWrite("joined", MEM.ids); memRefreshUI();
+    }).catch(function () { box.busy = false; });
+  }
+  function isRoomMember(id) { return !!(MEM.ids && MEM.ids.indexOf(id) >= 0); }
+  function rememberRecentRoom(id) {
+    var a = (memRead("recent") || []).filter(function (x) { return x !== id; });
+    a.unshift(id); memWrite("recent", a.slice(0, 30));
+  }
+  function renderJoinBtn(r) {
+    var b = $("room-join-btn"); if (!b) return;
+    memLoad();
+    b.classList.toggle("hidden", !r || !S.me || r.owner === S.me.id || (memSignedIn() && !MEM.ids) || isRoomMember(r.id));
+  }
+  function setRoomMember(rid, join) {
+    return callEconomyApi("roomMember", { action: join ? "join" : "leave", roomId: rid }).then(function (res) {
+      if (!res || !res.ok) { toast((res && res.error) || "تعذر تنفيذ العملية"); return false; }
+      var a = (MEM.ids || []).filter(function (x) { return x !== rid; });
+      if (join) a.unshift(rid);
+      MEM.ids = a; MEM.at = Date.now(); memWrite("joined", a);
+      toast(join ? "تم الانضمام إلى الغرفة ✅" : "تم مغادرة عضوية الغرفة");
+      memRefreshUI(); return true;
+    });
+  }
+  function openJoinSheet() {
+    var r = getRoom(UI.roomId); if (!r) return;
+    if (!memSignedIn()) { toast("سجّل الدخول الأول عشان تنضم للغرفة"); return; }
+    openSheet('<div class="rv-join-sheet"><h3>انضم إلى غرفة</h3><div class="rv-join-photo">' +
+      (r.roomPhoto ? '<img src="' + esc(r.roomPhoto) + '" alt="">' : "🎙️") + '</div><b>' + esc(r.name || "REAL VOICE") + '</b>' +
+      '<p>بعد الانضمام هتلاقي الغرفة في تبويب «تم الانضمام» في الرئيسية.</p>' +
+      '<button type="button" class="rv-join-go" id="rv-join-go">انضم</button></div>');
+    var go = $("rv-join-go");
+    go.onclick = function () {
+      go.disabled = true;
+      setRoomMember(r.id, true).then(function (ok) { if (ok) closeSheet(); else go.disabled = false; });
+    };
+  }
+
   function renderHome() {
     if (!S) return;
+    memLoad();
+    var htab = UI.htab || "all", flags = $("home-flags");
+    if (flags) flags.style.display = htab === "all" ? "" : "none";
+    if (htab !== "all") {
+      var ids = htab === "recent" ? (memRead("recent") || []) : (MEM.ids || []);
+      var mineList = ids.map(function (id) { return getRoom(id); }).filter(Boolean);
+      var info = $("home-flag-info"); if (info) info.style.display = "none";
+      fillRooms("home-rooms", mineList);
+      var box = $("home-rooms");
+      if (box && !mineList.length && UI.roomsSynced) { box.__rvHtml = ""; box.innerHTML = '<div class="gift-showcase-empty">' + (htab === "recent" ? "الغرف اللي هتدخلها هتظهر هنا" : (memSignedIn() ? "لسه ما انضمتش لأي غرفة. ادخل غرفة ودوس على علامة البيت 🏠" : "سجّل الدخول عشان تنضم للغرف")) + '</div>'; }
+      updateMyRoomCard();
+      renderHomeBanners();
+      return;
+    }
     var q = (UI.query || "").trim().toLowerCase();
     var list = (S.rooms || []).filter(function (r) { return !r.priv; });
     if (q) list = list.filter(function (r) { return String(r.name || "").toLowerCase().indexOf(q) >= 0 || String(r.id).toLowerCase().indexOf(q) >= 0; });
@@ -5882,6 +5948,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       var id = m.join || m.uid || m.from, u = id ? resolveLiveUser(id) : null;
       if (id && isBlockedEitherWay(id)) return "";
       if (m.join) return u ? '<div class="rv-pill-sys rv-join" data-uid="' + esc(id) + '">👋 <b>' + esc(u.name) + '</b> دخل الغرفة</div>' : "";
+      if (m.type === "member") return u ? '<div class="rv-pill-sys rv-join" data-uid="' + esc(id) + '">🏠 <b>' + esc(u.name) + '</b> انضم إلى الغرفة</div>' : "";
       if (m.sent) return m.rid === UI.roomId ? rvSentCardHTML(m) : "";
       if (m.lw) return lwCardHTML(m);
       var body2 = m.img ? '<br><img class="rv-msg-img" src="' + esc(m.img) + '" alt="">' : (m.type === "sticker" ? '<span class="rv-sticker">' + esc(m.text || "") + "</span>" : esc(m.text || ""));
@@ -6724,6 +6791,8 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       if (UI.dmId) closeDM();
       showPage(this.getAttribute("data-page"));
     });
+    tabsOf("home-tabs", "data-htab", function (v) { UI.htab = v; if (v === "joined") MEM.at = 0; renderHome(); });
+    on("room-join-btn", openJoinSheet);
     tabsOf("rooms-tabs", "data-rfilter", function (v) { UI.rfilter = v; renderRooms(); });
     tabsOf("friends-tabs", "data-ftab", function (v) { UI.ftab = v; renderFriends(); });
     tabsOf("profile-subtabs", "data-pftab", function (v) { UI.pftab = v; renderProfile(); });
@@ -7067,6 +7136,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       if (p !== r.passcode) { toast("\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u063a\u064a\u0631 \u0635\u062d\u064a\u062d\u0629"); return; }
     }
     UI.roomId = id; UI.roomSessionStart = now(); snapChatBase(r);
+    rememberRecentRoom(id);
     showRoomView();
     rbgWatch(id);
     if (cloud.on && cloud.db) {
@@ -7121,6 +7191,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     if (!r) { if (UI.roomId) leaveRoom(true); return; }
     $("room-title").textContent = r.name || "REAL VOICE";
     $("room-right-id").textContent = roomDisplayId(r);
+    renderJoinBtn(r);
     var bgb = $("room-bg-btn"); if (bgb) bgb.classList.toggle("hidden", r.owner !== S.me.id);
     var hrb = $("room-hearts-reset"); if (hrb) hrb.classList.toggle("hidden", r.owner !== S.me.id);
     var fc = $("room-flag-chip"); if (fc) { fc.textContent = flagEmoji(roomCountryCode(r)); fc.title = "دولة الغرفة: " + countryName(roomCountryCode(r)); }
@@ -9580,6 +9651,7 @@ function playGiftFull(ev) {
           row("\ud83d\udd11 كلمة سر الدخول", r.passcode ? "\u2022\u2022\u2022\u2022" : "بدون", "ri-r-pass", true) + '<div id="ri-box-pass"></div></div>' : "") +
         '<div class="ri-sec-t">الأعضاء</div><div class="ri-card">' +
         row("\ud83d\udc65 قائمة المتواجدين", count(r) + " شخص", "ri-members", true) +
+        (isRoomMember(r.id) ? row("🏠 عضويتي في الغرفة", "مغادرة", "ri-unjoin", true) : "") +
         (isMod ? row("\ud83d\udeab قائمة الحظر", banIds.length + " محظور", "ri-bans", true) + '<div id="ri-box-bans"></div>' : "") + '</div>' +
         '<div class="ri-sec-t">خيارات الغرفة</div><div class="ri-card">' +
         row(UI.roomSpeakerMuted ? "🔊 تشغيل السماعة" : "🔇 كتم السماعة", UI.roomSpeakerMuted ? "مكتومة" : "شغّالة", "ri-spk", true) +
@@ -9629,6 +9701,7 @@ function playGiftFull(ev) {
           };
         };
       }
+      var uj = $("ri-unjoin"); if (uj) uj.onclick = function () { if (global.confirm("تغادر عضوية الغرفة؟")) setRoomMember(r.id, false).then(function (ok) { if (ok) paint(); }); };
       var m = $("ri-members"); if (m) m.onclick = function () { presenceSheet(); };
       var sp = $("ri-spk"); if (sp) sp.onclick = function () { UI.roomSpeakerMuted = !UI.roomSpeakerMuted; applyRoomSpeakerMuteState(); paint(); };
       var ap = $("ri-appr"); if (ap) ap.onclick = function () { var nv = !r.micApprovalMode; Promise.resolve(roomRef(r.id).child("micApprovalMode").set(nv)).then(function () { r.micApprovalMode = nv; paint(); }).catch(function () { toast("تعذر التغيير"); }); };

@@ -19,7 +19,7 @@ d.querySelector("button").onclick=function(){location.reload()};d.querySelector(
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="REAL VOICE" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="preload" as="script" href="./script.js?v=285" />
+  <link rel="preload" as="script" href="./script.js?v=286" />
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 
@@ -2872,6 +2872,11 @@ img.pf2-wi{width:46px;height:46px;object-fit:contain;flex:0 0 46px;filter:drop-s
         <h3 class="sec-title">🎙️ الغرف الصوتية المباشرة</h3>
         <button class="btn sm ghost" id="refresh-rooms" type="button">🔄 تحديث</button>
       </div>
+      <div class="tabs" id="home-tabs">
+        <button class="tab active" data-htab="all" type="button">الكل</button>
+        <button class="tab" data-htab="recent" type="button">الأخير</button>
+        <button class="tab" data-htab="joined" type="button">تم الانضمام</button>
+      </div>
       <div id="home-rooms" class="rooms-grid"></div>
       <script>/* ⚡ نعرض غرف آخر فتح فوراً قبل تحميل باقي التطبيق */
       try { var h = localStorage.getItem("rv_home_snap_v1"); if (h) { document.getElementById("home-rooms").innerHTML = h; var sp = document.getElementById("splash-screen"); if (sp) sp.style.display = "none"; } } catch (e) {}
@@ -3152,6 +3157,7 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
           <span class="room-brandline" id="room-topic">استمع إلى الأغاني وتحدث معًا</span>
         </div>
       </div>
+      <button type="button" class="rv-join-btn hidden" id="room-join-btn" aria-label="انضم إلى الغرفة" title="انضم إلى الغرفة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 2.5 10.5V20a1.5 1.5 0 0 0 1.5 1.5h16a1.5 1.5 0 0 0 1.5-1.5v-9.5z" fill="#8ee6a0"/><path d="M12 10v7M8.5 13.5h7" stroke="#14532d" stroke-width="2.4" stroke-linecap="round"/></svg></button>
       <div class="rt-actions">
         <button class="icon-btn" id="room-info-top" type="button" title="معلومات الغرفة">ℹ️</button>
         <button class="btn sm red" id="room-leave-top" type="button">خروج</button>
@@ -3681,6 +3687,18 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
 #room-view #room-seats .seat.occ::before{display:none!important;content:none!important}
 #room-view #room-seats .seat.occ .seat-orb{background:transparent!important}
 </style>
+<style id="rv-room-join">
+#room-view .rv-join-btn{flex:0 0 34px;width:34px;height:34px;padding:3px;border:0;background:rgba(255,255,255,.14);border-radius:12px;cursor:pointer}
+#room-view .rv-join-btn.hidden{display:none}
+.rv-join-btn svg{width:100%;height:100%;display:block}
+.rv-join-sheet{direction:rtl;text-align:center;padding:6px 18px 20px}
+.rv-join-sheet h3{margin:4px 0 16px}
+.rv-join-photo{width:84px;height:84px;margin:0 auto 10px;border-radius:20px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:38px;background:rgba(127,127,127,.18)}
+.rv-join-photo img{width:100%;height:100%;object-fit:cover}
+.rv-join-sheet p{opacity:.75;font-size:13.5px;line-height:1.8;margin:8px 0 18px}
+.rv-join-go{width:100%;border:0;border-radius:999px;padding:13px;font:inherit;font-weight:900;font-size:16px;color:#14532d;background:linear-gradient(90deg,#d9f99d,#86efac);cursor:pointer}
+.rv-join-go:disabled{opacity:.5}
+</style>
 <script src="./roomframes.js?v=6"></script>
 <style>
 #chat-msgs .dm-row{display:flex;align-items:flex-end;gap:8px;flex-shrink:0}
@@ -3702,7 +3720,7 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
   s.onchange = function () { L.set(s.value); };
 })();
 </script>
-<script src="./script.js?v=285"></script>
+<script src="./script.js?v=286"></script>
 <script src="./promo.js?v=1"></script>
   <script src="./teenpatti.js?v=8"></script>
   <script src="./domino.js?v=1"></script>
