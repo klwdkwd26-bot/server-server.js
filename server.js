@@ -156,7 +156,7 @@ const audit = (e) => {
 };
 
 app.get("/health", (_req, res) => res.json({ ok: true, agoraAppId: agoraCreds().appId, agoraCertSet: !!agoraCreds().cert, agoraCandidates: agoraCreds().pairs.length, build: SERVER_BUILD }));
-app.get("/", (_req, res) => res.json({ ok: true, service: "real-voice", version: "2026-12-29-vip8", routes: ["/rtc-token (GET/POST)", "/initWallet", "/sendGift", "/luckySend", "/rankings", "/roomRank", "/convertDiamonds", "/buyFrame", "/buyEntrance", "/dailyCheckinStatus", "/dailyCheckin", "/buyRoomBackground", "/roomBackgroundGallery", "/buyRoomBackgroundCatalog", "/removeRoomBackground", "/admin/roomBg*", "/topupRequest", "/admin/approveTopup", "/admin/rejectTopup", "/admin/agentSet", "/admin/agentFund", "/greedylion/state", "/greedylion/bet", "/greedylion/myHistory", "/admin/greedylionStats", "/admin/agentList", "/agent/me", "/agent/lookup", "/agent/send", "/admin/superAdmin*", "/admin/bd*", "/superadmin/*"] }));
+app.get("/", (_req, res) => res.json({ ok: true, service: "real-voice", version: "2026-12-29-vip-msg", routes: ["/rtc-token (GET/POST)", "/initWallet", "/sendGift", "/luckySend", "/rankings", "/roomRank", "/convertDiamonds", "/buyFrame", "/buyEntrance", "/dailyCheckinStatus", "/dailyCheckin", "/buyRoomBackground", "/roomBackgroundGallery", "/buyRoomBackgroundCatalog", "/removeRoomBackground", "/admin/roomBg*", "/topupRequest", "/admin/approveTopup", "/admin/rejectTopup", "/admin/agentSet", "/admin/agentFund", "/greedylion/state", "/greedylion/bet", "/greedylion/myHistory", "/admin/greedylionStats", "/admin/agentList", "/agent/me", "/agent/lookup", "/agent/send", "/admin/superAdmin*", "/admin/bd*", "/superadmin/*"] }));
 
 /* ---------- Agora token ---------- */
 /* App ID في Agora مش سر (بيظهر في الكلاينت أصلاً) فبنثبّته كقيمة افتراضية.
@@ -4153,6 +4153,13 @@ app.post("/admin/vipSet", auth, adminOnly, async (req, res) => {
       if (cur && /^vip\d+$/.test(cur.id)) { up["users/" + u.uid + "/activeProfileFrame"] = null; up["publicProfiles/" + u.uid + "/activeProfileFrame"] = null; }
     }
     await db.ref().update(up);
+    /* 👑 رسالة نظام للمستخدم عند منحه VIP */
+    if (level) {
+      const perks = ["إطار VIP" + level, "شارة VIP" + level, "موجة صوت ملونة على المايك"];
+      if (level >= 5) perks.push("فقاعة دردشة خاصة داخل الغرف");
+      const body = "تم إرسال إطار VIP" + level + " لك مع مميزاته:\n• " + perks.join("\n• ") + "\nالمدة: " + (days ? days + " يوم" : "دائمة") + " 🎉";
+      await db.ref("systemMessages/" + u.uid).push({ type: "info", title: "مبروك! وصلك VIP" + level + " 👑", body, createdAt: Date.now() }).catch((e) => console.error("[vipSet] msg", e));
+    }
     audit({ action: level ? "vipSet" : "vipRemove", adminUid: req.uid, targetUid: u.uid, note: "VIP" + level + " — " + (days ? days + " يوم" : "دائم") });
     res.json({ ok: true, uid: u.uid, level });
   } catch (e) { console.error("[vipSet]", e); res.status(500).json({ ok: false, error: "تعذر تنفيذ العملية" }); }
