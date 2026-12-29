@@ -5792,7 +5792,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       var av = u.photo ? '<img src="' + esc(u.photo) + '" alt="" loading="lazy" onerror="this.style.display=\'none\';">' : '<span>' + esc(initials(u.name)) + '</span>';
       return '<div class="room-msg rv-chatrow' + (m.type === "gift" ? " gift" : "") + (vipN >= 5 && vipN <= 8 && !m.img && m.type !== "gift" && m.type !== "sticker" ? " rv-vbub" : "") + '" data-uid="' + esc(id) + '">' +
         '<div class="rv-ch-av">' + av + '</div>' +
-        '<div class="rv-ch-main"><div class="rv-ch-head"><span class="rv-ch-name">' + esc(u.name) + '</span>' +
+        '<div class="rv-ch-main"><div class="rv-ch-head"><span class="rv-ch-name' + (vipN > 0 ? ' vipn vipn' + vipN : '') + '">' + esc(u.name) + '</span>' +
         '<span class="rv-lvl ' + lvlCls + '" title="\u0627\u0644\u0645\u0633\u062a\u0648\u0649 ' + lvl + '">Lv.' + lvl + '</span>' +
         (vipN > 0 ? '<span class="rv-vipb">VIP' + vipN + '</span>' : '') + '</div>' +
         '<div class="rv-ch-body' + ((vipN >= 5 && vipN <= 8) && !m.img && m.type !== "gift" && m.type !== "sticker" ? " rv-bub" + vipN : "") + '">' + body2 + '</div></div></div>';
@@ -7032,7 +7032,8 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       var hasFrame = !!(u && u.activeProfileFrame && u.activeProfileFrame.imageUrl && (!Number(u.activeProfileFrame.expiresAt) || Number(u.activeProfileFrame.expiresAt) > Date.now()));
       var speaking = false;
       var hearts = Number((r.seatHearts && s.uid && r.seatHearts[s.uid]) || 0);
-      return '<div class="seat' + (u ? ' occ' : '') + (speaking ? ' speak' : '') + (s.locked ? ' locked' : '') + (i === 0 ? ' host' : '') + (hasFrame ? ' has-frame' : '') + '" data-seat="' + i + '" data-uid="' + esc(s.uid || '') + '"><div class="seat-orb' + (u ? "" : " empty") + (hasFrame ? " has-profile-frame" : "") + '">' + inner + "</div>" + ((s.uid && (s.muted || s.selfMuted || (s.uid === S.me.id && UI.micMuted))) ? '<span class="seat-mutebadge"></span>' : "") +
+      var vn = u ? getEffectiveVip(u) : 0;
+      return '<div class="seat' + (vn ? ' vipn vipn' + vn : '') + (u ? ' occ' : '') + (speaking ? ' speak' : '') + (s.locked ? ' locked' : '') + (i === 0 ? ' host' : '') + (hasFrame ? ' has-frame' : '') + '" data-seat="' + i + '" data-uid="' + esc(s.uid || '') + '"><div class="seat-orb' + (u ? "" : " empty") + (hasFrame ? " has-profile-frame" : "") + '">' + inner + "</div>" + ((s.uid && (s.muted || s.selfMuted || (s.uid === S.me.id && UI.micMuted))) ? '<span class="seat-mutebadge"></span>' : "") +
         '<div class="seat-name">' + (u ? esc(u.name) : (i + 1)) + '</div><div class="seat-heart">' + shortNum(hearts) + ' <i>\ud83d\udc97</i></div></div>';
     }).join("");
     if (seatsGrid && seatsGrid.__rvHtml !== seatsHtml) { seatsGrid.innerHTML = seatsHtml; seatsGrid.__rvHtml = seatsHtml; }
