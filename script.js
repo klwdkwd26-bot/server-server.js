@@ -947,8 +947,11 @@
   }
   /* ===== 🎙️ مهمة المضيف اليومية: نبضة كل دقيقة طول ما هو على المايك (حتى لو الغرفة متصغّرة) ===== */
   var hostTask = { uid: "", host: false, skip: 0, asked: 0 };
+  function hoursText(sec) { var h = Math.round(sec / 36) / 100; return h === 1 ? "ساعة" : h === 2 ? "ساعتين" : h + " ساعات"; }
   function hostTaskBtn() {
     var b = $("pf-hosttasks-btn"), own = $("pf-hostcenter-btn");
+    /* أول ما يفتح حسابه نسأل على طول، من غير ما يستنى الدورة الجاية */
+    if (own && !own.classList.contains("hidden") && !hostTask.host && Date.now() - hostTask.asked > 30000) { hostTask.skip = 0; hostTask.asked = 0; setTimeout(hostTaskTick, 0); }
     if (b) b.classList.toggle("hidden", !(own && !own.classList.contains("hidden") && hostTask.host && S.me && hostTask.uid === S.me.id));
   }
   function hostTaskTick() {
@@ -963,7 +966,7 @@
     callEconomyApi("hostTask", r ? { roomId: r.id } : {}).then(function (res) {
       if (!res || !res.ok) return;
       box.host = !!res.host; hostTaskBtn();
-      if (!res.host) { box.skip = Date.now() + 600000; return; }
+      if (!res.host) { box.skip = Date.now() + 120000; return; }
       if (res.justPaid) toast("🎉 خلصت مهمة المايك! +" + fmtCoins(res.coins) + " عملة");
       if (res.week.justPaid) toast("🏆 مكافأة الأسبوع! +" + fmtCoins(res.week.coins) + " عملة");
       if (res.send.justGranted) toast("👑 مبروك! خدت VIP1 لمدة " + res.send.days + " أيام");
@@ -987,13 +990,13 @@
     };
     callEconomyApi("hostTask", {}).then(function (t) {
       if (!t || !t.ok || !t.host) { body.textContent = (t && t.error) || "المهام للمضيفين بس"; return; }
-      var w = t.week, v = t.send, m = Math.floor(t.seconds / 60);
-      body.innerHTML =
-        card("🎙️ المايك اليومية", "ساعتين والمايك مفتوح = " + fmtCoins(t.coins) + " 🪙", t.seconds / t.goal * 100, t.done ? "✅ استلمت مكافأة النهارده" : m + " من " + t.goal / 60 + " دقيقة", t.done) +
-        card("🏆 الأسبوعية", "3 ساعات كل يوم من الاثنين للأحد = " + fmtCoins(w.coins) + " 🪙 يوم الاثنين", w.days / 7 * 100,
-          "النهارده " + Math.floor(w.todaySeconds / 60) + " من " + w.goal / 60 + " دقيقة · أيام مكتملة " + w.days + " من 7" + (w.justPaid ? "<br>✅ استلمت مكافأة الأسبوع اللي فات" : ""), w.justPaid) +
-        card("👑 هدايا اليوم", "ابعت هدايا بـ " + fmtCoins(v.goal) + " 🪙 وخد VIP1 لمدة " + v.days + " أيام", v.sent / v.goal * 100,
-          v.done ? "✅ استلمت VIP1 النهارده" : v.blocked ? "عندك VIP أعلى بالفعل" : fmtCoins(v.sent) + " من " + fmtCoins(v.goal), v.done);
+      var w = t.week, v = t.send, m = Math.floor(t.seconds / 60), h = "";
+      if (t.dailyOn) h += card("🎙️ المايك اليومية", hoursText(t.goal) + " والمايك مفتوح = " + fmtCoins(t.coins) + " 🪙", t.seconds / t.goal * 100, t.done ? "✅ استلمت مكافأة النهارده" : m + " من " + Math.round(t.goal / 60) + " دقيقة", t.done);
+      if (w.on) h += card("🏆 الأسبوعية", hoursText(w.goal) + " كل يوم من الاثنين للأحد = " + fmtCoins(w.coins) + " 🪙 يوم الاثنين", w.days / 7 * 100,
+        "النهارده " + Math.floor(w.todaySeconds / 60) + " من " + Math.round(w.goal / 60) + " دقيقة · أيام مكتملة " + w.days + " من 7" + (w.justPaid ? "<br>✅ استلمت مكافأة الأسبوع اللي فات" : ""), w.justPaid);
+      if (v.on) h += card("👑 هدايا اليوم", "ابعت هدايا بـ " + fmtCoins(v.goal) + " 🪙 وخد VIP1 لمدة " + v.days + " أيام", v.sent / v.goal * 100,
+        v.done ? "✅ استلمت VIP1 النهارده" : v.blocked ? "عندك VIP أعلى بالفعل" : fmtCoins(v.sent) + " من " + fmtCoins(v.goal), v.done);
+      body.innerHTML = h || "مفيش مهام متاحة دلوقتي";
     }).catch(function () { body.textContent = "تعذر تحميل المهام"; });
   }
 

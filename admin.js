@@ -13,7 +13,7 @@ async function run(fn){try{await fn()}catch(e){toast("تعذر التنفيذ �
 
 const SECS=[["dash","📊 نظرة عامة"],["users","👥 المستخدمون"],["bans","🚫 المحظورون"],["rooms","🎙️ الغرف"],["gifts","🎁 الهدايا"],["sounds","🔊 الأصوات"],["frames","👑 الإطارات"],["entrances","🚗 الدخوليات"],["emotions","🎭 الموشن"],["store","🛍️ إدارة المتجر"],["topup","💳 الشحن"],["agents","🧑‍💼 وكلاء الشحن"],["grant","🎁 منح إطار / دخولية"],["superadmins","🛡️ السوبر أدمن"],["gm","🏛️ المدير العام"],["bd","👥 فريق BD"],["games","🎮 الألعاب"],["checkin","📅 تسجيل الحضور"],["roombg","🌄 خلفيات الغرف"],["notif","🔔 إشعارات النظام"],["badges","🏅 الشارات"],["vip","👑 VIP"],["cup","🏆 الكاس"],["lucky","🎲 هدايا الحظ"],["banners","🖼️ البنرات"],["theme","🎨 الألوان"],["settings","⚙️ الإعدادات"],["reports","🚩 البلاغات"],["audit","📜 السجل"],["hostagency","🏢 وكالات المضيفين"],["levels","🏅 المستويات والتارجت"],["resetcoins","🧹 تصفير العملات"]];
 $("nav").innerHTML=SECS.map(s=>`<button data-go="${s[0]}">${s[1]}</button>`).join("");
-function go(k){document.querySelectorAll("[data-sec]").forEach(e=>e.classList.toggle("hidden",e.dataset.sec!==k));document.querySelectorAll("[data-go]").forEach(b=>b.classList.toggle("on",b.dataset.go===k));if(k==="cup")loadCup();if(k==="roombg"&&typeof rbLoad==="function"&&auth.currentUser)rbLoad();if(k==="notif"&&typeof nfLoad==="function"&&auth.currentUser)nfLoad();if(k==="agents"&&typeof agLoad==="function"&&auth.currentUser)agLoad();if(k==="hostagency"&&typeof haLoad==="function"&&auth.currentUser)haLoad();if(k==="superadmins"&&typeof saLoad==="function"&&auth.currentUser)saLoad();if(k==="gm"&&typeof mgLoad==="function"&&auth.currentUser)mgLoad();if(k==="grant"&&typeof grFill==="function")grFill();if(k==="bd"&&typeof btLoad==="function"&&auth.currentUser)btLoad();if(k==="games"&&typeof gmLoad==="function"&&auth.currentUser)gmLoad();if(k==="badges"&&auth.currentUser)bdLoad()}
+function go(k){document.querySelectorAll("[data-sec]").forEach(e=>e.classList.toggle("hidden",e.dataset.sec!==k));document.querySelectorAll("[data-go]").forEach(b=>b.classList.toggle("on",b.dataset.go===k));if(k==="cup")loadCup();if(k==="roombg"&&typeof rbLoad==="function"&&auth.currentUser)rbLoad();if(k==="notif"&&typeof nfLoad==="function"&&auth.currentUser)nfLoad();if(k==="agents"&&typeof agLoad==="function"&&auth.currentUser)agLoad();if(k==="hostagency"&&typeof haLoad==="function"&&auth.currentUser)haLoad();if(k==="hostagency"&&auth.currentUser)htLoad();if(k==="superadmins"&&typeof saLoad==="function"&&auth.currentUser)saLoad();if(k==="gm"&&typeof mgLoad==="function"&&auth.currentUser)mgLoad();if(k==="grant"&&typeof grFill==="function")grFill();if(k==="bd"&&typeof btLoad==="function"&&auth.currentUser)btLoad();if(k==="games"&&typeof gmLoad==="function"&&auth.currentUser)gmLoad();if(k==="badges"&&auth.currentUser)bdLoad()}
 $("nav").onclick=e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)};go("dash");
 
 $("login-btn").onclick=async()=>{
@@ -1758,3 +1758,15 @@ $("vip-apply").onclick=()=>run(async()=>{
   try{await callApi("/admin/vipSet",{user,level,days})}catch(e){return toast(e.message||"تعذر التنفيذ")}
   toast(level?`تم منح VIP${level} ✅`:"تم سحب VIP ✅");
 });
+
+/* ===== 🎯 مهام المضيف ===== */
+const HT_FIELDS={daily:["d",["hours","coins"]],weekly:["w",["hours","coins"]],send:["s",["amount","days"]]};
+function htFill(c){for(const k in HT_FIELDS){const [p,f]=HT_FIELDS[k];$("ht-"+p+"-on").checked=c[k].on;f.forEach(n=>$("ht-"+p+"-"+n).value=c[k][n])}$("ht-save").disabled=false}
+async function htLoad(){$("ht-save").disabled=true;try{htFill((await callApi("/admin/hostTasksGet")).config)}catch(e){toast(e.message||"تعذر تحميل مهام المضيف")}}
+(function(){
+  $("ht-save").disabled=true;
+  $("ht-save").onclick=async()=>{const config={};for(const k in HT_FIELDS){const [p,f]=HT_FIELDS[k];config[k]={on:$("ht-"+p+"-on").checked};f.forEach(n=>config[k][n]=Number($("ht-"+p+"-"+n).value))}
+    try{htFill((await callApi("/admin/hostTasksSet",{config})).config);toast("تم حفظ المهام ✅")}catch(e){toast(e.message||"تعذر الحفظ")}};
+  ["check","add","block","auto"].forEach(mode=>$("ht-"+mode).onclick=async()=>{const user=$("ht-user").value.trim();if(!user)return toast("اكتب ID المستخدم");
+    try{const d=await callApi("/admin/hostTasksUser",{user,mode});$("ht-info").textContent=(d.allowed?"✅ المهام ظاهرة له":"❌ المهام مش ظاهرة له")+" — "+(d.member?"منضم لوكالة مضيفين":"مش منضم لأي وكالة مضيفين")+(d.manual===true?" (ضفته يدوي)":d.manual===false?" (ممنوع يدوي)":"")}catch(e){toast(e.message||"تعذر التنفيذ")}});
+})();

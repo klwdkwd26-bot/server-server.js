@@ -134,9 +134,31 @@ async function refund(uid, parts) {
   });
 }
 try { require("./envelopes-server")({ app, db, auth, adminOnly: (q, r, n) => adminOnly(q, r, n), readWallet, patchWallet }); } catch (e) { console.error("[envelope] الملف ما اتحملش:", e.message); }
+/* 👑 لوحة التحكم لحساب المالك بس: حط إيميلك في متغير OWNER_EMAIL على Railway.
+   لو المتغير مش موجود، الصلاحية بتفضل زي ما هي (users/{uid}/isAdmin). */
+const OWNER_EMAIL = String(process.env.OWNER_EMAIL || "").trim().toLowerCase();
+let ownerPromise = null;
+function ownerUid() {
+  if (!ownerPromise) {
+    ownerPromise = admin.auth().getUserByEmail(OWNER_EMAIL).then(async (u) => {
+      if (!u.emailVerified) throw new Error("إيميل المالك مش متأكد");
+      /* المالك بياخد صلاحية الأدمن، وأي حد تاني بتتسحب منه عشان ما يكتبش في القاعدة من اللوحة */
+      const users = (await db.ref("users").orderByChild("isAdmin").equalTo(true).once("value")).val() || {};
+      const up = { ["users/" + u.uid + "/isAdmin"]: true, ["publicProfiles/" + u.uid + "/isAdmin"]: true };
+      for (const id of Object.keys(users)) if (id !== u.uid) { up["users/" + id + "/isAdmin"] = false; up["publicProfiles/" + id + "/isAdmin"] = false; console.log("[owner] سحب صلاحية الأدمن من", id); }
+      await db.ref().update(up);
+      console.log("[owner] المالك:", u.uid);
+      return u.uid;
+    });
+    ownerPromise.catch((e) => { console.error("[owner]", e.message); ownerPromise = null; });
+  }
+  return ownerPromise;
+}
+if (OWNER_EMAIL) ownerUid().catch(() => {});
 function adminOnly(req, res, next) {
-  db.ref("users/" + req.uid + "/isAdmin").once("value").then((s) => {
-    if (s.val() === true) return next();
+  const check = OWNER_EMAIL ? ownerUid().then((id) => id === req.uid) : db.ref("users/" + req.uid + "/isAdmin").once("value").then((s) => s.val() === true);
+  check.then((ok) => {
+    if (ok) return next();
     res.status(403).json({ ok: false, error: "للأدمن فقط" });
   }).catch(() => res.status(500).json({ ok: false, error: "تعذر التحقق من الصلاحية" }));
 }
@@ -264,54 +286,72 @@ app.post("/roomMember", auth, async (req, res) => {
 
 /* ---------- 🎙️ مهمة المضيف اليومية: ساعتين على المايك = 10,000 عملة ----------
    التطبيق بيبعت نبضة كل دقيقة، والسيرفر بيتأكد إن المضيف قاعد على مايك فعلاً وبيحسب الوقت بساعته هو. */
-const HOST_TASK_SEC = 2 * 3600, HOST_TASK_COINS = 10000, HOST_TASK_MAX_GAP = 150000;
-/* الأسبوعية: 3 ساعات كل يوم من الاثنين للأحد = 30,000 تتصرف من يوم الاثنين اللي بعده */
-const HOST_WEEK_SEC = 3 * 3600, HOST_WEEK_COINS = 30000;
-/* مهمة الإرسال: 5,000 عملة هدايا في اليوم = VIP1 لمدة 3 أيام تلقائي */
-const HOST_SEND_GOAL = 5000, HOST_SEND_VIP_DAYS = 3;
-async function hostSendTask(uid, today) {
+const HOST_TASK_MAX_GAP = 150000;
+/* إعدادات المهام من لوحة التحكم: app_settings/hostTasks */
+const HOST_TASK_DEF = { daily: { on: true, hours: 2, coins: 10000 }, weekly: { on: true, hours: 3, coins: 30000 }, send: { on: true, amount: 5000, days: 3 } };
+function hostTaskClean(v) {
+  const n = (x, def, min, max) => (Number.isFinite(Number(x)) && x !== "" && x !== null && Number(x) >= min && Number(x) <= max ? Number(x) : def);
+  const d = (v && v.daily) || {}, w = (v && v.weekly) || {}, s = (v && v.send) || {}, D = HOST_TASK_DEF;
+  return {
+    daily: { on: d.on !== false, hours: n(d.hours, D.daily.hours, 0.25, 24), coins: Math.floor(n(d.coins, D.daily.coins, 1, 100000000)) },
+    weekly: { on: w.on !== false, hours: n(w.hours, D.weekly.hours, 0.25, 24), coins: Math.floor(n(w.coins, D.weekly.coins, 1, 100000000)) },
+    send: { on: s.on !== false, amount: Math.floor(n(s.amount, D.send.amount, 1, 1000000000)), days: Math.floor(n(s.days, D.send.days, 1, 30)) },
+  };
+}
+const hostTaskConfig = async () => hostTaskClean(await getSetting("hostTasks", null));
+/* مين بتظهرله المهام: اختيار الأدمن اليدوي (إضافة/منع) الأول، وإلا المنضم لوكالة مضيفين */
+async function hostTaskAccess(uid) {
+  const [ov, mem] = await Promise.all([db.ref("hostTaskAccess/" + uid).once("value"), db.ref("hostMembers/" + uid).once("value")]);
+  const manual = ov.val();
+  return { manual, member: mem.exists(), allowed: typeof manual === "boolean" ? manual : mem.exists() };
+}
+/* الأسبوعية: عدد ساعات كل يوم من الاثنين للأحد، وتتصرف من يوم الاثنين اللي بعده */
+/* مهمة الإرسال: هدايا بمبلغ معين في اليوم = VIP1 تلقائي */
+async function hostSendTask(uid, today, cfg) {
   const sent = Number((await db.ref("rankings/wealth/" + rankKeys().d + "/" + uid).once("value")).val()) || 0;
   const paid = db.ref("hostVipPaid/" + uid + "/" + today);
   let justGranted = false, done = !!(await paid.once("value")).val(), blocked = false;
-  if (!done && sent >= HOST_SEND_GOAL) {
+  if (cfg.on && !done && sent >= cfg.amount) {
     const p = (await db.ref("publicProfiles/" + uid).once("value")).val() || {};
     const cur = Number(p.vip) || 0, until = Number(p.vipExpiresAt) || 0, active = cur > 0 && (!until || until > Date.now());
     if (active && (cur > 1 || !until)) blocked = true; /* عنده VIP أعلى أو دائم: ما نقللوش */
     else {
       const lock = await paid.transaction((x) => (x ? undefined : true));
       if (lock.committed) {
-        try { await db.ref().update(await vipUpdates(uid, 1, Math.max(until, Date.now() + HOST_SEND_VIP_DAYS * 86400000))); }
+        try { await db.ref().update(await vipUpdates(uid, 1, Math.max(until, Date.now() + cfg.days * 86400000))); }
         catch (e) { await paid.set(null); throw e; }
         justGranted = true;
       }
       done = true;
     }
   }
-  return { sent: Math.min(sent, HOST_SEND_GOAL), goal: HOST_SEND_GOAL, days: HOST_SEND_VIP_DAYS, done, blocked, justGranted };
+  return { on: cfg.on, sent: Math.min(sent, cfg.amount), goal: cfg.amount, days: cfg.days, done, blocked, justGranted };
 }
 const addDays = (day, n) => new Date(Date.parse(day + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 const mondayOf = (day) => addDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7));
 const hostCredit = (uid, amount) => db.ref("economy/wallets/" + uid).transaction((w) => patchWallet(w, { balance: readWallet(w).balance + amount }));
-async function hostWeekly(uid, today) {
+async function hostWeekly(uid, today, cfg) {
+  const goal = Math.round(cfg.hours * 3600);
   const thisWeek = mondayOf(today), lastWeek = addDays(thisWeek, -7);
   const all = (await db.ref("hostWeek/" + uid).once("value")).val() || {};
-  const daysDone = (start) => [0, 1, 2, 3, 4, 5, 6].filter((i) => (Number(all[addDays(start, i)]) || 0) >= HOST_WEEK_SEC * 1000).length;
+  const daysDone = (start) => [0, 1, 2, 3, 4, 5, 6].filter((i) => (Number(all[addDays(start, i)]) || 0) >= goal * 1000).length;
   let justPaid = false;
-  if (daysDone(lastWeek) === 7) {
+  if (cfg.on && daysDone(lastWeek) === 7) {
     const paid = db.ref("hostWeekPaid/" + uid + "/" + lastWeek);
     const lock = await paid.transaction((p) => (p ? undefined : true));
     if (lock.committed) {
-      try { await hostCredit(uid, HOST_WEEK_COINS); } catch (e) { await paid.set(null); throw e; }
+      try { await hostCredit(uid, cfg.coins); } catch (e) { await paid.set(null); throw e; }
       justPaid = true;
-      db.ref("economy/transactions").push({ type: "hostWeek", uid, amount: HOST_WEEK_COINS, week: lastWeek, t: admin.database.ServerValue.TIMESTAMP }).catch(() => {});
+      db.ref("economy/transactions").push({ type: "hostWeek", uid, amount: cfg.coins, week: lastWeek, t: admin.database.ServerValue.TIMESTAMP }).catch(() => {});
     }
   }
-  return { days: daysDone(thisWeek), todaySeconds: Math.min(HOST_WEEK_SEC, Math.floor((Number(all[today]) || 0) / 1000)), goal: HOST_WEEK_SEC, coins: HOST_WEEK_COINS, justPaid };
+  return { on: cfg.on, days: daysDone(thisWeek), todaySeconds: Math.min(goal, Math.floor((Number(all[today]) || 0) / 1000)), goal, coins: cfg.coins, justPaid };
 }
 app.post("/hostTask", auth, async (req, res) => {
   try {
     const uid = req.uid, rid = String((req.body && req.body.roomId) || "");
-    if (!(await db.ref("hostMembers/" + uid).once("value")).exists()) return res.json({ ok: true, host: false });
+    if (!(await hostTaskAccess(uid)).allowed) return res.json({ ok: true, host: false });
+    const cfg = await hostTaskConfig(), goalSec = Math.round(cfg.daily.hours * 3600);
     let seated = false;
     if (rid && rid.length <= 100 && !/[.#$\[\]\/]/.test(rid)) {
       const seats = (await db.ref("rooms/" + rid + "/seats").once("value")).val() || {};
@@ -333,20 +373,47 @@ app.post("/hostTask", auth, async (req, res) => {
     }
     if (!t || t.day !== day) t = { day, ms: 0, paid: false };
     let justPaid = false;
-    if (!t.paid && t.ms >= HOST_TASK_SEC * 1000) {
+    if (cfg.daily.on && !t.paid && t.ms >= goalSec * 1000) {
       /* بنحجز المكافأة الأول عشان طلبين في نفس الوقت ما يصرفوهاش مرتين */
       const lock = await ref.child("paid").transaction((p) => (p === true ? undefined : true));
       if (lock.committed) {
         try {
-          await hostCredit(uid, HOST_TASK_COINS);
+          await hostCredit(uid, cfg.daily.coins);
         } catch (e) { await ref.child("paid").set(false); throw e; }
         justPaid = true;
-        db.ref("economy/transactions").push({ type: "hostTask", uid, amount: HOST_TASK_COINS, day, t: admin.database.ServerValue.TIMESTAMP }).catch(() => {});
+        db.ref("economy/transactions").push({ type: "hostTask", uid, amount: cfg.daily.coins, day, t: admin.database.ServerValue.TIMESTAMP }).catch(() => {});
       }
       t.paid = true;
     }
-    res.json({ ok: true, host: true, seconds: Math.min(HOST_TASK_SEC, Math.floor(t.ms / 1000)), goal: HOST_TASK_SEC, coins: HOST_TASK_COINS, done: !!t.paid, justPaid, week: await hostWeekly(uid, day), send: await hostSendTask(uid, day) });
+    res.json({ ok: true, host: true, dailyOn: cfg.daily.on, seconds: Math.min(goalSec, Math.floor(t.ms / 1000)), goal: goalSec, coins: cfg.daily.coins, done: !!t.paid, justPaid, week: await hostWeekly(uid, day, cfg.weekly), send: await hostSendTask(uid, day, cfg.send) });
   } catch (e) { console.error("[hostTask]", e); res.status(500).json({ ok: false, error: "تعذر تحميل المهمة" }); }
+});
+
+/* لوحة التحكم: إعدادات مهام المضيف + إضافة/منع مستخدم */
+app.post("/admin/hostTasksGet", auth, adminOnly, async (_req, res) => {
+  try { res.json({ ok: true, config: hostTaskClean((await db.ref("app_settings/hostTasks").once("value")).val()) }); }
+  catch (e) { res.status(500).json({ ok: false, error: "تعذر التحميل" }); }
+});
+app.post("/admin/hostTasksSet", auth, adminOnly, async (req, res) => {
+  try {
+    const config = hostTaskClean(req.body && req.body.config);
+    await db.ref("app_settings/hostTasks").set(config);
+    SETTING_CACHE.delete("hostTasks");
+    audit({ action: "hostTasksSet", by: req.uid, config });
+    res.json({ ok: true, config });
+  } catch (e) { console.error("[hostTasksSet]", e); res.status(500).json({ ok: false, error: "تعذر الحفظ" }); }
+});
+app.post("/admin/hostTasksUser", auth, adminOnly, async (req, res) => {
+  try {
+    const u = await findUserByAny(req.body && req.body.user);
+    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    const mode = String((req.body && req.body.mode) || "check");
+    if (["add", "block", "auto"].includes(mode)) {
+      await db.ref("hostTaskAccess/" + u.uid).set(mode === "add" ? true : mode === "block" ? false : null);
+      audit({ action: "hostTasksUser", by: req.uid, target: u.uid, mode });
+    }
+    res.json(Object.assign({ ok: true }, await hostTaskAccess(u.uid)));
+  } catch (e) { console.error("[hostTasksUser]", e); res.status(500).json({ ok: false, error: "تعذر التنفيذ" }); }
 });
 
 app.get("/rtc-token", async (req, res) => {
