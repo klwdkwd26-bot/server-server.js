@@ -7334,6 +7334,21 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     renderRoomChat();
   }
 
+  /* حجز المقعد: بنقرا المقاعد من السيرفر نفسه. القيمة المعلّقة (فاضية، أو أنا، أو شخص متكرر على مقعد قبله
+     والشاشة بتعرض التاني ده فاضي) ما تمنعش القعدة. لو عليه حد فعلاً بنعرضه بدل ما يفضل شكله فاضي. */
+  async function claimSeat(r, i, me) {
+    var raw = (await roomRef(r.id).child("seats").once("value")).val() || {};
+    var cur = raw[i] && raw[i].uid != null ? raw[i].uid : null;
+    var dup = !!cur && Object.keys(raw).some(function (k) { return Number(k) < i && raw[k] && raw[k].uid === cur; });
+    if (cur && cur !== me && !dup) {
+      if (r.seats[i]) r.seats[i].uid = cur;
+      renderRoom();
+      return false;
+    }
+    var res = await roomRef(r.id).child("seats/" + i + "/uid").transaction(function (c) { return !c || c === me || c === cur ? me : undefined; });
+    return res.committed;
+  }
+
   async function takeSeat(i) {
     var r = getRoom(UI.roomId), me = S.me.id; if (!r || !cloud.on) return;
     var s = r.seats[i], mod = isRoomModOrOwner(r, me);
@@ -7346,8 +7361,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
         UI.pendingSeatActionAt = 0;
         oref.child("uid").onDisconnect().cancel();
         await oref.update({ uid: null, muted: false });
-        var nres = await nref.transaction(function (c) { return c == null ? me : undefined; });
-        if (!nres.committed) throw new Error("taken");
+        if (!(await claimSeat(r, i, me))) throw new Error("taken");
         UI.pendingSeatActionAt = now();
         nref.onDisconnect().set(null);
         oref.child("selfMuted").set(null).catch(function () { /* */ });
@@ -7367,8 +7381,10 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     if (!(await ensureMicPermission(false))) return; /* إذن المايك قبل الجلوس */
     UI.pendingSeatActionAt = now();
     var ref = roomRef(r.id).child("seats/" + i + "/uid");
-    var res = await ref.transaction(function (c) { return c == null ? me : undefined; });
-    if (!res.committed) { toast("\u0627\u0644\u0645\u0642\u0639\u062f \u0627\u062a\u062d\u062c\u0632"); return; }
+    var claimed = false;
+    try { claimed = await claimSeat(r, i, me); }
+    catch (e) { toast("تعذر الصعود على المايك: " + String((e && (e.code || e.message)) || "").slice(0, 40)); return; }
+    if (!claimed) { toast("المقعد عليه حد بالفعل"); return; }
     ref.onDisconnect().set(null);
     roomRef(r.id).child("seats/" + i + "/muted").set(false).catch(function () { /* */ });
     roomRef(r.id).child("seats/" + i + "/selfMuted").set(null).catch(function () { /* */ });
