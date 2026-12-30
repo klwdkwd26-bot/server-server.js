@@ -4194,6 +4194,19 @@ async function vipSetHandler(req, res) {
       if (Number(p.vip) > level && (!p.vipExpiresAt || p.vipExpiresAt > Date.now())) return res.status(400).json({ ok: false, error: "المستخدم عنده VIP أعلى" });
       req.body.days = 30;
     }
+    if (req.sa) {
+      const d = Number(req.body && req.body.days);
+      if (u.uid === req.uid) return res.status(403).json({ ok: false, error: "مينفعش تبعت VIP لحسابك" });
+      if (!(level >= 1 && level <= 5)) return res.status(403).json({ ok: false, error: "السوبر أدمن يبعت من VIP1 لـ VIP5" });
+      if (!(Number.isInteger(d) && d >= 1 && d <= 7)) return res.status(400).json({ ok: false, error: "المدة من يوم لـ 7 أيام" });
+      /* مينفعش الإرسال يقلل VIP موجود: لا مستوى أعلى ولا نفس المستوى بمدة أطول */
+      const p = (await db.ref("publicProfiles/" + u.uid).once("value")).val() || {};
+      const cur = Number(p.vip) || 0, until = Number(p.vipExpiresAt) || 0;
+      if (cur && (!until || until > Date.now())) {
+        if (cur > level) return res.status(400).json({ ok: false, error: "المستخدم عنده VIP أعلى" });
+        if (cur === level && (!until || until > saExpiry(d))) return res.status(400).json({ ok: false, error: "المستخدم عنده نفس الـ VIP لمدة أطول" });
+      }
+    }
     const days = saDays(req.body && req.body.days), expiresAt = level ? saExpiry(days) : 0;
     const up = {};
     for (let n = 1; n <= VIP_MAX; n++) up["users/" + u.uid + "/profileFrames/vip" + n] = null;
@@ -4215,11 +4228,12 @@ async function vipSetHandler(req, res) {
       const body = "تم إرسال إطار VIP" + level + " لك مع مميزاته:\n• " + perks.join("\n• ") + "\nالمدة: " + (days ? days + " يوم" : "دائمة") + " 🎉";
       await db.ref("systemMessages/" + u.uid).push({ type: "info", title: "مبروك! وصلك VIP" + level + " 👑", body, createdAt: Date.now() }).catch((e) => console.error("[vipSet] msg", e));
     }
-    audit({ action: level ? "vipSet" : "vipRemove", adminUid: req.uid, targetUid: u.uid, note: "VIP" + level + " — " + (days ? days + " يوم" : "دائم") });
+    audit({ action: req.sa ? "superAdminSendVip" : level ? "vipSet" : "vipRemove", adminUid: req.uid, targetUid: u.uid, note: "VIP" + level + " — " + (days ? days + " يوم" : "دائم") });
     res.json({ ok: true, uid: u.uid, level });
   } catch (e) { console.error("[vipSet]", e); res.status(500).json({ ok: false, error: "تعذر تنفيذ العملية" }); }
 }
 app.post("/admin/vipSet", auth, adminOnly, vipSetHandler);
+app.post("/superadmin/sendVip", auth, superAdminOnly, (req, res) => { req.sa = true; return vipSetHandler(req, res); });
 
 /* ---------- 💞 نظام CB: ارتباط بين شخصين (لشخص واحد بس) ----------
    - المرسل بيدفع 5000 عملة قبل ما الطلب يتبعت. الرفض بيرجّع الـ 5000، والقبول بيربطهم.

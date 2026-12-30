@@ -1666,7 +1666,7 @@
       '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">' + (S.me.isSuperAdmin ? "🛡️ سوبر أدمن" : "🏪 متجر BD") + '</b><button id="sa-x" type="button" style="background:none;border:0;color:#fff;font-size:22px">✕</button></div>' +
       '<input id="sa-to" inputmode="numeric" placeholder="ID المستخدم" style="' + inp + ';margin:12px 0 8px">' +
       '<div id="sa-who" style="min-height:20px;font-size:13px;opacity:.85;margin-bottom:10px"></div>' +
-      '<div style="display:flex;gap:6px;margin-bottom:12px"><button id="sa-t-frame" type="button" style="' + tabCss + '">🖼️ متجر الإطارات</button><button id="sa-t-ent" type="button" style="' + tabCss + '">🚗 متجر الدخوليات</button><button id="sa-t-bd" type="button" style="' + tabCss + '">متجر BD</button><button id="sa-t-ag" type="button" style="' + tabCss + '">🏢 الوكالات</button></div>' +
+      '<div style="display:flex;gap:6px;margin-bottom:12px"><button id="sa-t-frame" type="button" style="' + tabCss + '">🖼️ متجر الإطارات</button><button id="sa-t-ent" type="button" style="' + tabCss + '">🚗 متجر الدخوليات</button><button id="sa-t-bd" type="button" style="' + tabCss + '">متجر BD</button><button id="sa-t-ag" type="button" style="' + tabCss + '">🏢 الوكالات</button><button id="sa-t-vip" type="button" style="' + tabCss + '">👑 VIP</button></div>' +
       '<div id="sa-body"><div style="opacity:.7;text-align:center;padding:14px">جاري التحميل...</div></div></div>';
     document.body.appendChild(o);
     var close = function () { o.remove(); };
@@ -1676,7 +1676,8 @@
     if (!me.ok) { toast(me.error || "تعذر تحميل لوحة السوبر أدمن"); close(); return; }
 
     var tab = "frame", picked = "", whoBd = null;
-    if (!S.me.isSuperAdmin) { $("sa-t-bd").style.display = "none"; }
+    if (!S.me.isSuperAdmin) { $("sa-t-bd").style.display = "none"; $("sa-t-vip").style.display = "none"; }
+    var vipLv = 1, vipDays = 7;
     /* عدّاد الوكالات اللي فتحها الموظف — ظاهر دايماً فوق اللوحة */
     var cntBar = document.createElement("div");
     cntBar.style.cssText = "margin:10px 0 0;padding:8px 10px;border-radius:12px;background:#111;border:1px solid #f5b700;font-size:13px;font-weight:800;color:#ffe08a;text-align:center";
@@ -1687,7 +1688,7 @@
     setCnt(me.agStats, me.myAgencies);
     $("sa-to").parentNode.insertBefore(cntBar, $("sa-to"));
     function paintTabs() {
-      [["frame", "sa-t-frame"], ["ent", "sa-t-ent"], ["bd", "sa-t-bd"], ["ag", "sa-t-ag"]].forEach(function (t) {
+      [["frame", "sa-t-frame"], ["ent", "sa-t-ent"], ["bd", "sa-t-bd"], ["ag", "sa-t-ag"], ["vip", "sa-t-vip"]].forEach(function (t) {
         var b = $(t[1]); b.style.background = tab === t[0] ? "#f5b700" : "#2a2a38"; b.style.color = tab === t[0] ? "#222" : "#fff";
       });
     }
@@ -1777,6 +1778,7 @@
       var box = $("sa-body");
       if (tab === "ag") { paintAg(box); return; }
       box.onclick = null;
+      if (tab === "vip") { paintVip(box); return; }
       if (tab === "bd") {
         box.innerHTML = '<div style="text-align:center;margin-bottom:10px;background:#111;border:2px solid #333;border-radius:12px;padding:10px">' + (me.bdFrame ? '<img src="' + esc(me.bdFrame.imageUrl) + '" alt="" style="width:100%;height:130px;object-fit:contain">' : '') + '<div>' + RVB.bd() + '</div><div style="font-size:11px;opacity:.65;margin-top:4px">شارة + إطار BD — ' + esc(String(me.bdDays || 15)) + ' يوم</div></div>' +
           '<div style="display:flex;gap:8px"><button id="sa-bd-on" type="button" style="flex:1;padding:13px;border:0;border-radius:12px;background:#f5b700;color:#222;font-weight:800;font-size:15px">تفعيل BD</button>' +
@@ -1794,10 +1796,35 @@
       for (var i = 0; i < items.length; i++) items[i].onclick = function () { picked = this.getAttribute("data-pick"); paint(); };
       $("sa-send").onclick = send;
     }
+    function paintVip(box) {
+      var chips = function (n, sel, attr, label) {
+        var h = "";
+        for (var i = 1; i <= n; i++) h += '<button type="button" ' + attr + '="' + i + '" style="padding:11px 4px;border:0;border-radius:10px;font-weight:800;background:' + (i === sel ? "#f5b700" : "#2a2a38") + ';color:' + (i === sel ? "#222" : "#fff") + '">' + label(i) + '</button>';
+        return '<div style="display:grid;grid-template-columns:repeat(' + Math.min(n, 5) + ',minmax(0,1fr));gap:6px;margin:6px 0 12px">' + h + '</div>';
+      };
+      box.innerHTML = '<b>المستوى</b>' + chips(5, vipLv, "data-vl", function (i) { return "VIP" + i; }) +
+        '<b>المدة (أيام)</b>' + chips(7, vipDays, "data-vd", function (i) { return i; }) +
+        '<button id="sa-vip-send" type="button" style="width:100%;padding:13px;border:0;border-radius:12px;background:#f5b700;color:#222;font-weight:800;font-size:16px">إرسال VIP' + vipLv + '</button>';
+      box.onclick = function (e) {
+        var l = e.target.closest("[data-vl]"), d = e.target.closest("[data-vd]");
+        if (l) { vipLv = Number(l.getAttribute("data-vl")); paint(); }
+        else if (d) { vipDays = Number(d.getAttribute("data-vd")); paint(); }
+      };
+      $("sa-vip-send").onclick = async function () {
+        var to = $("sa-to").value.trim(), btn = this;
+        if (!to) { toast("اكتب ID المستخدم"); return; }
+        if (!global.confirm("إرسال VIP" + vipLv + " لمدة " + vipDays + " يوم إلى " + ($("sa-who").textContent || to) + " ؟")) return;
+        btn.disabled = true;
+        var r = await callEconomyApi("superadmin/sendVip", { user: to, level: vipLv, days: vipDays });
+        btn.disabled = false;
+        toast(r.ok ? "تم إرسال VIP ✅" : (r.error || "تعذر الإرسال"));
+      };
+    }
     $("sa-t-frame").onclick = function () { tab = "frame"; picked = ""; paint(); };
     $("sa-t-ent").onclick = function () { tab = "ent"; picked = ""; paint(); };
     $("sa-t-bd").onclick = function () { tab = "bd"; picked = ""; paint(); };
     $("sa-t-ag").onclick = function () { tab = "ag"; picked = ""; paint(); loadAg(); };
+    $("sa-t-vip").onclick = function () { tab = "vip"; picked = ""; paint(); };
 
     var tmr = null;
     $("sa-to").oninput = function () {
@@ -4323,6 +4350,7 @@
   function renderHome() {
     if (!S) return;
     memLoad();
+    rkCards();
     var htab = UI.htab || "all", flags = $("home-flags");
     if (flags) flags.style.display = htab === "all" ? "" : "none";
     if (htab !== "all") {
@@ -4385,9 +4413,10 @@
     }
   }
 
-  var rkcAt = 0;
+  var rkcAt = 0, rkcPaint = {};
   function rkCards() { /* أول 3 في كل كارت (ترتيب اليوم) */
-    if (Date.now() - rkcAt < 60000 || !cloud.on || !$("rkc-wealth")) return;
+    Object.keys(rkcPaint).forEach(function (k) { rkcPaint[k](); });
+    if (Date.now() - rkcAt < 60000 || !cloud.on || !UI.authReady || !$("rkc-wealth")) return;
     rkcAt = Date.now();
     ["wealth", "charm", "room"].forEach(function (k) {
       function load(p) { return callEconomyApi("rankings", { kind: k, period: p }).then(function (res) {
@@ -4395,7 +4424,7 @@
         return res;
       }); }
       load("d").then(function (res) {
-        if (!res || !res.ok) { rkcAt = 0; return; }
+        if (!res || !res.ok) { rkcAt = Date.now() - 45000; return; }
         var top = (res.rows || []).slice(0, 3);
         function paintTop() {
           $("rkc-" + k).innerHTML = [0, 1, 2].map(function (i) {
@@ -4405,7 +4434,7 @@
             return "<span>" + (r.roomPhoto ? '<img src="' + esc(r.roomPhoto) + '" alt="">' : "🎙️") + "</span>";
           }).join("");
         }
-        paintTop(); setTimeout(paintTop, 2500); /* بعد ما الأسماء والصور توصل */
+        rkcPaint[k] = paintTop; paintTop(); setTimeout(paintTop, 2500); /* بعد ما الأسماء والصور توصل */
       });
     });
   }
