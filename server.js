@@ -4181,6 +4181,22 @@ app.post("/admin/badgeSet", auth, adminOnly, async (req, res) => {
 
 /* ---------- 👑 VIP: منح/سحب من لوحة التحكم (شارة + إطار) ---------- */
 const VIP_MAX = 8, VIP_BASE = "https://prince12e.github.io/server-server.js/vip/";
+/* كتابة الـ VIP (الشارة + الإطار) — مشتركة بين المنح من اللوحة والشراء */
+async function vipUpdates(uid, level, expiresAt) {
+  const up = {};
+  for (let n = 1; n <= VIP_MAX; n++) up["users/" + uid + "/profileFrames/vip" + n] = null;
+  for (const root of ["users/", "publicProfiles/"]) { up[root + uid + "/vip"] = level; up[root + uid + "/vipExpiresAt"] = expiresAt; }
+  if (level) {
+    const frame = { id: "vip" + level, name: "إطار VIP" + level, imageUrl: (level >= 5 ? "https://klwdkwd26-bot.github.io/server-server.js/vip/" : VIP_BASE) + "frame" + level + ".gif", expiresAt, grantedAt: Date.now(), source: "vip" };
+    up["users/" + uid + "/profileFrames/vip" + level] = frame;
+    up["users/" + uid + "/activeProfileFrame"] = frame;
+    up["publicProfiles/" + uid + "/activeProfileFrame"] = frame;
+  } else {
+    const cur = (await db.ref("publicProfiles/" + uid + "/activeProfileFrame").once("value")).val();
+    if (cur && /^vip\d+$/.test(cur.id)) { up["users/" + uid + "/activeProfileFrame"] = null; up["publicProfiles/" + uid + "/activeProfileFrame"] = null; }
+  }
+  return up;
+}
 async function vipSetHandler(req, res) {
   try {
     const u = await findUserByAny(req.body && req.body.user);
@@ -4208,18 +4224,7 @@ async function vipSetHandler(req, res) {
       }
     }
     const days = saDays(req.body && req.body.days), expiresAt = level ? saExpiry(days) : 0;
-    const up = {};
-    for (let n = 1; n <= VIP_MAX; n++) up["users/" + u.uid + "/profileFrames/vip" + n] = null;
-    for (const root of ["users/", "publicProfiles/"]) { up[root + u.uid + "/vip"] = level; up[root + u.uid + "/vipExpiresAt"] = expiresAt; }
-    if (level) {
-      const frame = { id: "vip" + level, name: "إطار VIP" + level, imageUrl: (level >= 5 ? "https://klwdkwd26-bot.github.io/server-server.js/vip/" : VIP_BASE) + "frame" + level + ".gif", expiresAt, grantedAt: Date.now(), source: "vip" };
-      up["users/" + u.uid + "/profileFrames/vip" + level] = frame;
-      up["users/" + u.uid + "/activeProfileFrame"] = frame;
-      up["publicProfiles/" + u.uid + "/activeProfileFrame"] = frame;
-    } else {
-      const cur = (await db.ref("publicProfiles/" + u.uid + "/activeProfileFrame").once("value")).val();
-      if (cur && /^vip\d+$/.test(cur.id)) { up["users/" + u.uid + "/activeProfileFrame"] = null; up["publicProfiles/" + u.uid + "/activeProfileFrame"] = null; }
-    }
+    const up = await vipUpdates(u.uid, level, expiresAt);
     await db.ref().update(up);
     /* 👑 رسالة نظام للمستخدم عند منحه VIP */
     if (level) {
@@ -4233,6 +4238,38 @@ async function vipSetHandler(req, res) {
   } catch (e) { console.error("[vipSet]", e); res.status(500).json({ ok: false, error: "تعذر تنفيذ العملية" }); }
 }
 app.post("/admin/vipSet", auth, adminOnly, vipSetHandler);
+
+/* ---------- 🛒 شراء VIP بالعملات (30 يوم) ---------- */
+const VIP_PRICES = [0, 2000000, 4000000, 7000000, 12000000, 20000000, 30000000, 45000000, 60000000], VIP_BUY_DAYS = 30;
+const vipBuying = new Set(); /* يمنع الضغط مرتين يخصم مرتين */
+app.post("/buyVip", auth, async (req, res) => {
+  const uid = req.uid;
+  if (vipBuying.has(uid)) return res.status(429).json({ ok: false, error: "عملية الشراء شغالة" });
+  vipBuying.add(uid);
+  let spent = null, done = false;
+  try {
+    const level = Number(req.body && req.body.level);
+    if (!(Number.isInteger(level) && level >= 1 && level <= VIP_MAX)) return res.status(400).json({ ok: false, error: "المستوى غير متاح" });
+    const price = VIP_PRICES[level];
+    const p = (await db.ref("publicProfiles/" + uid).once("value")).val() || {};
+    const cur = Number(p.vip) || 0, until = Number(p.vipExpiresAt) || 0, active = cur > 0 && (!until || until > Date.now());
+    if (active && cur > level) return res.status(409).json({ ok: false, error: "عندك VIP أعلى بالفعل" });
+    if (active && cur === level && !until) return res.status(409).json({ ok: false, error: "عندك المستوى ده بشكل دائم" });
+    spent = await spend(uid, price);
+    if (!spent.ok) return res.status(402).json({ ok: false, code: "INSUFFICIENT", error: "رصيدك غير كافٍ لشراء VIP" + level });
+    const expiresAt = (active && cur === level ? until : Date.now()) + VIP_BUY_DAYS * 86400000; /* نفس المستوى = تجديد فوق الباقي */
+    await db.ref().update(await vipUpdates(uid, level, expiresAt));
+    done = true;
+    db.ref("users/" + uid + "/xp").transaction((c) => (Number(c) || 0) + price).catch(() => {});
+    db.ref("publicProfiles/" + uid + "/xp").transaction((c) => (Number(c) || 0) + price).catch(() => {});
+    db.ref("economy/transactions").push({ type: "vip", uid, level, price, t: admin.database.ServerValue.TIMESTAMP }).catch(() => {});
+    res.json({ ok: true, level, expiresAt, balance: spent.wallet.balance });
+  } catch (e) {
+    console.error("[buyVip]", e);
+    if (spent && spent.ok && !done) { try { await refund(uid, spent); } catch (r) { console.error("[buyVip] فشل الرد!", uid, spent, r); } }
+    res.status(500).json({ ok: false, error: "تعذر شراء VIP" });
+  } finally { vipBuying.delete(uid); }
+});
 app.post("/superadmin/sendVip", auth, superAdminOnly, (req, res) => { req.sa = true; return vipSetHandler(req, res); });
 
 /* ---------- 💞 نظام CB: ارتباط بين شخصين (لشخص واحد بس) ----------

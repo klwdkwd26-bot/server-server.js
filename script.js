@@ -9976,24 +9976,51 @@ function playGiftFull(ev) {
     if ($("nt-clear")) $("nt-clear").onclick = function () { S.notifs = []; saveLocal(); renderTop(); closeSheet(); };
   }
 
+  var VIP_PRICES = [0, 2000000, 4000000, 7000000, 12000000, 20000000, 30000000, 45000000, 60000000]; /* لازم تطابق السيرفر */
   function openVipSheet() {
     var old = $("vip-page"); if (old) old.remove();
-    var mine = getEffectiveVip(S.me), pg = document.createElement("div");
+    var mine = getEffectiveVip(S.me), shown = 1, busy = false, pg = document.createElement("div");
     pg.id = "vip-page"; pg.dir = "rtl";
     var tabs = ""; for (var i = 1; i <= 10; i++) tabs += "<button type='button' data-v='" + i + "'>VIP" + i + "</button>";
+    var card = function (cls, body, title) { return "<div class='vp-card " + cls + "'><div class='vp-art'>" + body + "</div><small>" + title + "</small></div>"; };
     pg.innerHTML = "<div class='vp-top'><button type='button' class='vp-x' aria-label='رجوع'>›</button><b>امتيازات VIP</b></div>" +
-      "<div class='vp-tabs'>" + tabs + "</div><div class='vp-body'><img class='vp-badge' alt=''><div class='vp-frame'><img alt=''></div><img class='vp-panel' alt='' style='width:min(320px,86%);height:auto;margin:10px auto'><span class='vp-wave'><i></i><i></i><i></i></span><small>موجة صوت VIP</small><p></p></div>";
+      "<div class='vp-tabs'>" + tabs + "</div><div class='vp-body'><img class='vp-badge' alt=''><div class='vp-grid'>" +
+      card("vp-frame", "<img alt=''>", "الإطار") +
+      card("vp-bdg", "<img alt=''>", "الشارة") +
+      card("", "<span class='vp-wave'><i></i><i></i><i></i></span>", "موجة صوت ملونة") +
+      card("vp-bub", "<img class='vp-panel' alt=''>", "فقاعة دردشة خاصة") +
+      "</div></div><div class='vp-buy'><div class='vp-price'><b></b><span>عملة / 30 يوم</span></div><p></p><button type='button' class='vp-go'></button></div>";
     document.body.appendChild(pg);
     function show(n) {
+      shown = n;
       pg.querySelectorAll("[data-v]").forEach(function (b) { b.classList.toggle("on", Number(b.getAttribute("data-v")) === n); });
-      pg.querySelector(".vp-badge").src = "vip/badge" + n + ".webp";
+      pg.querySelector(".vp-badge").src = pg.querySelector(".vp-bdg img").src = "vip/badge" + n + ".webp";
       pg.querySelector(".vp-frame img").src = "vip/frame" + n + ".gif";
-      var pn = pg.querySelector(".vp-panel"); pn.style.display = n >= 5 ? "block" : "none"; if (n >= 5) pn.src = "vip/panel" + n + ".webp";
+      pg.querySelector(".vp-bub").style.display = n >= 5 ? "" : "none";
+      if (n >= 5) pg.querySelector(".vp-panel").src = "vip/bubble" + n + ".webp";
       pg.querySelector(".vp-wave").style.setProperty("--vw", VIP_WAVE[n]);
-      pg.querySelector("p").textContent = mine === n ? "✅ مستواك الحالي" : "يُمنح من إدارة التطبيق";
+      pg.querySelector(".vp-price b").textContent = "🪙 " + fmtCoins(VIP_PRICES[n]);
+      pg.querySelector("p").textContent = mine === n ? "✅ مستواك الحالي" : "";
+      var go = pg.querySelector(".vp-go");
+      go.disabled = busy || mine > n;
+      go.textContent = mine > n ? "عندك VIP" + mine : (mine === n ? "تجديد VIP" : "شراء VIP") + n;
+    }
+    function buy() {
+      var n = shown;
+      if (UI.isGuest || !cloud.on) { toast("سجّل الدخول بحسابك أولاً"); return; }
+      var warn = mine && mine < n ? "\nباقي مدة VIP" + mine + " هيتلغي." : "";
+      if (!global.confirm("شراء VIP" + n + " لمدة 30 يوم مقابل " + fmtCoins(VIP_PRICES[n]) + " عملة؟" + warn)) return;
+      busy = true; show(n);
+      callEconomyApi("buyVip", { level: n }).then(function (res) {
+        busy = false;
+        if (res && res.ok) { mine = res.level; toast("مبروك! اشتريت VIP" + res.level + " 👑"); }
+        else toast((res && res.error) || "تعذر شراء VIP");
+        show(shown);
+      }).catch(function () { busy = false; show(shown); toast("تعذر شراء VIP"); });
     }
     pg.onclick = function (e) {
       if (e.target.closest(".vp-x")) return pg.remove();
+      if (e.target.closest(".vp-go")) return buy();
       var b = e.target.closest("[data-v]"); if (!b) return;
       var n = Number(b.getAttribute("data-v"));
       if (n > 8) toast("VIP" + n + " يتوفر قريباً ✨"); else show(n);
