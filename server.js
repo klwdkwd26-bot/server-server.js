@@ -4104,6 +4104,79 @@ app.post("/admin/lucky77Stats", auth, adminOnly, async (req, res) => {
   catch (e) { res.status(500).json({ ok: false, error: "تعذر تحميل الإحصائيات" }); }
 });
 
+/* ---------- 🎰 EUROPEAN ROULETTE — virtual coins, server-authoritative ---------- */
+const ROULETTE = { ROUND: 30000, BET: 20000, CHIPS: [30000,150000,300000,1500000], BOXES: ["zero","dozen1","dozen2","dozen3","red","black","odd","even"] };
+const ROULETTE_SECRET = process.env.ROULETTE_SECRET || crypto.createHash("sha256").update("realvoice-roulette|" + String(process.env.FIREBASE_SERVICE_ACCOUNT || process.env.FIREBASE_PRIVATE_KEY || "rv")).digest("hex");
+const ROULETTE_RED = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+const rouletteId = (t) => Math.floor(t / ROULETTE.ROUND);
+function rouletteResult(id) { const h = crypto.createHmac("sha256", ROULETTE_SECRET).update("roulette:" + id).digest(); return h.readUInt32BE(0) % 37; }
+function rouletteWins(box,n) { if (box === "zero") return n === 0 ? 35 : 0; if (box === "dozen1") return n >= 1 && n <= 12 ? 2 : 0; if (box === "dozen2") return n >= 13 && n <= 24 ? 2 : 0; if (box === "dozen3") return n >= 25 && n <= 36 ? 2 : 0; if (box === "red") return ROULETTE_RED.has(n) ? 1 : 0; if (box === "black") return n !== 0 && !ROULETTE_RED.has(n) ? 1 : 0; if (box === "odd") return n > 0 && n % 2 === 1 ? 1 : 0; if (box === "even") return n > 0 && n % 2 === 0 ? 1 : 0; return 0; }
+async function rouletteSettle(id) {
+  const base = "roulette/rounds/" + id, result = rouletteResult(id);
+  const lock = await db.ref(base + "/settled").transaction(v => v ? undefined : { result, at: Date.now() });
+  const settled = lock.committed ? lock.snapshot.val() : (await db.ref(base + "/settled").once("value")).val();
+  if (!settled || typeof settled.result !== "number") return null;
+  const snap = await db.ref(base + "/bets").once("value"), bets = snap.val() || {};
+  for (const [uid, data] of Object.entries(bets)) {
+    if (!data || data.paid) continue;
+    let payout = 0, stake = 0;
+    for (const [box, amount0] of Object.entries(data.items || {})) { const amount = Math.max(0, Math.floor(Number(amount0) || 0)); stake += amount; payout += amount * (rouletteWins(box, settled.result) + (rouletteWins(box, settled.result) ? 1 : 0)); }
+    const paid = await db.ref(base + "/bets/" + uid + "/paid").transaction(v => v ? undefined : true);
+    if (!paid.committed) continue;
+    try {
+      if (payout > 0) await db.ref("economy/wallets/" + uid).transaction(w => { const cur = readWallet(w); return patchWallet(w, { balance: cur.balance + payout }); });
+      await db.ref(base + "/bets/" + uid + "/win").set(payout);
+      await db.ref("roulette/userLog/" + uid + "/" + id).set({ result: settled.result, stake, payout, t: Date.now() });
+    } catch (e) { await db.ref(base + "/bets/" + uid + "/paid").set(false).catch(() => {}); throw e; }
+  }
+  await db.ref("roulette/history/" + id).set({ result: settled.result, t: settled.at || Date.now() }).catch(() => {});
+  db.ref("roulette/rounds/" + (id - 120)).remove().catch(() => {});
+  return { id, result: settled.result };
+}
+app.post("/roulette/state", auth, async (req,res) => {
+  try {
+    const now = Date.now(), id = rouletteId(now), el = now - id * ROULETTE.ROUND;
+    const cfg = (await getSetting("games/roulette", null)) || {};
+    if (cfg.enabled === false) return res.json({ ok:false, code:"DISABLED", error:"اللعبة متوقفة حالياً" });
+    const [mine, wallet, hist, betsSnap] = await Promise.all([
+      db.ref("roulette/rounds/" + id + "/bets/" + req.uid).once("value"),
+      db.ref("economy/wallets/" + req.uid).once("value"),
+      db.ref("roulette/history").orderByKey().limitToLast(10).once("value"),
+      db.ref("roulette/rounds/" + id + "/bets").once("value")
+    ]);
+    let result = null;
+    if (el >= ROULETTE.BET) result = (await rouletteSettle(id)).result;
+    const h=[]; hist.forEach(c=>{const v=c.val()||{};h.push(Number(v.result));});h.reverse();
+    const v=mine.val()||{}, my=v.items||{}, totals=[]; betsSnap.forEach(c=>{const b=c.val()||{}, total=Object.values(b.items||{}).reduce((a,x)=>a+(Number(x)||0),0);if(total)totals.push({name:String(b.name||"لاعب").slice(0,18),photo:String(b.photo||""),total});});
+    totals.sort((a,b)=>b.total-a.total);
+    res.json({ok:true,now,id,el,result,history:h,balance:readWallet(wallet.val()).balance,my,players:totals.slice(0,3)});
+  } catch(e) { console.error("[roulette/state]",e);res.status(500).json({ok:false,error:"تعذر تحميل الروليت"}); }
+});
+app.post("/roulette/bet", auth, async (req,res) => {
+  let parts=null;
+  try {
+    const cfg=(await getSetting("games/roulette",null))||{};
+    if(cfg.enabled===false)return res.status(403).json({ok:false,error:"اللعبة متوقفة حالياً"});
+    const box=String(req.body&&req.body.box||""), amount=Math.floor(Number(req.body&&req.body.amount));
+    if(!ROULETTE.BOXES.includes(box)||!ROULETTE.CHIPS.includes(amount))return res.status(400).json({ok:false,error:"اختيار الرهان غير صالح"});
+    const now=Date.now(),id=rouletteId(now),el=now-id*ROULETTE.ROUND;
+    if(el>=ROULETTE.BET-500)return res.status(409).json({ok:false,error:"انتهى وقت الرهان — استنى الجولة القادمة"});
+    const sp=await spend(req.uid,amount);if(!sp.ok)return res.status(402).json({ok:false,error:"رصيدك غير كافٍ"});parts={main:sp.main,bonus:sp.bonus};
+    if(Date.now()-id*ROULETTE.ROUND>=ROULETTE.BET){await refund(req.uid,parts);parts=null;return res.status(409).json({ok:false,error:"انتهى وقت الرهان"});}
+    const brief=await userBrief(req.uid).catch(()=>({name:"لاعب",photo:""}));
+    let over=false;
+    const tr=await db.ref("roulette/rounds/"+id+"/bets/"+req.uid).transaction(b=>{
+      over=false;b=b||{items:{},paid:false};if(b.paid){over=true;return;}
+      b.items=b.items||{};b.items[box]=(Number(b.items[box])||0)+amount;b.name=String(brief.name||"لاعب").slice(0,18);b.photo=String(brief.photo||"");
+      if(Object.values(b.items).reduce((a,x)=>a+(Number(x)||0),0)>10000000){over=true;return;}
+      return b;
+    });
+    if(!tr.committed||over){await refund(req.uid,parts);parts=null;return res.status(409).json({ok:false,error:"تعذر إضافة الرهان"});}
+    parts=null;res.json({ok:true,id,my:tr.snapshot.val().items,balance:sp.wallet.balance});
+  } catch(e){console.error("[roulette/bet]",e);if(parts)try{await refund(req.uid,parts);}catch(_){}res.status(500).json({ok:false,error:"تعذر تسجيل الرهان"});}
+});
+app.post("/roulette/myHistory", auth, async(req,res)=>{try{const s=await db.ref("roulette/userLog/"+req.uid).orderByKey().limitToLast(30).once("value"),list=[];s.forEach(c=>list.push({id:Number(c.key),...c.val()}));list.reverse();res.json({ok:true,list});}catch(e){res.status(500).json({ok:false,error:"تعذر تحميل السجل"});}});
+
 /* ---------- 🃏 TEEN PATTI — 3 خانات، كل خانة ورقة واحدة (السيرفر هو المرجع الوحيد) ----------
    - الجولة 30ث: 20ث رهان، بعدها توزيع الأوراق، والنتيجة بتتعلن عند 27.5ث.
    - كل خانة بتاخد ورقة واحدة بس من كوتشينة 52 ورقة مخلوطة عشوائياً (HMAC سري + رقم الجولة).
