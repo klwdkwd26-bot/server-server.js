@@ -169,7 +169,7 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
   };
 
   /* ================= قائمة الألعاب ================= */
-  var BUILTIN = { domino: { name: "دومنة", icon: "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2222%22%20fill%3D%22%235b2fa8%22/%3E%3Cg%20transform%3D%22rotate%2814%2050%2050%29%22%3E%3Crect%20x%3D%2229%22%20y%3D%2211%22%20width%3D%2242%22%20height%3D%2278%22%20rx%3D%228%22%20fill%3D%22%23fffaf0%22/%3E%3Cpath%20d%3D%22M34%2050h32%22%20stroke%3D%22%238a7f6a%22%20stroke-width%3D%223%22/%3E%3Cg%20fill%3D%22%231b1430%22%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2222%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2240%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2231%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2260%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2278%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2278%22%20r%3D%225%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E", open: function () { if (window.RVDomino) window.RVDomino.open(); } }, lucky77: { name: "LUCKY 77", icon: IMG.icon, open: openLucky }, greedylion: { name: "GREEDYLION", icon: GD_IMG.icon, open: openGreedyLion }, teenpatti: { name: "TEEN PATTI", get icon() { return window.RV_TEEN_ICON || ""; }, open: function () { if (window.openTeenPatti) window.openTeenPatti(); } }, crash: { name: "ROCKET CRASH", icon: "https://klwdkwd26-bot.github.io/server-server.js/rv-f129761efb.webp", open: function () { window.openRocketCrash(); } }, olympus: { name: "GATES OF OLYMPUS", icon: "./assets/olympus/logo.png", open: function () { if (window.RVOlympus) window.RVOlympus.open(); } }, roulette: { name: "ROULETTE", icon: "./assets/roulette-icon.png", open: function () { if (window.RVRoulette) window.RVRoulette.open(); } } };
+  var BUILTIN = { domino: { name: "دومنة", icon: "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2222%22%20fill%3D%22%235b2fa8%22/%3E%3Cg%20transform%3D%22rotate%2814%2050%2050%29%22%3E%3Crect%20x%3D%2229%22%20y%3D%2211%22%20width%3D%2242%22%20height%3D%2278%22%20rx%3D%228%22%20fill%3D%22%23fffaf0%22/%3E%3Cpath%20d%3D%22M34%2050h32%22%20stroke%3D%22%238a7f6a%22%20stroke-width%3D%223%22/%3E%3Cg%20fill%3D%22%231b1430%22%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2222%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2240%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2231%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2260%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2278%22%20r%3D%225%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2278%22%20r%3D%225%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E", open: function () { if (window.RVDomino) window.RVDomino.open(); } }, lucky77: { name: "LUCKY 77", icon: IMG.icon, open: openLucky }, greedylion: { name: "GREEDYLION", icon: GD_IMG.icon, open: openGreedyLion }, teenpatti: { name: "TEEN PATTI", get icon() { return window.RV_TEEN_ICON || ""; }, open: function () { if (window.openTeenPatti) window.openTeenPatti(); } }, crash: { name: "ROCKET CRASH", icon: "https://klwdkwd26-bot.github.io/server-server.js/rv-f129761efb.webp", open: function () { window.openRocketCrash(); } }, olympus: { name: "GATES OF OLYMPUS", icon: "./assets/olympus/logo.png", open: function () { if (window.RVOlympus) window.RVOlympus.open(); } } };
   function gamesCfg() {
     var s = B.settings() || {}, g = s.games, out = [];
     if (g && typeof g === "object") {
@@ -186,7 +186,6 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
     if (!g || typeof g !== "object" || !g.greedylion) out.push({ id: "greedylion", name: BUILTIN.greedylion.name, icon: BUILTIN.greedylion.icon, order: 2, soon: false, b: BUILTIN.greedylion });
     if (!g || typeof g !== "object" || !g.domino) out.push({ id: "domino", name: BUILTIN.domino.name, icon: BUILTIN.domino.icon, order: 5, soon: false, b: BUILTIN.domino });
     if (!g || typeof g !== "object" || !g.olympus) out.push({ id: "olympus", name: BUILTIN.olympus.name, icon: BUILTIN.olympus.icon, order: 6, soon: false, b: BUILTIN.olympus });
-    if (!g || typeof g !== "object" || !g.roulette) out.push({ id: "roulette", name: BUILTIN.roulette.name, icon: BUILTIN.roulette.icon, order: 7, soon: false, b: BUILTIN.roulette });
     out.sort(function (a, b) { return a.order - b.order; });
     return out;
   }
@@ -1239,7 +1238,6 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
     try { if (window.RVDomino && window.RVDomino.close()) return true; } catch (e) { /* */ }
     try { if (window.RVTeen && window.RVTeen.close()) return true; } catch (e) { /* */ }
     if (GD.on) { if (!gdCloseSub()) closeGreedyLion(); return true; }
-    if (window.RVRoulette && window.RVRoulette.close && window.RVRoulette.close()) return true;
     if (cancelWait()) return true;
     var m = $("rvg-menu"); if (m && m.classList.contains("on")) { m.classList.remove("on"); return true; }
     var r = $("rvg-res"); if (r && r.classList.contains("on")) { r.classList.remove("on"); return true; }
@@ -1247,5 +1245,5 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
     return closeList();
   }
 
-  window.RVGames = { icon: function (k) { var g = gamesCfg().filter(function (x) { return x.id === k; })[0]; return (g && g.icon) || (BUILTIN[k] && BUILTIN[k].icon) || ""; }, open: openList, close: closeTop, openLucky: openLucky, openGreedyLion: openGreedyLion, openRoulette: function(){ if(window.RVRoulette) window.RVRoulette.open(); }, symImg: function (k) { return (SYM[k] && SYM[k].img) || ""; } };
+  window.RVGames = { icon: function (k) { var g = gamesCfg().filter(function (x) { return x.id === k; })[0]; return (g && g.icon) || (BUILTIN[k] && BUILTIN[k].icon) || ""; }, open: openList, close: closeTop, openLucky: openLucky, openGreedyLion: openGreedyLion, symImg: function (k) { return (SYM[k] && SYM[k].img) || ""; } };
 })();
