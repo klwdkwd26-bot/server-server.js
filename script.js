@@ -945,6 +945,58 @@
       var m2 = await callEconomyApi("agent/me", {}); if (m2.ok) fillLog(m2);
     };
   }
+  /* ===== 🎙️ مهمة المضيف اليومية: نبضة كل دقيقة طول ما هو على المايك (حتى لو الغرفة متصغّرة) ===== */
+  var hostTask = { uid: "", host: false, skip: 0, asked: 0 };
+  function hostTaskBtn() {
+    var b = $("pf-hosttasks-btn"), own = $("pf-hostcenter-btn");
+    if (b) b.classList.toggle("hidden", !(own && !own.classList.contains("hidden") && hostTask.host && S.me && hostTask.uid === S.me.id));
+  }
+  function hostTaskTick() {
+    if (!cloud.on || UI.isGuest || !UI.authReady || !S || !S.me) return;
+    var uid = S.me.id;
+    if (hostTask.uid !== uid) hostTask = { uid: uid, host: false, skip: 0, asked: 0 };
+    var box = hostTask;
+    if (Date.now() < box.skip) return;
+    var r = (S.rooms || []).filter(function (x) { return x && x.seats && x.seats.some(function (s) { return s && s.uid === uid; }); })[0];
+    if (!r && Date.now() - box.asked < 290000) return; /* مش على المايك: كل 5 دقايق كفاية */
+    box.asked = Date.now();
+    callEconomyApi("hostTask", r ? { roomId: r.id } : {}).then(function (res) {
+      if (!res || !res.ok) return;
+      box.host = !!res.host; hostTaskBtn();
+      if (!res.host) { box.skip = Date.now() + 600000; return; }
+      if (res.justPaid) toast("🎉 خلصت مهمة المايك! +" + fmtCoins(res.coins) + " عملة");
+      if (res.week.justPaid) toast("🏆 مكافأة الأسبوع! +" + fmtCoins(res.week.coins) + " عملة");
+      if (res.send.justGranted) toast("👑 مبروك! خدت VIP1 لمدة " + res.send.days + " أيام");
+    }).catch(function () { /* */ });
+  }
+  setTimeout(hostTaskTick, 8000); setInterval(hostTaskTick, 60000);
+
+  function openHostTasks() {
+    var old = $("ht-sheet"); if (old) old.remove();
+    var o = document.createElement("div"); o.id = "ht-sheet";
+    o.style.cssText = "position:fixed;inset:0;z-index:9998;background:#150a2b;color:#fff;direction:rtl;font-family:inherit;display:flex;flex-direction:column";
+    o.innerHTML = '<div style="padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">🎯 مهام المضيف</b><button id="ht-back" type="button" style="background:none;border:0;color:#fff;font-size:34px;width:44px">‹</button></div>' +
+      '<div id="ht-body" style="flex:1;overflow:auto;padding:4px 14px 20px">جاري التحميل...</div>';
+    document.body.appendChild(o);
+    $("ht-back").onclick = function () { o.remove(); };
+    var body = $("ht-body");
+    var card = function (title, text, pct, state, done) {
+      return '<div style="background:#24124a;border:1px solid rgba(255,215,106,.4);border-radius:18px;padding:14px;margin-bottom:12px"><b style="font-size:16px;color:#ffd76a">' + title + '</b><div style="margin:8px 0">' + text + '</div>' +
+        '<div style="height:10px;border-radius:8px;background:rgba(255,255,255,.12);overflow:hidden"><div style="height:100%;width:' + Math.min(100, pct) + '%;background:linear-gradient(90deg,#ffe58a,#ffb800)"></div></div>' +
+        '<div style="margin-top:8px;font-weight:700;color:' + (done ? "#5be39a" : "#c9b8ee") + '">' + state + '</div></div>';
+    };
+    callEconomyApi("hostTask", {}).then(function (t) {
+      if (!t || !t.ok || !t.host) { body.textContent = (t && t.error) || "المهام للمضيفين بس"; return; }
+      var w = t.week, v = t.send, m = Math.floor(t.seconds / 60);
+      body.innerHTML =
+        card("🎙️ المايك اليومية", "ساعتين والمايك مفتوح = " + fmtCoins(t.coins) + " 🪙", t.seconds / t.goal * 100, t.done ? "✅ استلمت مكافأة النهارده" : m + " من " + t.goal / 60 + " دقيقة", t.done) +
+        card("🏆 الأسبوعية", "3 ساعات كل يوم من الاثنين للأحد = " + fmtCoins(w.coins) + " 🪙 يوم الاثنين", w.days / 7 * 100,
+          "النهارده " + Math.floor(w.todaySeconds / 60) + " من " + w.goal / 60 + " دقيقة · أيام مكتملة " + w.days + " من 7" + (w.justPaid ? "<br>✅ استلمت مكافأة الأسبوع اللي فات" : ""), w.justPaid) +
+        card("👑 هدايا اليوم", "ابعت هدايا بـ " + fmtCoins(v.goal) + " 🪙 وخد VIP1 لمدة " + v.days + " أيام", v.sent / v.goal * 100,
+          v.done ? "✅ استلمت VIP1 النهارده" : v.blocked ? "عندك VIP أعلى بالفعل" : fmtCoins(v.sent) + " من " + fmtCoins(v.goal), v.done);
+    }).catch(function () { body.textContent = "تعذر تحميل المهام"; });
+  }
+
   /* ===== 🎯 مركز المضيف: التارجت الشهري + تحويل لوكيل شحن ===== */
   async function openHostCenter() {
     var old = $("hc-sheet"); if (old) old.remove();
@@ -4069,9 +4121,15 @@
     room.msgs = room.msgs.concat([m]).slice(-100);
     if (UI.roomId === room.id) renderRoomChat();
   }
+  /* لو عنصر النافذة السفلية مش موجود في الصفحة لأي سبب، بنعمله من جديد بدل ما صندوق الهدايا يقع */
+  function ensureSheetNodes() {
+    var sc = $("scrim"), sh = $("sheet");
+    if (!sc) { console.warn("[sheet] scrim was missing"); sc = document.createElement("div"); sc.id = "scrim"; sc.addEventListener("click", closeSheet); document.body.appendChild(sc); }
+    if (!sh) { console.warn("[sheet] sheet was missing"); sh = document.createElement("div"); sh.id = "sheet"; document.body.appendChild(sh); }
+    return [sh, sc];
+  }
   function openSheet(html) {
-    var sh = $("sheet"), sc = $("scrim");
-    if (!sh || !sc) return;
+    var nodes = ensureSheetNodes(), sh = nodes[0], sc = nodes[1];
     sh.classList.remove("gift-sheet", "prof-sheet", "room-info-sheet", "rvp-sheet");
     sh.innerHTML = '<div class="sheet-handle"></div>' + html;
     sh.classList.add("open"); sc.classList.add("open");
@@ -4094,6 +4152,7 @@
     if ((e = $("rv-exit-dlg"))) push(e, function () { rvExitClose(); return true; });
     if ((e = $("cr")) && shown(e)) push(e, function () { return !!(global.RVCrash && global.RVCrash.close()); });
     if ((e = $("agent-sheet"))) push(e, function () { return clickIn(e, "#ag-x"); });
+    if ((e = $("ht-sheet"))) push(e, function () { return clickIn(e, "#ht-back"); });
     if ((e = $("ha-sheet"))) push(e, function () { return clickIn(e, "#ha-back"); });
     if ((e = $("sa-sheet"))) push(e, function () { return clickIn(e, "#sa-x"); });
     if ((e = $("rc-page"))) push(e, function () { closeRoomCreatePage(); return true; });
@@ -5828,6 +5887,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     $("pf-agent-btn").classList.toggle("hidden", !(u.isAgent || (u.id === S.me.id && S.me.isAgent)));
     if ($("pf-agency-btn")) $("pf-agency-btn").classList.toggle("hidden", !(u.id === S.me.id && !UI.isGuest));
     if ($("pf-hostcenter-btn")) $("pf-hostcenter-btn").classList.toggle("hidden", !(u.id === S.me.id && !UI.isGuest));
+    hostTaskBtn();
     if ($("pf-superadmin-btn")) $("pf-superadmin-btn").classList.toggle("hidden", !(u.id === S.me.id && (S.me.isSuperAdmin || bdBadgeOf(S.me.id))));
     if ($("pf-gm-btn")) $("pf-gm-btn").classList.toggle("hidden", !(u.id === S.me.id && S.me.isGM));
     if ($("pf-sid-btn")) $("pf-sid-btn").classList.toggle("hidden", !(u.id === S.me.id && S.me.isAdmin));
@@ -6894,6 +6954,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     on("pf-agent-btn", function () { openAgentPanel(); });
     on("pf-agency-btn", function () { openHostAgency(); });
     on("pf-hostcenter-btn", function () { openHostCenter(); });
+    on("pf-hosttasks-btn", function () { openHostTasks(); });
     on("pf-superadmin-btn", function () { openSuperAdminPanel(); });
     on("pf-gm-btn", function () { openGmPanel(); });
     on("pf-sid-btn", function () { openSidPanel(); });

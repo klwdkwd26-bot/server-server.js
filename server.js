@@ -262,6 +262,93 @@ app.post("/roomMember", auth, async (req, res) => {
   } catch (e) { console.error("[roomMember]", e); res.status(500).json({ ok: false, error: "تعذر تنفيذ العملية" }); }
 });
 
+/* ---------- 🎙️ مهمة المضيف اليومية: ساعتين على المايك = 10,000 عملة ----------
+   التطبيق بيبعت نبضة كل دقيقة، والسيرفر بيتأكد إن المضيف قاعد على مايك فعلاً وبيحسب الوقت بساعته هو. */
+const HOST_TASK_SEC = 2 * 3600, HOST_TASK_COINS = 10000, HOST_TASK_MAX_GAP = 150000;
+/* الأسبوعية: 3 ساعات كل يوم من الاثنين للأحد = 30,000 تتصرف من يوم الاثنين اللي بعده */
+const HOST_WEEK_SEC = 3 * 3600, HOST_WEEK_COINS = 30000;
+/* مهمة الإرسال: 5,000 عملة هدايا في اليوم = VIP1 لمدة 3 أيام تلقائي */
+const HOST_SEND_GOAL = 5000, HOST_SEND_VIP_DAYS = 3;
+async function hostSendTask(uid, today) {
+  const sent = Number((await db.ref("rankings/wealth/" + rankKeys().d + "/" + uid).once("value")).val()) || 0;
+  const paid = db.ref("hostVipPaid/" + uid + "/" + today);
+  let justGranted = false, done = !!(await paid.once("value")).val(), blocked = false;
+  if (!done && sent >= HOST_SEND_GOAL) {
+    const p = (await db.ref("publicProfiles/" + uid).once("value")).val() || {};
+    const cur = Number(p.vip) || 0, until = Number(p.vipExpiresAt) || 0, active = cur > 0 && (!until || until > Date.now());
+    if (active && (cur > 1 || !until)) blocked = true; /* عنده VIP أعلى أو دائم: ما نقللوش */
+    else {
+      const lock = await paid.transaction((x) => (x ? undefined : true));
+      if (lock.committed) {
+        try { await db.ref().update(await vipUpdates(uid, 1, Math.max(until, Date.now() + HOST_SEND_VIP_DAYS * 86400000))); }
+        catch (e) { await paid.set(null); throw e; }
+        justGranted = true;
+      }
+      done = true;
+    }
+  }
+  return { sent: Math.min(sent, HOST_SEND_GOAL), goal: HOST_SEND_GOAL, days: HOST_SEND_VIP_DAYS, done, blocked, justGranted };
+}
+const addDays = (day, n) => new Date(Date.parse(day + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+const mondayOf = (day) => addDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7));
+const hostCredit = (uid, amount) => db.ref("economy/wallets/" + uid).transaction((w) => patchWallet(w, { balance: readWallet(w).balance + amount }));
+async function hostWeekly(uid, today) {
+  const thisWeek = mondayOf(today), lastWeek = addDays(thisWeek, -7);
+  const all = (await db.ref("hostWeek/" + uid).once("value")).val() || {};
+  const daysDone = (start) => [0, 1, 2, 3, 4, 5, 6].filter((i) => (Number(all[addDays(start, i)]) || 0) >= HOST_WEEK_SEC * 1000).length;
+  let justPaid = false;
+  if (daysDone(lastWeek) === 7) {
+    const paid = db.ref("hostWeekPaid/" + uid + "/" + lastWeek);
+    const lock = await paid.transaction((p) => (p ? undefined : true));
+    if (lock.committed) {
+      try { await hostCredit(uid, HOST_WEEK_COINS); } catch (e) { await paid.set(null); throw e; }
+      justPaid = true;
+      db.ref("economy/transactions").push({ type: "hostWeek", uid, amount: HOST_WEEK_COINS, week: lastWeek, t: admin.database.ServerValue.TIMESTAMP }).catch(() => {});
+    }
+  }
+  return { days: daysDone(thisWeek), todaySeconds: Math.min(HOST_WEEK_SEC, Math.floor((Number(all[today]) || 0) / 1000)), goal: HOST_WEEK_SEC, coins: HOST_WEEK_COINS, justPaid };
+}
+app.post("/hostTask", auth, async (req, res) => {
+  try {
+    const uid = req.uid, rid = String((req.body && req.body.roomId) || "");
+    if (!(await db.ref("hostMembers/" + uid).once("value")).exists()) return res.json({ ok: true, host: false });
+    let seated = false;
+    if (rid && rid.length <= 100 && !/[.#$\[\]\/]/.test(rid)) {
+      const seats = (await db.ref("rooms/" + rid + "/seats").once("value")).val() || {};
+      seated = Object.values(seats).some((s) => s && s.uid === uid && !s.muted && !s.selfMuted); /* المايك لازم يكون مفتوح */
+    }
+    const now = Date.now(), day = dayKey(now), ref = db.ref("hostTasks/" + uid);
+    let t;
+    if (seated) {
+      const r = await ref.transaction((c) => {
+        const x = c && c.day === day ? c : { day, ms: 0, last: 0, paid: false };
+        const gap = now - (x.last || 0);
+        return { day, ms: (x.ms || 0) + (x.last && gap > 0 && gap <= HOST_TASK_MAX_GAP ? gap : 0), last: now, paid: !!x.paid };
+      });
+      t = r.snapshot.val();
+      await db.ref("hostWeek/" + uid + "/" + day).set(t.ms);
+    } else {
+      t = (await ref.once("value")).val();
+      if (rid && t) await ref.child("last").set(0); /* المايك مقفول: الوقت ده ما يتحسبش */
+    }
+    if (!t || t.day !== day) t = { day, ms: 0, paid: false };
+    let justPaid = false;
+    if (!t.paid && t.ms >= HOST_TASK_SEC * 1000) {
+      /* بنحجز المكافأة الأول عشان طلبين في نفس الوقت ما يصرفوهاش مرتين */
+      const lock = await ref.child("paid").transaction((p) => (p === true ? undefined : true));
+      if (lock.committed) {
+        try {
+          await hostCredit(uid, HOST_TASK_COINS);
+        } catch (e) { await ref.child("paid").set(false); throw e; }
+        justPaid = true;
+        db.ref("economy/transactions").push({ type: "hostTask", uid, amount: HOST_TASK_COINS, day, t: admin.database.ServerValue.TIMESTAMP }).catch(() => {});
+      }
+      t.paid = true;
+    }
+    res.json({ ok: true, host: true, seconds: Math.min(HOST_TASK_SEC, Math.floor(t.ms / 1000)), goal: HOST_TASK_SEC, coins: HOST_TASK_COINS, done: !!t.paid, justPaid, week: await hostWeekly(uid, day), send: await hostSendTask(uid, day) });
+  } catch (e) { console.error("[hostTask]", e); res.status(500).json({ ok: false, error: "تعذر تحميل المهمة" }); }
+});
+
 app.get("/rtc-token", async (req, res) => {
   let isUser = false;
   try {
