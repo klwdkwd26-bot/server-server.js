@@ -1,7 +1,9 @@
-/* 🎉 إعلان الترحيب: بعد تسجيل الدخول، وكل ما المستخدم يرجع للتطبيق */
+/* 🎉 إعلان الترحيب: مرة واحدة مع فتح التطبيق */
 (function () {
   "use strict";
-  var SECONDS = 3, el = null, timer = null, shownThisLoad = false, wasHidden = false, pickingFile = false;
+  var SECONDS = 3, el = null, timer = null, shownThisLoad = false;
+  /* مرة واحدة لكل فتحة للتطبيق، حتى لو الصفحة اتعمل لها تحديث من جوه */
+  try { shownThisLoad = sessionStorage.getItem("rv_ad_shown") === "1"; } catch (e) { /* */ }
 
   var css = "#rv-ad{position:fixed;inset:0;z-index:2147483647;background:#2a0a5e;direction:rtl;font-family:inherit;touch-action:none}" +
     "#rv-ad img{width:100%;height:100%;object-fit:contain;display:block;cursor:pointer}" +
@@ -28,6 +30,7 @@
   function show() {
     if (el || !document.body) return;
     shownThisLoad = true;
+    try { sessionStorage.setItem("rv_ad_shown", "1"); } catch (e) { /* */ }
     if (!document.getElementById("rv-ad-css")) {
       var s = document.createElement("style"); s.id = "rv-ad-css"; s.textContent = css; document.head.appendChild(s);
     }
@@ -53,24 +56,9 @@
 
   function loggedIn() { try { return !!localStorage.getItem("rv_last_uid"); } catch (e) { return false; } }
 
-  /* اختيار صورة من الموبايل بيخفي التطبيق للحظة: ده مش خروج */
-  function markPicker(t) {
-    if (t && t.type === "file") { pickingFile = true; }
-  }
-  document.addEventListener("click", function (e) { markPicker(e.target); }, true);
-  var nativeClick = HTMLInputElement.prototype.click;
-  HTMLInputElement.prototype.click = function () { markPicker(this); return nativeClick.apply(this, arguments); };
-  document.addEventListener("pointerdown", function () { pickingFile = false; }, true);
-
+  /* الرجوع من تطبيق تاني ما بيظهرش البانر؛ لو كان مفتوح وإنت خرجت بيتقفل */
   document.addEventListener("visibilitychange", function () {
-    if (document.hidden) {
-      wasHidden = true;
-      if (el && el.querySelector("img")) close();
-    } else if (wasHidden) {
-      wasHidden = false;
-      if (pickingFile) { pickingFile = false; return; }
-      if (loggedIn()) show();
-    }
+    if (document.hidden && el && el.querySelector("img")) close();
   });
 
   window.rvAd = {
@@ -78,5 +66,5 @@
     afterLogin: function () { if (!shownThisLoad) show(); }
   };
 
-  if (loggedIn()) show();
+  if (loggedIn() && !shownThisLoad) show();
 })();
