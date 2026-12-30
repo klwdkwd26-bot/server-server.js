@@ -1348,10 +1348,10 @@
         h = '<div style="border-radius:20px;padding:18px;color:#fff;background:linear-gradient(135deg,#0a3fd8,#25b9ff);display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div style="display:flex;align-items:center;gap:12px">' + agPhoto(a, 60) + '<div><b style="font-size:22px">' + esc(a.name || "الوكالة") + '</b> ' + flag(a.country) + '<div style="margin-top:6px;opacity:.95">ID: ' + (a.agencyId || "-") + '</div><div>عدد المضيفين: ' + (D.hosts || []).length + '/' + D.config.maxHosts + '</div></div></div>' +
           '<button type="button" data-a="go" data-v="manage" style="border:0;border-radius:24px;padding:12px 26px;background:#ffa726;color:#fff;font-weight:800">إدارة</button></div>' + targetCard() + hostsCard() + termsCard() +
           '<div style="' + CARD + '"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">الرصيد المتاح</b><button type="button" data-a="go" data-v="ledger" style="background:none;border:0;color:#ef4444;text-decoration:underline">سجل التغييرات</button></div>' +
-          '<div style="font-size:34px;font-weight:900;margin:8px 0 14px">' + money(a.balance) + '</div>' +
+          '<div style="font-size:34px;font-weight:900;margin:8px 0 14px">' + money(a.balance) + '</div><div style="color:#888;font-size:13px;margin:-8px 0 12px">عمولتك $2 على كل مليون يقفله أي مضيف عندك أو تقفله انت، وبتنزل هنا تلقائي.</div>' +
           [["دخل الوكيل لهذا الشهر", money(a.monthIn)], ["إجمالي السحوبات لهذا الشهر", money(a.monthOut)], ["المبلغ بانتظار التأكيد", money(a.pending)]].map(function (r) { return '<div style="display:flex;justify-content:space-between;padding:13px 0;border-top:1px solid #eee;color:#666"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>'; }).join("") +
           [["دخل المضيف وسحب المضيف", "flow"], ["حساب المضيف وسحب المضيف", "hostacc"]].map(function (r) { return '<button type="button" data-a="go" data-v="' + r[1] + '" style="display:flex;justify-content:space-between;width:100%;background:none;border:0;border-top:1px solid #eee;padding:13px 0;color:#666;font-size:inherit"><span>' + r[0] + '</span><span>‹</span></button>'; }).join("") + '</div>' +
-          '<button type="button" data-a="toagent" style="' + BTN + 'background:#5b9bff;color:#fff">السحب إلى حساب وكيل العملات</button>' +
+          '<button type="button" data-a="toagent" style="' + BTN + 'background:#5b9bff;color:#fff">تحويل لوكيل شحن</button>' +
           '<button type="button" data-a="go" data-v="withdraw" style="' + BTN + 'background:#ffa726;color:#fff">السحب إلى حسابي</button>' +
           '<button type="button" data-a="go" data-v="exchange" style="' + BTN + 'background:#fff;color:#f59e0b;border:1.5px solid #ffa726">استبدال العملات</button>';
       } else if (pg === "manage") {
@@ -1414,7 +1414,7 @@
       if (okMsg) toast(okMsg); await load(); view(); return r;
     }
     /* قايمة وكلاء الشحن المعتمدين من لوحة التحكم */
-    async function chargeAgentList(usd) {
+    async function chargeAgentList(usd, commission) {
       rvwStyle();
       var m = document.createElement("div");
       m.className = "rvw"; m.style.zIndex = "10002";
@@ -1433,7 +1433,7 @@
         if (!a) return;
         var wa = await rvAskWhatsapp(a, usd); if (!wa) return;
         busy = true;
-        var rc = await call("hostAgency/cashout", { agent: a.uid, whatsapp: wa });
+        var rc = await call(commission ? "hostAgency/toAgent" : "hostAgency/cashout", { agent: a.uid, whatsapp: wa, usd: usd });
         busy = false;
         if (rc) { m.remove(); toast("تم تحويل " + money(rc.usd) + " لوكيل الشحن ✅"); }
       };
@@ -1486,8 +1486,11 @@
         return chargeAgentList(D.target.claimable);
       }
       if (a === "toagent") {
-        var f2 = await ask("السحب إلى حساب وكيل العملات", [{ ph: "المبلغ بالدولار", type: "number", mode: "decimal" }]); if (!f2 || !(Number(f2[0]) > 0)) return;
-        var r3 = await call("hostAgency/toAgent", { usd: Number(f2[0]) }); if (r3) toast("تم التحويل ✅ +" + fmtCoins(r3.coins) + " عملة لرصيد الوكيل"); return;
+        var f2 = await ask("المبلغ اللي هتحوله لوكيل الشحن", [{ ph: "المبلغ بالدولار", type: "number", mode: "decimal" }]); if (!f2) return;
+        var amt = Math.round(Number(f2[0]) * 100) / 100;
+        if (!(amt > 0)) return toast("اكتب مبلغ صحيح");
+        if (amt > a0.balance) return toast("المبلغ أكبر من الرصيد المتاح");
+        return chargeAgentList(amt, true);
       }
       if (a === "bind") {
         var m = D.config.methods.filter(function (x) { return x.id === v; })[0], cur = (a0.payout || {})[v] || {};
