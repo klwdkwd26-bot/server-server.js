@@ -4155,6 +4155,7 @@
     if ((e = $("rv-exit-dlg"))) push(e, function () { rvExitClose(); return true; });
     if ((e = $("cr")) && shown(e)) push(e, function () { return !!(global.RVCrash && global.RVCrash.close()); });
     if ((e = $("agent-sheet"))) push(e, function () { return clickIn(e, "#ag-x"); });
+    if ((e = $("adm-sheet"))) push(e, function () { return clickIn(e, "#adm-close"); });
     if ((e = $("ht-sheet"))) push(e, function () { return clickIn(e, "#ht-back"); });
     if ((e = $("ha-sheet"))) push(e, function () { return clickIn(e, "#ha-back"); });
     if ((e = $("sa-sheet"))) push(e, function () { return clickIn(e, "#sa-x"); });
@@ -4221,6 +4222,17 @@
     document.body.appendChild(d);
   }
   var backInit = false, exitArmed = false, exitTimer = null;
+  /* لوحة التحكم بتتفتح فوق التطبيق (مش بتسيب الصفحة) عشان الغرفة والصوت يفضلوا شغالين وتقدر ترجع */
+  function openAdminPanel() {
+    if ($("adm-sheet")) return;
+    var o = document.createElement("div"); o.id = "adm-sheet";
+    o.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:#141220;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)";
+    o.innerHTML = '<button type="button" id="adm-close" dir="rtl" style="flex:none;border:0;background:#2d2b55;color:#fff;font:inherit;font-weight:800;font-size:16px;padding:12px 16px;text-align:right;cursor:pointer">✕ رجوع للتطبيق</button>' +
+      '<iframe src="admin.html" title="لوحة التحكم" style="flex:1;width:100%;border:0;min-height:0"></iframe>';
+    document.body.appendChild(o);
+    $("adm-close").onclick = function () { o.remove(); };
+  }
+
   function initBackButton() {
     if (backInit) return; backInit = true;
     function armExit() {
@@ -6953,7 +6965,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     on("chat-input", function (e) { if (e.key === "Enter") sendDM(); }, "keydown");
     on("floating-room-orb", function (e) { if (e.target.id !== "floating-orb-leave") openRoom(UI.floatingRoomId); });
     on("floating-orb-leave", function (e) { e.stopPropagation(); leaveRoom(true); });
-    on("pf-admin-btn", function () { location.href = "admin.html"; });
+    on("pf-admin-btn", function () { openAdminPanel(); });
     on("pf-agent-btn", function () { openAgentPanel(); });
     on("pf-agency-btn", function () { openHostAgency(); });
     on("pf-hostcenter-btn", function () { openHostCenter(); });
