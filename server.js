@@ -893,7 +893,9 @@ app.post("/luckySend", auth, async (req, res) => {
       const proX = String(g.category || g.cat || "") === "PRO" ? clamp(Number(((await getSetting("luckyPro", null)) || {}).mult) || 10, 1, 100) : 1;
       const allowed = ct.tiers.filter((o) => o.m >= bigFrom && o.m * stake * seats * proX <= maxPrize); /* المكسب من ضربات الشرايط بس (×5 فما فوق)، من غير مكاسب صغيرة */
       const freqK = Number(await getSetting("luckyFreqByPrice", 1)) > 0 ? luckFreqK(stake) : 0;
-      const lr = luckRollsTiered(allowed, T, st, stake, qty / unitQty, bigFrom, maxW, bigShare, seats, freqK);
+      /* 🍀 الحظ العادي: فوز أكتر بمبالغ أصغر — نفس العائد الكلي */
+      const played = proX === 1 && String(g.category || g.cat || "") !== "PRO" ? allowed.map((o) => ({ m: o.m, w: o.w * (bigFrom / o.m) })) : allowed;
+      const lr = luckRollsTiered(played, T, st, stake, qty / unitQty, bigFrom, maxW, bigShare, seats, freqK);
       capOdds = allowed.map((o) => ({ mult: o.m, pct: o.w }));
       grossOf = (m) => Math.floor(stake * m);
       netOf = grossOf;
@@ -923,7 +925,7 @@ app.post("/luckySend", auth, async (req, res) => {
     const isPro = String(g.category || g.cat || "") === "PRO";
     if (isPro) {
       const P = (await getSetting("luckyPro", null)) || {};
-      const pm = clamp(Number(P.mult) || 10, 1, 100), pf = clamp(Number(P.freq) || 10, 0.1, 100) / 100;
+      const pm = clamp(Number(P.mult) || 10, 1, 100), pf = clamp(Number(P.freq) || 10.2, 0.1, 100) / 100;
       const g0 = grossOf, n0 = netOf;
       grossOf = (m) => g0(m) * pm; netOf = (m) => n0(m) * pm;
       rolls = rolls.map((m) => (m > 0 && secureRand() < pf ? m : 0));

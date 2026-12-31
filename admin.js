@@ -1801,11 +1801,11 @@ async function lpFill(){
     d.className="card";if(sec.matches("section"))sec.appendChild(d);else{d.className=sec.className;d.dataset.sec=sec.dataset.sec;sec.after(d);}
     d.innerHTML='<h2>💎 مكسب الحظ Pro</h2><label>مضاعف المكسب<input id="lp-mult" type="number"></label><label>تكرار المكسب % من العادي<input id="lp-freq" type="number"></label><p>العائد = المضاعف × التكرار. ‏10 × ‏10% = نفس عائد الحظ العادي.</p><button class="btn ok" id="lp-save" type="button">💾 حفظ</button>';
     $("lp-save").onclick=()=>run(async()=>{
-      const mult=Math.min(100,Math.max(1,Number($("lp-mult").value)||10)),freq=Math.min(100,Math.max(0.1,Number($("lp-freq").value)||10));
-      if(mult*freq>100&&!confirm("العائد هيبقى "+(mult*freq/100).toFixed(1)+" أضعاف العادي، والتطبيق ممكن يخسر. تكمل؟"))return;
+      const mult=Math.min(100,Math.max(1,Number($("lp-mult").value)||10)),freq=Math.min(100,Math.max(0.1,Number($("lp-freq").value)||10.2));
+      if(mult*freq>102&&!confirm("العائد هيبقى "+(mult*freq/100).toFixed(1)+" أضعاف العادي، والتطبيق ممكن يخسر. تكمل؟"))return;
       await db.ref("app_settings/luckyPro").set({mult,freq});audit({action:"luckyProSave",note:mult+"x "+freq+"%"});toast("تم الحفظ ✅");
     });
   }
   const c=(await db.ref("app_settings/luckyPro").once("value")).val()||{};
-  $("lp-mult").value=c.mult||10;$("lp-freq").value=c.freq||10;
+  $("lp-mult").value=c.mult||10;$("lp-freq").value=c.freq||10.2;
 }

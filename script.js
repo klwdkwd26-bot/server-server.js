@@ -8469,14 +8469,15 @@ function playGiftFull(ev) {
   function rvProCardCss() {
     if (document.getElementById('rv-pro-card')) return;
     var st = document.createElement('style'); st.id = 'rv-pro-card';
-    st.textContent = ".gx-it.pro{isolation:isolate;overflow:hidden;padding-top:22px;border:1.5px solid transparent;background:radial-gradient(80% 55% at 50% 30%,rgba(122,76,255,.45),transparent 70%) padding-box,linear-gradient(165deg,#1d1240,#0b0718) padding-box,linear-gradient(140deg,#fff0b0,#c8912a 28%,#4a2c86 52%,#35d6ff 76%,#ffe08a) border-box}" +
-      ".gx-it.pro::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(115deg,transparent 42%,rgba(255,244,200,.22) 50%,transparent 58%);transform:translateX(-120%);animation:gxsheen 3.6s ease-in-out infinite}" +
+    st.textContent = "#gx-grid .gx-it{position:relative;isolation:isolate;overflow:hidden;padding-top:18px;border:1.5px solid transparent;background:radial-gradient(80% 55% at 50% 30%,rgba(122,76,255,.45),transparent 70%) padding-box,linear-gradient(165deg,#1d1240,#0b0718) padding-box,linear-gradient(140deg,#fff0b0,#c8912a 28%,#4a2c86 52%,#35d6ff 76%,#ffe08a) border-box}" +
+      "#gx-grid .gx-it.pro::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(115deg,transparent 42%,rgba(255,244,200,.22) 50%,transparent 58%);transform:translateX(-120%);animation:gxsheen 3.6s ease-in-out infinite}" +
+      "#gx-grid{grid-auto-rows:max-content}" +
       "@keyframes gxsheen{55%,100%{transform:translateX(120%)}}" +
-      ".gx-it.pro.sel{border-width:2.5px;box-shadow:0 0 16px rgba(255,200,70,.6)}" +
-      ".gx-it.pro .gx-ic{filter:drop-shadow(0 5px 8px rgba(255,190,60,.45))}" +
+      "#gx-grid .gx-it.sel{border-width:2.5px;box-shadow:0 0 16px rgba(255,200,70,.6)}" +
+      "#gx-grid .gx-it .gx-ic{filter:drop-shadow(0 5px 8px rgba(255,190,60,.45))}" +
       ".gx-pb{position:absolute;top:0;left:0;padding:2px 8px;border-radius:0 0 10px 0;background:linear-gradient(180deg,#fff1b5,#d99a26);color:#2a1600;font-weight:900;font-size:11px;direction:ltr}" +
       ".gx-pd{position:absolute;top:4px;right:6px;font-size:9px;font-weight:800;color:#8fe8ff}" +
-      "@media (prefers-reduced-motion:reduce){.gx-it.pro::after{animation:none;display:none}}";
+      "@media (prefers-reduced-motion:reduce){#gx-grid .gx-it.pro::after{animation:none;display:none}}";
     document.head.appendChild(st);
   }
   function rvProCss() {
@@ -9504,7 +9505,7 @@ function playGiftFull(ev) {
         "<div class='gx-who' id='gx-who'></div>" +
         "<div class='gx-tabs' id='gx-tabs'></div>" +
         "<div class='gx-grid' id='gx-grid'></div>" +
-        "<div class='gx-hint' id='gx-hint'></div>" +
+        "" +
         "<div class='gx-foot'><div class='gx-bal' id='gx-bal'></div>" +
           "<div class='gx-qw'><div class='gx-qp' id='gx-qp'></div><button type='button' class='gx-q' id='gx-q'></button></div>" +
           "<button type='button' class='gx-send' id='gx-send'></button></div>" +
@@ -9547,8 +9548,7 @@ function playGiftFull(ev) {
           "<div class='gx-nm'>" + esc(g.n || "") + "</div>" +
           "<div class='gx-pr'>" + fmtCoins((Number(g.p) || 0) * selQty * Math.max(1, pickedList().length)) + " <i class='cn'></i></div>" + ((selQty > 1 || pickedList().length > 1) ? "<div class='gx-mx'>" + fmtCoins(g.p || 0) + " × " + selQty + (pickedList().length > 1 ? " × " + pickedList().length : "") + "</div>" : "") + "</div>";
       }).join("") : "<div class='gx-empty'>" + empty + "</div>";
-      if (tab === "PRO") rvProCardCss();
-      drawHint();
+      rvProCardCss();
     }
     function drawFoot() {
       var g = giftOf(chosen), n = pickedList().length, bal = getTotalSpendableCoins();
@@ -9591,15 +9591,6 @@ function playGiftFull(ev) {
       try { ok = await sendGiftAction({ roomId: r.id, giftId: chosen, targets: list.slice(), qty: selQty }); }
       finally { busy = false; if (!ok && $("gx-send")) drawFoot(); }
     };
-    function drawHint() {
-      var h = $("gx-hint"); if (!h) return;
-      if (tab === "PRO") { var x = Number(S.appSettings && S.appSettings.luckyPro && S.appSettings.luckyPro.mult) || 10; h.textContent = "💎 هدية حظ Pro: لو كسبت، المكسب ×" + x + " بيدخل محفظتك. المكسب مش مضمون، و5% من قيمتها بتدخل التارجت"; return; }
-      (function () {
-      var pct = S.appSettings && S.appSettings.diamondPct != null ? Number(S.appSettings.diamondPct) : 10;
-      if (!(pct >= 0 && pct <= 100)) pct = 10;
-      if ($("gx-hint")) $("gx-hint").textContent = "💎 المستلم بياخد " + pct + " ماسة عن كل 100 عملة";
-      })();
-    }
     drawWho(); drawTabs(); drawGrid(); drawFoot();
   }
 
