@@ -7758,7 +7758,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     }
     v.addEventListener("playing", function () { if (v.currentTime > 0 || v.readyState >= 3) reveal(); });
     v.addEventListener("timeupdate", function () { if (v.currentTime > 0.05) reveal(); });
-    setTimeout(function () { if (!shown) end(); }, 8000); /* لو الفيديو ماشتغلش في 8 ثواني نلغيه بدل ما يفضل ظاهر ناقص */
+    setTimeout(function () { if (!shown) end(); }, 20000); /* لو الفيديو ماشتغلش في 8 ثواني نلغيه بدل ما يفضل ظاهر ناقص */
     v.addEventListener("loadedmetadata", function () {
       var d = Number(v.duration);
       if (d > 0 && isFinite(d)) { var ms = Math.min(MAX_MS, Math.ceil(d * 1000) + 400); gfUntil = Date.now() + ms; }
@@ -7813,7 +7813,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
 function playGiftFull(ev) {
     if (!UI.roomId) return;
     if (/^\s*(ال)?[اأ]سد\s*$/.test(String(ev.n || ""))) return; /* مؤثر الأسد ملغي */
-    if (Number(ev.c) > 1) { playComboGiftRain(ev); return; }
+    if (Number(ev.c) > 1 && !(ev.img && efIsVid(ev.img))) { playComboGiftRain(ev); return; } /* هدية الفيديو تتعرض فيديو حتى لو العدد أكتر من 1 */
     if (bigFxBusy()) { if (!ev.tries || ev.tries < 20) { ev.tries = (ev.tries || 0) + 1; setTimeout(function () { playGiftFull(ev); }, 500); } return; }
     if (ev.img && efIsVid(ev.img)) { playGiftVideoFull(ev); return; }
     gfUntil = Date.now() + ((Number(ev.p) || 0) >= 2000 ? 5300 : 3700);
@@ -9086,7 +9086,8 @@ function playGiftFull(ev) {
   }
   function refreshMyWalletNow() {
     if (!cloud.on || !cloud.db || !S.me) return Promise.resolve();
-    return cloud.db.ref("economy/wallets/" + S.me.id).once("value").then(function (snap) {
+    var wref = cloud.db.ref("economy/wallets/" + S.me.id); /* get() بيجيب الرصيد من السيرفر مش من النسخة المحفوظة */
+    return (wref.get ? wref.get() : wref.once("value")).then(function (snap) {
       var w = snap.val(); if (!w || typeof w !== "object") return;
       var bal = Number(w.balance != null ? w.balance : w.coins);
       if (Number.isFinite(bal)) S.me.coins = Math.max(0, bal);
@@ -9095,6 +9096,11 @@ function playGiftFull(ev) {
       saveLocal(); renderTop();
     }).catch(function () { /* المستمع الحي بيصلّحها */ });
   }
+  /* مزامنة الرصيد مع السيرفر: كل 15 ثانية، ولما التطبيق يرجع للشاشة أو النت يرجع */
+  function rvSyncWallet() { if (!document.hidden && !giftBusy && UI && !UI.isGuest) refreshMyWalletNow(); }
+  setInterval(rvSyncWallet, 15000);
+  document.addEventListener("visibilitychange", rvSyncWallet);
+  global.addEventListener("online", rvSyncWallet);
   var lastSendSig = "", lastSendAt = 0;
   async function sendGiftAction(job) {
     if (giftBusy) return false;
