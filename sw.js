@@ -2,6 +2,7 @@
 // - الصفحات وملفات الكود (js/css): الشبكة أولاً (مع تحقق سريع من التغيير) ولو النت بطيء/مقطوع نرجع للكاش.
 // - الصور/الخطوط/الأصوات: من الكاش فوراً + تحديث في الخلفية.
 const CACHE = "rv-static-v28";
+const MEDIA = "rv-media-v1";                 /* الصور ثابتة: مش بتتمسح مع التحديثات */
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("rv-static-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())
@@ -18,6 +19,20 @@ self.addEventListener("fetch", e => {
       if (hit) return hit;
       try { const res = await fetch(r.url, { mode: "cors" }); if (res.ok) c.put(r.url, res.clone()); return res; }
       catch (err) { return fetch(r); }
+    }));
+    return;
+  }
+  /* صور Cloudinary: نطلب نسخة أصغر ونحفظها على الموبايل */
+  if (u.hostname === "res.cloudinary.com" && u.pathname.includes("/image/upload/")) {
+    const small = r.url.replace(/\/image\/upload\/(v\d+\/)/, "/image/upload/c_limit,w_720,q_auto,f_auto/$1");
+    e.respondWith(caches.open(MEDIA).then(async c => {
+      const hit = await c.match(r.url);
+      if (hit) return hit;
+      try {
+        const res = await fetch(small, { mode: "cors", credentials: "omit" });
+        if (res.ok) { e.waitUntil(c.put(r.url, res.clone()).catch(() => {})); return res; }
+      } catch (err) {}
+      return fetch(r);
     }));
     return;
   }
@@ -48,7 +63,7 @@ self.addEventListener("fetch", e => {
     }));
     return;
   }
-  e.respondWith(caches.open(CACHE).then(async c => {
+  e.respondWith(caches.open(MEDIA).then(async c => {
     const hit = await c.match(r);
     const net = fetch(r).then(res => { if (res && res.ok) c.put(r, res.clone()); return res; }).catch(() => hit);
     return hit || net;
