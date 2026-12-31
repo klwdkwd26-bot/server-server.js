@@ -9556,7 +9556,7 @@ function playGiftFull(ev) {
       $("gx-bal").innerHTML = "<span>" + fmtCoins(bal) + "</span> <i class='cn'></i>";
       $("gx-q").innerHTML = "×" + selQty + " ▾";
       var qp = $("gx-qp"); qp.style.display = qtyOpen ? "flex" : "none";
-      qp.innerHTML = [1, 5, 10, 20, 50, 100].map(function (q) { return "<button type='button' class='" + (q === selQty ? "on" : "") + "' data-q='" + q + "'>" + q + "</button>"; }).join("");
+      qp.innerHTML = (tab === "PRO" ? [1, 5, 10, 66, 100] : [1, 5, 10, 20, 50, 100]).map(function (q) { return "<button type='button' class='" + (q === selQty ? "on" : "") + "' data-q='" + q + "'>" + q + "</button>"; }).join("");
       var sb = $("gx-send");
       sb.className = "gx-send" + (g && total > bal ? " low" : "");
       sb.disabled = busy || !g || !n;
@@ -9571,7 +9571,7 @@ function playGiftFull(ev) {
     };
     $("gx-tabs").onclick = function (e) {
       var b = e.target.closest && e.target.closest(".gx-tab"); if (!b) return;
-      tab = b.getAttribute("data-tab"); chosen = null; drawTabs(); drawGrid(); drawFoot();
+      tab = b.getAttribute("data-tab"); chosen = null; qtyOpen = false; if ((tab === "PRO" ? [1, 5, 10, 66, 100] : [1, 5, 10, 20, 50, 100]).indexOf(selQty) < 0) selQty = 1; drawTabs(); drawGrid(); drawFoot();
     };
     $("gx-grid").onclick = function (e) {
       var it = e.target.closest && e.target.closest(".gx-it"); if (!it) return;

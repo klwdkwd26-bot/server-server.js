@@ -885,7 +885,7 @@ app.post("/luckySend", auth, async (req, res) => {
       const bigShare = clamp(Number(await getSetting("luckyBigShare", 0.85)) || 0.85, 0.05, 0.95); /* 0.95: أغلب العائد من ضربات ×5 فما فوق (أكتر تكرار لـ ×5 ×10 ×20 ×30 ×50 ×100 ×1000) */
       const seats = clamp(Math.floor(Number(b.seats) || 1), 1, 20);
       /* 🎯 المضاعف على قيمة الضغطة كلها (السعر × كمية الضغطة) مش على القطعة الواحدة: ×100 من هدية 100 = رمية واحدة على 10000 */
-      const uqReq = clamp(Math.floor(Number(b.uq)) || qty, 1, qty);
+      const uqReq = String(g.category || g.cat || "") === "PRO" ? 1 : clamp(Math.floor(Number(b.uq)) || qty, 1, qty); /* 💎 Pro: كل ضربة ليها رمية مستقلة */
       unitQty = qty % uqReq === 0 ? uqReq : qty;
       stake = price * unitQty;
       /* 🛡️ أقصى جايزة للضغطة (luckyMaxPrize): المستويات اللي تعديه بتتشال من الجدول قبل الرمي، فالشريط دايماً = اللي دخل المحفظة والعائد ثابت */
