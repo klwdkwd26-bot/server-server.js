@@ -844,7 +844,7 @@ app.post("/luckySend", auth, async (req, res) => {
     ]);
     const g = gSnap.val();
     if (!g || g.active === false) return bail(404, { ok: false, error: "الهدية غير متاحة" });
-    if (enSnap.val() === false || gEnSnap.val() === false || !(g.type === "lucky" || (g.luck && g.luck.enabled))) return bail(403, { ok: false, code: "FEATURE_DISABLED", error: "نظام هدايا الحظ متوقف مؤقتاً" });
+    if (enSnap.val() === false || gEnSnap.val() === false || !(String(g.category || g.cat || "") === "PRO" || g.type === "lucky" || (g.luck && g.luck.enabled))) return bail(403, { ok: false, code: "FEATURE_DISABLED", error: "نظام هدايا الحظ متوقف مؤقتاً" });
     const price = Math.floor(Number(g.p != null ? g.p : g.price));
     if (!Number.isFinite(price) || price <= 0) return bail(400, { ok: false, error: "سعر الهدية غير صالح" });
 
@@ -918,6 +918,15 @@ app.post("/luckySend", auth, async (req, res) => {
       rolls = Array.from({ length: qty }, () => (secureRand() < hit ? rollLuckMult(odds, tot) : 0)); /* كل رمية لها سحبتها (قبل كانت سحبة واحدة للكمية كلها) */
     }
 
+    /* 💎 الحظ Pro: المكسب مضروب في mult، وتكراره freq% من العادي */
+    const isPro = String(g.category || g.cat || "") === "PRO";
+    if (isPro) {
+      const P = (await getSetting("luckyPro", null)) || {};
+      const pm = clamp(Number(P.mult) || 10, 1, 100), pf = clamp(Number(P.freq) || 10, 0.1, 100) / 100;
+      const g0 = grossOf, n0 = netOf;
+      grossOf = (m) => g0(m) * pm; netOf = (m) => n0(m) * pm;
+      rolls = rolls.map((m) => (m > 0 && secureRand() < pf ? m : 0));
+    }
     let outcome = null;
     const noCap = tiersMode && !(Number(await getSetting("luckyTiersCap", 0)) > 0); /* الشرائح: بدون سقف صندوق/يومي إلا لو luckyTiersCap > 0 */
     const tr = await db.ref("luckyStats/" + giftId).transaction((cur) => {
@@ -998,7 +1007,7 @@ app.post("/luckySend", auth, async (req, res) => {
         const F = fp.val() || {}, T = tp.val() || {};
         const bref = db.ref("giftBanners").push();
         await bref.set({
-          from, to, roomId, fromName: String(F.name || fromName || ""), fromSid: String(F.specialId || ""), fromPhoto: String(F.photo || ""),
+          pro: isPro ? 1 : 0, from, to, roomId, fromName: String(F.name || fromName || ""), fromSid: String(F.specialId || ""), fromPhoto: String(F.photo || ""),
           toName: String(T.name || ""), toSid: String(T.specialId || ""), giftId, n: String(g.n || g.name || "هدية"), e: String(g.e || g.emoji || "🍀"),
           img: String(g.gifUrl || g.image || ""), p: price, win: outcome.payout, best: outcome.best, tier: luckTierLabel(mult), mult, wins: outcome.wins, qty, uq: clamp(Math.floor(Number(b.uq)) || qty, 1, qty), t: admin.database.ServerValue.TIMESTAMP,
         });

@@ -8463,7 +8463,18 @@ function playGiftFull(ev) {
     try { var vv = el.querySelector(".v"); if (vv && vv.animate) setTimeout(function () { vv.animate([{ transform: "scale(1.3)" }, { transform: "scale(1)" }], { duration: 260, easing: "ease-out" }); }, 450); } catch (e) { /* */ }
     return el;
   }
+  function rvProCss() {
+    if (document.getElementById("rv-pro-css")) return;
+    var st = document.createElement("style"); st.id = "rv-pro-css";
+    st.textContent = "#rv-combo.pro{filter:drop-shadow(0 0 10px #29e0ff) drop-shadow(0 0 22px #b04cff)}#rv-combo.pro .orb{background:conic-gradient(#29e0ff,#b04cff,#ffd23f,#29e0ff)!important}#rv-combo.pro::before{content:'💎 PRO';position:absolute;top:-18px;left:50%;transform:translateX(-50%);font:900 13px sans-serif;color:#ffd23f;text-shadow:0 0 6px #000}.gb-pro{filter:hue-rotate(150deg) saturate(1.5) drop-shadow(0 0 12px #29e0ff)}.gb-pro::after{content:'💎 الحظ Pro';position:absolute;top:-12px;right:16px;background:#16063a;border:1px solid #29e0ff;border-radius:12px;padding:1px 10px;font-weight:900;font-size:12px;color:#fff}";
+    document.head.appendChild(st);
+  }
   function gbBuild(ev) {
+    var node = gbBuildBase(ev);
+    if (ev && ev.pro && node && node.classList) { rvProCss(); node.classList.add("gb-pro"); }
+    return node;
+  }
+  function gbBuildBase(ev) {
     if (ev && !ev.kind && Number(ev.win) > 0 && Number(ev.tier) > 0) return gbBuildTier(ev);
     if (ev && (ev.kind === "tpt" || ev.kind === "crash" || ev.kind === "rlt")) return gbBuildGame(ev);
     if (ev && ev.kind === "l77") return gbBuildL77(ev);
@@ -8930,6 +8941,7 @@ function playGiftFull(ev) {
     if (!g || !LUCKY.enabled) return false;
     var c = LUCKY.gifts && LUCKY.gifts[g.id];
     if (c && c.enabled === false) return false;
+    if (String(g.category || g.cat || "") === "PRO") return true;
     return !!((c && c.enabled === true) || (g.luck && g.luck.enabled));
   }
   function newTxId() {
@@ -9240,6 +9252,8 @@ function playGiftFull(ev) {
       el.addEventListener("pointerdown", comboPress);
       el.addEventListener("click", function (e) { if (e.detail === 0) comboPress(); });
     }
+    el.classList.toggle("pro", String((g && (g.category || g.cat)) || "") === "PRO");
+    rvProCss();
     var pr = el.querySelector(".pr"); if (pr) pr.textContent = "🪙 " + fmtCoins(price);
     var gi = el.querySelector(".gi");
     if (gi) {
@@ -9450,9 +9464,10 @@ function playGiftFull(ev) {
 
     var TABS = [
       { k: "عادة", t: "🎁 عادية" }, { k: "الحظ", t: "🍀 الحظ", lk: 1 }, { k: "هدايا", t: "💝 هدايا" },
-      { k: "فعالية", t: "🎉 فعالية" }, { k: "العالم", t: "🌍 العالم" }, { k: "مشاهير", t: "⭐ مشاهير" }, { k: "VIP", t: "👑 VIP" }, { k: "CB", t: "💞 CB" }
+      { k: "فعالية", t: "🎉 فعالية" }, { k: "العالم", t: "🌍 العالم" }, { k: "PRO", t: "💎 الحظ Pro" }, { k: "مشاهير", t: "⭐ مشاهير" }, { k: "VIP", t: "👑 VIP" }, { k: "CB", t: "💞 CB" }
     ];
     function tabOf(g) {
+      if (String(g.category || g.cat || "").trim() === "PRO") return "PRO";
       if (isLuckyGift(g)) return "الحظ";
       var c = String(g.category || g.cat || "").trim();
       return (c === "العالم" || c === "هدايا" || c === "فعالية" || c === "مشاهير" || c === "VIP" || c === "CB") ? c : "عادة";

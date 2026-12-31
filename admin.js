@@ -1393,7 +1393,7 @@ async function gmLoad(){
   try{
     const snap=await db.ref("app_settings/games").once("value");GM=snap.val()||{};
     if(!GM.lucky77)GM.lucky77={};if(!GM.greedylion)GM.greedylion={};if(!GM.crash)GM.crash={name:"ROCKET CRASH",order:3};if(!GM.teenpatti)GM.teenpatti={name:"TEEN PATTI",order:4};if(!GM.olympus)GM.olympus={name:"GATES OF OLYMPUS",order:6};
-    gmRender();gmFillCfg();olympusFill();olympusStats();l7Stats();gdFill();rlFill();gdStats();crFill();if(typeof tptFill==="function"){tptFill();tptStats()}
+    gmRender();gmFillCfg();olympusFill();olympusStats();l7Stats();gdFill();rlFill();lpFill();gdStats();crFill();if(typeof tptFill==="function"){tptFill();tptStats()}
   }catch(e){toast("تعذر تحميل الألعاب — تحقق من الصلاحيات")}
 }
 function gmRender(){
@@ -1791,4 +1791,20 @@ function rlBuild(){
 function rlFill(){
   rlBuild();const c=GM.roulette||{},m=c.mult||{},cur={mz:m.zero,mn:m.number,md:m.dozen,me:m.even,min:c.minBet,max:c.maxBet,round:c.maxRound,chips:c.chips&&Object.values(c.chips).join(",")};
   $("rl-on").checked=c.enabled!==false;RL_F.forEach(f=>{$("rl-"+f[0]).value=cur[f[0]]||f[2]});
+}
+
+/* ===== 💎 الحظ Pro ===== */
+async function lpFill(){
+  if(!$("lp-save")){
+    const sec=$("g-cat").closest("[data-sec]"),d=document.createElement("div");
+    d.className="card";if(sec.matches("section"))sec.appendChild(d);else{d.className=sec.className;d.dataset.sec=sec.dataset.sec;sec.after(d);}
+    d.innerHTML='<h2>💎 مكسب الحظ Pro</h2><label>مضاعف المكسب<input id="lp-mult" type="number"></label><label>تكرار المكسب % من العادي<input id="lp-freq" type="number"></label><p>العائد = المضاعف × التكرار. ‏10 × ‏10% = نفس عائد الحظ العادي.</p><button class="btn ok" id="lp-save" type="button">💾 حفظ</button>';
+    $("lp-save").onclick=()=>run(async()=>{
+      const mult=Math.min(100,Math.max(1,Number($("lp-mult").value)||10)),freq=Math.min(100,Math.max(0.1,Number($("lp-freq").value)||10));
+      if(mult*freq>100&&!confirm("العائد هيبقى "+(mult*freq/100).toFixed(1)+" أضعاف العادي، والتطبيق ممكن يخسر. تكمل؟"))return;
+      await db.ref("app_settings/luckyPro").set({mult,freq});audit({action:"luckyProSave",note:mult+"x "+freq+"%"});toast("تم الحفظ ✅");
+    });
+  }
+  const c=(await db.ref("app_settings/luckyPro").once("value")).val()||{};
+  $("lp-mult").value=c.mult||10;$("lp-freq").value=c.freq||10;
 }
