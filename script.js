@@ -8385,11 +8385,11 @@ function playGiftFull(ev) {
     var isCrash = ev.kind === "crash";
     var fn = String(ev.fromName || "") || "مستخدم", photo = String(ev.fromPhoto || "");
     var ok = /^(https?:|data:image\/)/.test(photo) && !/['"()\\\s]/.test(photo);
-    var sub = isCrash ? "🚀 ربح في ROCKET CRASH" + (Number(ev.mult) > 0 ? " · x" + esc(String(ev.mult)) : "") : "🃏 ربح في TEEN PATTI";
+    var sub = ev.kind === "rlt" ? "🎡 كسب من Roulette" : isCrash ? "🚀 ربح في ROCKET CRASH" + (Number(ev.mult) > 0 ? " · x" + esc(String(ev.mult)) : "") : "🃏 ربح في TEEN PATTI";
     var el = document.createElement("div"); el.className = "rv-lw";
     el.innerHTML = '<div class="av">' + (ok ? "" : esc(initials(fn))) + '</div>' +
       '<div class="tx"><div class="nm">' + esc(fn) + '</div><div class="sb">' + sub + '</div></div>' +
-      '<div class="em">' + (isCrash ? "🚀" : "🃏") + '</div>' +
+      '<div class="em">' + (isCrash ? "🚀" : ev.kind === "rlt" ? "🎡" : "🃏") + '</div>' +
       '<div class="am"><span class="co">★</span><span>' + l77Short(Number(ev.win) || 0) + '</span></div>';
     if (ok) el.firstChild.style.backgroundImage = "url('" + photo + "')";
     return el;
@@ -8465,7 +8465,7 @@ function playGiftFull(ev) {
   }
   function gbBuild(ev) {
     if (ev && !ev.kind && Number(ev.win) > 0 && Number(ev.tier) > 0) return gbBuildTier(ev);
-    if (ev && (ev.kind === "tpt" || ev.kind === "crash")) return gbBuildGame(ev);
+    if (ev && (ev.kind === "tpt" || ev.kind === "crash" || ev.kind === "rlt")) return gbBuildGame(ev);
     if (ev && ev.kind === "l77") return gbBuildL77(ev);
     var fu = (ev.from && resolveLiveUser(ev.from)) || {};
     var fn = ev.fromName || fu.name || "مستخدم", photo = String(ev.fromPhoto || fu.photo || "");
@@ -8611,7 +8611,9 @@ function playGiftFull(ev) {
       if (!ready) return;
       var ev = snap.val(); if (!ev) return;
       if (typeof ev.t === "number" && Math.abs(Date.now() + offset - ev.t) > 90000) return; /* حدث قديم */
-      ev.k = snap.key; queueGiftBanner(ev);
+      ev.k = snap.key;
+      if (ev.kind === "rlt") setTimeout(function () { queueGiftBanner(ev); }, 6000); /* بعد ما العجلة تقف */
+      else queueGiftBanner(ev);
     }, function (er) { try { console.error("[giftBanner] read refused — check Firebase rules for giftBanners", er); } catch (x) { /* */ } });
     q.once("value").then(function () { ready = true; }).catch(function () { ready = true; });
   }
@@ -9082,12 +9084,14 @@ function playGiftFull(ev) {
     if (!job.combo) { cbPending = 0; cbJob = null; } /* اختيار هدية جديدة = إلغاء أي ضغطات كومبو متراكمة للهدية القديمة */
     giftBusy = true;
     var sentTo = [], failMsg = "", giftDiamonds = 0, pre = {};
+    if (!job.combo) { try { closeSheet(); } catch (e) { /* */ } } /* الشيت يقفل فوراً من غير ما نستنى السيرفر */
     var lkGross = 0, lkPay = 0, lkBack = 0, lkCost = 0, lkRef = 0, lkWins = 0, lkOk = 0, lkBal = null, lkTier = 0;
     if (lucky) {
       /* الهدايا تطير فوراً، وكل الطلبات تتبعت مع بعض (مش واحد ورا التاني) = سلاسة حتى مع "الجميع" */
       startLuckyMode();
       if (job.targets.length > 1) { try { S.me.coins = Math.max(0, Number(S.me.coins || 0) - Math.min(Number(S.me.coins || 0), price * qty * job.targets.length)); renderTop(); } catch (e) { /* */ } } /* خصم الإجمالي (السعر × المستلمين × الكمية) يظهر فوراً */
       else { try { S.me.coins = Math.max(0, Number(S.me.coins || 0) - Math.min(Number(S.me.coins || 0), price * qty)); renderTop(); } catch (e) { /* */ } } /* مستلم واحد: الرصيد ينزل لحظياً من غير ما نستنى السيرفر (رد السيرفر بيصحّحه) */
+      if (!job.combo) { try { comboShow(job, g); } catch (e) { /* */ } } /* زر الكومبو يظهر في ساعتها */
       job.targets.forEach(function (t) {
         luckyFly({ from: me, to: t, e: g.e, img: g.image, gid: g.id, q: qty, all: job.targets.length > 1 ? 1 : 0 });
         pre[t] = sendOneLucky(r, g, t, qty, uq, job.targets.length).catch(function () { return { ok: false, network: true, error: "لا يوجد اتصال بالإنترنت" }; });
@@ -9152,10 +9156,10 @@ function playGiftFull(ev) {
       if (lkRef > 0 && lmsg) toast(lmsg);
     }
     if (failMsg) { toast(failMsg); if (lucky) refreshMyWallet(); } /* الخصم الفوري كان تقديري — نرجّع الرصيد الحقيقي */
-    if (!sentTo.length) return false;
+    if (!sentTo.length) { if (lucky && !job.combo) comboHide(); return false; }
     if (!job.combo && giftDiamonds > 0 && sentTo.indexOf(me) >= 0 && sentTo.length === 1) toast("💎 رجع لمحفظتك " + fmtCoins(giftDiamonds) + " ماسة");
-    try { if (!job.combo) closeSheet(); renderTop(); } catch (e) { /* */ }
-    try { if (!job.combo) { if (lucky) comboShow(job, g); else comboHide(); } } catch (e) { /* */ } /* الكومبو لهدايا الحظ بس */
+    try { renderTop(); } catch (e) { /* */ }
+    try { if (!job.combo && !lucky) comboHide(); } catch (e) { /* */ } /* الكومبو لهدايا الحظ بس */
     try { var dk = $("room-dock-input"); if (dk && dk.style.display !== "none") dk.style.display = "none"; } catch (e) { /* */ }
     if (job.combo) return true; /* الكومبو: رسالة النتيجة كفاية، منكتبش رسالة تانية في كل ضغطة */
     if (!lucky) pushSentGiftMsg(r, g, sentTo, qty); /* كارت 3D في دردشة الغرفة دي بس */

@@ -15,14 +15,14 @@ module.exports = function photosCdn(db, app, admin) {
   const SIZE = { photo: 320, coverPhoto: 900 }, done = new Map(), queued = new Set();
   let chain = Promise.resolve(), count = 0;
 
-  async function upload(data, width) {
-    const key = width + crypto.createHash("sha1").update(data).digest("hex");
+  async function upload(data, width, still) {
+    const key = width + (still ? "s" : "") + crypto.createHash("sha1").update(data).digest("hex");
     if (done.has(key)) return done.get(key);
     const r = await fetch("https://api.cloudinary.com/v1_1/" + encodeURIComponent(cloud) + "/image/upload",
       { method: "POST", body: new URLSearchParams({ file: data, upload_preset: preset }), signal: AbortSignal.timeout(30000) });
     const j = await r.json();
     if (!j.secure_url) throw new Error((j.error && j.error.message) || "upload failed " + r.status);
-    const url = j.secure_url.replace("/image/upload/", "/image/upload/c_limit,w_" + width + ",q_auto,f_auto/");
+    const url = j.secure_url.replace("/image/upload/", "/image/upload/" + (still ? "pg_1," : "") + "c_limit,w_" + width + ",q_auto,f_auto/");
     done.set(key, url);
     return url;
   }
@@ -38,7 +38,9 @@ module.exports = function photosCdn(db, app, admin) {
       if (typeof data !== "string" || !data.startsWith("data:image/") || queued.has(id)) continue;
       queued.add(id);
       chain = chain.then(async () => {
-        const url = await upload(data, SIZE[field]);
+        /* المتحركة لـ VIP6+ بس، غير كده أول لقطة ثابتة */
+        const still = field === "photo" && data.startsWith("data:image/gif") && !(Number(v.vip) >= 6 && (!v.vipExpiresAt || v.vipExpiresAt > Date.now()));
+        const url = await upload(data, SIZE[field], still);
         await swap("publicProfiles/" + id, data, url);
         await swap("users/" + id, data, url);
         console.log("[photos] اتحولت " + (++count) + " — " + id);
@@ -50,11 +52,13 @@ module.exports = function photosCdn(db, app, admin) {
   ref.on("child_added", check);
   ref.on("child_changed", check);
   ref.on("child_removed", (s) => all.set(s.key, { s: ++seq, p: null }));
-  ref.once("value").then(() => { ready = true; });
+  const loaded = ref.once("value").then(() => { ready = true; });
 
   app.get("/profiles-lite", async (req, res) => {
     try { await admin.auth().verifyIdToken(String(req.headers.authorization || "").replace(/^Bearer /, "")); }
     catch (e) { return res.status(401).json({ ok: false }); }
+    /* السيرفر لسه صاحي: نستنى التحميل بدل ما التطبيق ينزّل كل البروفايلات بنفسه */
+    if (!ready) await Promise.race([loaded.catch(() => {}), new Promise((ok) => setTimeout(ok, 20000))]);
     if (!ready) return res.status(503).json({ ok: false });
     const [b, n] = String(req.query.since || "").split("-");
     const since = b === boot ? Number(n) || 0 : 0, list = {};

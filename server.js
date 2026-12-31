@@ -4145,6 +4145,14 @@ async function rouletteSettle(id) {
       await db.ref("roulette/userLog/" + uid + "/" + id).set({ result: settled.result, stake, payout, t: Date.now() });
     } catch (e) { await db.ref(base + "/bets/" + uid + "/paid").set(false).catch(() => {}); throw e; }
   }
+  try {
+    const bc = await db.ref(base + "/bannerDone").transaction(v => v ? undefined : true);
+    if (bc.committed) {
+      const top = Object.entries(bets).map(([uid, b]) => ({ uid, name: String((b && b.name) || "لاعب"), photo: String((b && b.photo) || ""), win: Object.entries((b && b.items) || {}).reduce((a, [k, x]) => a + (Number(x) || 0) * rouletteWins(k, settled.result, b.mult), 0) })).filter(w => w.win > 0).sort((a, b) => b.win - a.win).slice(0, 3);
+      if (top.length) await cleanOldGiftBanners();
+      for (const w of top) await db.ref("giftBanners").push().set({ kind: "rlt", from: w.uid, to: "", fromName: w.name, fromPhoto: w.photo, win: w.win, n: "Roulette", t: admin.database.ServerValue.TIMESTAMP });
+    }
+  } catch (e) { console.error("[roulette banner]", e.message); }
   await db.ref("roulette/history/" + id).set({ result: settled.result, t: settled.at || Date.now() }).catch(() => {});
   db.ref("roulette/rounds/" + (id - 120)).remove().catch(() => {});
   return { id, result: settled.result };
@@ -4162,6 +4170,7 @@ app.post("/roulette/state", auth, async (req,res) => {
   try {
     const now = Date.now(), id = rouletteId(now), el = now - id * ROULETTE.ROUND;
     await roulettePending(id);
+    const result = el >= ROULETTE.BET ? (await rouletteSettle(id)).result : null;
     const cfg = await rouletteCfg();
     if (cfg.enabled === false) return res.json({ ok:false, code:"DISABLED", error:"اللعبة متوقفة حالياً" });
     const [mine, wallet, hist, betsSnap] = await Promise.all([
@@ -4170,8 +4179,6 @@ app.post("/roulette/state", auth, async (req,res) => {
       db.ref("roulette/history").orderByKey().limitToLast(10).once("value"),
       db.ref("roulette/rounds/" + id + "/bets").once("value")
     ]);
-    let result = null;
-    if (el >= ROULETTE.BET) result = (await rouletteSettle(id)).result;
     const h=[]; hist.forEach(c=>{const v=c.val()||{};h.push(Number(v.result));});h.reverse();
     const v=mine.val()||{}, my=v.items||{}, totals=[], pool={}, winners=[];
     betsSnap.forEach(c=>{const b=c.val()||{};let win=0;for(const [k,x] of Object.entries(b.items||{})){if(c.key!==req.uid)pool[k]=(pool[k]||0)+(Number(x)||0);if(result!==null)win+=(Number(x)||0)*rouletteWins(k,result,b.mult);}if(win)winners.push({name:String(b.name||"لاعب").slice(0,18),photo:String(b.photo||""),win});});
