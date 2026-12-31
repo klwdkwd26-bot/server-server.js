@@ -17,13 +17,34 @@ var next=null,holdUntil=0;
 COL=COL.map(function(c){var v='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 106"><ellipse cx="50" cy="56" rx="48" ry="48" fill="#0007"/><circle cx="50" cy="50" r="48" fill="'+c+'"/><circle cx="50" cy="50" r="42" fill="none" stroke="#fff" stroke-width="12" stroke-dasharray="11 11"/><circle cx="50" cy="50" r="33" fill="'+c+'" stroke="#ffe08a" stroke-width="3"/><ellipse cx="50" cy="32" rx="28" ry="14" fill="#fff3"/></svg>';return "url(data:image/svg+xml,"+encodeURIComponent(v).replace(/\(/g,"%28").replace(/\)/g,"%29").replace(/'/g,"%27")+") center/contain no-repeat"});
 CSS+="#rl-rot{will-change:transform}#rl-wheel::before{content:'';position:absolute;inset:6% -2% -10%;border-radius:50%;background:radial-gradient(#000c 55%,#0000 72%)}#rl-table{transform:perspective(800px) rotateX(12deg);background:radial-gradient(ellipse at 50% 30%,#1d9a57,#0a4a2a 75%);border:6px solid;border-color:#f6d27a #b8801f #7a4f10 #b8801f;box-shadow:0 14px 0 #3d2406,0 20px 24px #000a,inset 0 0 22px #000b}#rl [data-b]{border-color:#f4c45e;text-shadow:0 2px 2px #000;box-shadow:inset 0 8px 8px #ffffff1f,inset 0 -6px 8px #0006}#rl [data-b]>i{width:24px;height:25px;border:0;margin:-3px}#rl .chips button{border:0;width:64px;height:68px;text-shadow:0 1px 3px #000;background-color:transparent!important}#rl .chips button.sel{box-shadow:none;filter:drop-shadow(0 0 7px #ffd23f)}.rl-fly{width:28px!important;height:30px!important;border:0!important}#rl [data-b].dim{opacity:.3}#rl [data-b].hit{opacity:1;outline:3px solid #fff;z-index:2;box-shadow:0 0 18px 6px #ffd23f,inset 0 0 14px #ffe98a}#rl [data-b].hit::after{content:'';position:absolute;inset:0;background:#fff6a8;animation:rlp .5s infinite alternate;pointer-events:none;mix-blend-mode:overlay}@keyframes rlp{from{opacity:.1}to{opacity:1}}#rl-pop{inset:44px 8% auto;box-shadow:0 0 30px #ffd23f}#rl-pop.lose{background:linear-gradient(#5a1420,#1d060b);border-color:#ff6b6b;box-shadow:0 0 24px #c4161c}#rl-pop h2{font-size:28px}";
 CSS+="#rl [data-b].hit.mine{outline:4px solid #ffd23f;box-shadow:0 0 0 7px #fff,0 0 26px 12px #ffd23f;z-index:3}";
+/* تصميم الصورة: الخلفية roulette-bg.webp (1080×1292) وفوقها العناصر الحية */
+function skin(){
+ var W=1080,H=1292,art=document.createElement("div");art.id="rl-art";
+ var put=function(e,x,y,w,h){e.style.cssText+=";position:absolute;margin:0;left:"+x/W*100+"%;top:"+y/H*100+"%;width:"+w/W*100+"%;height:"+h/H*100+"%"};
+ var st=document.createElement("style");
+ st.textContent="#rl #rl-body{padding:0}#rl-art{position:relative;width:100%;aspect-ratio:1080/1292;background:url(./roulette-bg.webp) center/100% 100%;direction:ltr}#rl #rl-stage,#rl #rl-table,#rl #rl-nums,#rl #rl-out{position:absolute;inset:0;display:block;height:auto;margin:0;padding:0;border:0;background:none;box-shadow:none;transform:none;pointer-events:none}#rl [data-b]{pointer-events:auto;font-size:3.8vw;border-radius:3px;min-height:0}#rl #rl-out [data-b]{font-size:2.9vw;line-height:1.15}#rl #rl-out small{font-size:2.8vw}#rl #rl-wheel{transform:translate(-50%,-50%) scaleY(.66);max-width:none}#rl #rl-wheel::before{display:none}#rl #rl-time{border-radius:50%;font-size:6vw}#rl #rl-time b{width:80%;height:80%}#rl #rl-hist{justify-content:space-around;background:#1a0630;border:0}#rl #rl-hist span{width:4.6vw;flex:0 0 3.6vw;font:700 2.8vw/3.6vw sans-serif}#rl #rl-msg,#rl .rl-box{display:flex;align-items:center;justify-content:center;background:#2a0b52;border:2px solid #e0a93c;border-radius:12px;font-size:3.2vw;text-align:center;min-height:0}#rl #rl-chips{padding:0;direction:rtl;justify-content:space-around;align-items:center}#rl #rl-chips button{width:14.5vw;height:15.3vw;font-size:3.6vw}#rl #rl-bal,#rl #rl-tot{display:flex;align-items:center;justify-content:center;background:#1c0838;border-radius:20px;font-size:3.6vw;direction:rtl}";
+ document.head.appendChild(st);
+ var body=$("body"),stage=$("stage"),table=$("table"),msgEl=$("msg");
+ [stage,table,msgEl,$("chips"),$("bal"),$("tot")].forEach(function(e){art.appendChild(e)});
+ var crown=document.createElement("div");crown.className="rl-box";crown.textContent="👑";crown.style.fontSize="9vw";art.appendChild(crown);put(crown,866,625,185,212);
+ body.appendChild(art);
+ put($("wheel"),547,232,680,0);$("wheel").style.height="auto";
+ put($("time"),45,106,145,145);put($("hist"),933,108,115,442);
+ put(msgEl,30,378,240,95);put($("chips"),90,1000,900,155);
+ put($("tot"),110,1190,165,66);put($("bal"),755,1190,215,66);
+ var L=[262,250,238,224,210,198],R=[782,795,808,820,832,845],Y=[533,591,649,708,766,823,879];
+ for(var n=1;n<=36;n++){var r=Math.floor((n-1)/6),c=(n-1)%6,w=(R[r]-L[r])/6,b=el.querySelector('#rl-nums [data-b="n'+n+'"]');put(b,L[r]+c*w,Y[r],w,Y[r+1]-Y[r])}
+ put(el.querySelector('#rl-nums [data-b="zero"]'),104,535,136,342);
+ [["dozen1",45,132],["dozen2",178,132],["dozen3",311,130],["even",442,119],["odd",562,111],["black",674,97],["red",772,114],["zero",888,148]].forEach(function(o){put(el.querySelector('#rl-out [data-b="'+o[0]+'"]'),o[1],888,o[2],84)});
+ var dim=document.createElement("style");dim.textContent="#rl #rl-art [data-b].dim{opacity:1;filter:brightness(.4)}";document.head.appendChild(dim);
+}
 function build(){
  var s=document.createElement("style");s.textContent=CSS;document.head.appendChild(s);
  el=document.createElement("div");el.id="rl";
  var cell=function(k,t,c){return '<button data-b="'+k+'" class="'+(c||"")+'">'+t+'</button>'},nums=cell("zero","0","g");
  for(var n=1;n<=36;n++)nums+=cell("n"+n,n,color(n));
  el.innerHTML='<div class="bar"><button data-a="close">✕</button><b>ROULETTE</b><span id="rl-rd"></span><button data-a="help">؟</button><button data-a="mute">🔊</button></div><div id="rl-body"><div id="rl-stage"><div id="rl-wheel"><div id="rl-rot"><img src="./roulette-wheel.webp" alt=""><canvas id="rl-cv" width="600" height="600"></canvas></div><img id="rl-ball" src="./roulette-ball.webp" alt=""></div><div id="rl-time"><b id="rl-sec"></b></div><div id="rl-hist"></div></div><div id="rl-msg"></div><div id="rl-table"><div id="rl-nums">'+nums+'</div><div id="rl-out">'+[["dozen1","1-12"],["dozen2","13-24"],["dozen3","25-36"],["zero","0","g"],["red","أحمر","r"],["black","أسود","k"],["odd","فردي"],["even","زوجي"]].map(function(b){return cell(b[0],b[1]+"<small></small>",b[2])}).join("")+'</div></div></div><div class="bar chips" id="rl-chips"></div><div class="bar"><b id="rl-bal"></b><span id="rl-tot"></span></div><div id="rl-pop"></div><div id="rl-ban"></div>';
- document.body.appendChild(el);drawNumbers();el.onclick=click;
+ document.body.appendChild(el);drawNumbers();el.onclick=click;skin();
 }
 function wins(k,n){if(k.charAt(0)==="n")return +k.slice(1)===n;if(k==="zero")return n===0;if(!n)return false;if(k.indexOf("dozen")===0)return Math.ceil(n/12)===+k.charAt(5);return k==="red"?color(n)==="r":k==="black"?color(n)==="k":k==="odd"?n%2===1:n%2===0}
 function drawNumbers(){var x=$("cv").getContext("2d"),c=300,R=221,r=128,a=2*Math.PI/37;
