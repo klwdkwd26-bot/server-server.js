@@ -106,9 +106,11 @@ function coins(uid,sign){
     let over=false;
     const r=await db.ref("economy/wallets/"+uid).transaction(w=>{
       over=false;
+      if(w===null&&sign<0)return null; /* أول محاولة قبل ما الرصيد الحقيقي يوصل من السيرفر: ماتلغيش العملية */
       const cur=(w&&typeof w==="object")?w:{balance:Number(w||0)};const nb=Number(cur.balance!=null?cur.balance:(cur.coins||0))+sign*amt;
       if(nb<0)return;if(nb>MAXC){over=true;return}return Object.assign({},cur,{balance:nb})});
     if(!r.committed)return toast(over?"الحد الأقصى للرصيد 1,000,000,000,000,000 — فوقه الأرقام بتفقد دقتها":"الرصيد لا يكفي للخصم");
+    if(!r.snapshot.val())return toast("الرصيد لا يكفي للخصم");
     const nb=r.snapshot.val().balance;W[uid]=Object.assign({},(W[uid]&&typeof W[uid]==="object")?W[uid]:{},{balance:nb});users();stats();await audit({action:sign>0?"grantCoins":"deductCoins",targetUid:uid,delta:sign*amt,newBalance:nb});
     if(sign>0)db.ref("systemMessages/"+uid).push({type:"topup",title:"تم شحن رصيدك 💰",body:"تم إضافة "+num(amt)+" عملة إلى حسابك. رصيدك الحالي "+num(nb)+" عملة.",createdAt:Date.now()}).catch(e=>toast("⚠️ العملات اتضافت لكن الإشعار فشل: "+(e&&e.code||e.message)+" — انشر القواعد الجديدة"));
     if(sign>0)callApi("/admin/pushSend",{uid:uid,title:"تم شحن رصيدك 💰",body:"تم شحن "+num(amt)+" عملة في حسابك 🎉 رصيدك الحالي "+num(nb)+" عملة. استمتع بوقتك في REAL VOICE 💜"}).catch(()=>{});
