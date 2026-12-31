@@ -4105,12 +4105,28 @@ app.post("/admin/lucky77Stats", auth, adminOnly, async (req, res) => {
 });
 
 /* ---------- 🎰 EUROPEAN ROULETTE — virtual coins, server-authoritative ---------- */
-const ROULETTE = { ROUND: 30000, BET: 20000, CHIPS: [30000,150000,300000,1500000], BOXES: ["zero","dozen1","dozen2","dozen3","red","black","odd","even"] };
+const ROULETTE = { ROUND: 30000, BET: 20000, BOXES: ["zero","dozen1","dozen2","dozen3","red","black","odd","even",...Array.from({length:36},(_,i)=>"n"+(i+1))] };
+async function rouletteCfg() {
+  const c = (await getSetting("games/roulette", null)) || {}, m = c.mult || {};
+  const int = (v, d) => Number(v) >= 1 ? Math.floor(Number(v)) : d;
+  const chips = Object.values(c.chips || {}).map(v => int(v, 0)).filter(Boolean).slice(0, 4);
+  return { enabled: c.enabled !== false, chips: chips.length ? chips : [30000,150000,300000,1500000],
+    mult: { zero: int(m.zero,36), number: int(m.number,36), dozen: int(m.dozen,3), even: int(m.even,2) },
+    minBet: int(c.minBet,1), maxBet: int(c.maxBet,10000000), maxRound: int(c.maxRound,10000000) };
+}
 const ROULETTE_SECRET = process.env.ROULETTE_SECRET || crypto.createHash("sha256").update("realvoice-roulette|" + String(process.env.FIREBASE_SERVICE_ACCOUNT || process.env.FIREBASE_PRIVATE_KEY || "rv")).digest("hex");
 const ROULETTE_RED = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 const rouletteId = (t) => Math.floor(t / ROULETTE.ROUND);
 function rouletteResult(id) { const h = crypto.createHmac("sha256", ROULETTE_SECRET).update("roulette:" + id).digest(); return h.readUInt32BE(0) % 37; }
-function rouletteWins(box,n) { if (box === "zero") return n === 0 ? 35 : 0; if (box === "dozen1") return n >= 1 && n <= 12 ? 2 : 0; if (box === "dozen2") return n >= 13 && n <= 24 ? 2 : 0; if (box === "dozen3") return n >= 25 && n <= 36 ? 2 : 0; if (box === "red") return ROULETTE_RED.has(n) ? 1 : 0; if (box === "black") return n !== 0 && !ROULETTE_RED.has(n) ? 1 : 0; if (box === "odd") return n > 0 && n % 2 === 1 ? 1 : 0; if (box === "even") return n > 0 && n % 2 === 0 ? 1 : 0; return 0; }
+function rouletteWins(box, n, m) {
+  m = m || { zero: 36, number: 36, dozen: 3, even: 2 };
+  if (box === "zero") return n === 0 ? m.zero : 0;
+  if (box[0] === "n") return Number(box.slice(1)) === n ? m.number : 0;
+  if (!n) return 0;
+  if (box.startsWith("dozen")) return Math.ceil(n / 12) === Number(box[5]) ? m.dozen : 0;
+  const hit = box === "red" ? ROULETTE_RED.has(n) : box === "black" ? !ROULETTE_RED.has(n) : box === "odd" ? n % 2 === 1 : n % 2 === 0;
+  return hit ? m.even : 0;
+}
 async function rouletteSettle(id) {
   const base = "roulette/rounds/" + id, result = rouletteResult(id);
   const lock = await db.ref(base + "/settled").transaction(v => v ? undefined : { result, at: Date.now() });
@@ -4120,7 +4136,7 @@ async function rouletteSettle(id) {
   for (const [uid, data] of Object.entries(bets)) {
     if (!data || data.paid) continue;
     let payout = 0, stake = 0;
-    for (const [box, amount0] of Object.entries(data.items || {})) { const amount = Math.max(0, Math.floor(Number(amount0) || 0)); stake += amount; payout += amount * (rouletteWins(box, settled.result) + (rouletteWins(box, settled.result) ? 1 : 0)); }
+    for (const [box, amount0] of Object.entries(data.items || {})) { const amount = Math.max(0, Math.floor(Number(amount0) || 0)); stake += amount; payout += amount * rouletteWins(box, settled.result, data.mult); }
     const paid = await db.ref(base + "/bets/" + uid + "/paid").transaction(v => v ? undefined : true);
     if (!paid.committed) continue;
     try {
@@ -4133,10 +4149,20 @@ async function rouletteSettle(id) {
   db.ref("roulette/rounds/" + (id - 120)).remove().catch(() => {});
   return { id, result: settled.result };
 }
+/* تسوية أي جولة قديمة فيها رهانات (لو كل اللاعبين قفلوا اللعبة قبل النتيجة) */
+async function roulettePending(current) {
+  const snap = await db.ref("roulette/pending").orderByKey().limitToFirst(20).once("value");
+  for (const key of Object.keys(snap.val() || {})) {
+    if (Number(key) >= current) continue;
+    await rouletteSettle(Number(key));
+    await db.ref("roulette/pending/" + key).remove();
+  }
+}
 app.post("/roulette/state", auth, async (req,res) => {
   try {
     const now = Date.now(), id = rouletteId(now), el = now - id * ROULETTE.ROUND;
-    const cfg = (await getSetting("games/roulette", null)) || {};
+    await roulettePending(id);
+    const cfg = await rouletteCfg();
     if (cfg.enabled === false) return res.json({ ok:false, code:"DISABLED", error:"اللعبة متوقفة حالياً" });
     const [mine, wallet, hist, betsSnap] = await Promise.all([
       db.ref("roulette/rounds/" + id + "/bets/" + req.uid).once("value"),
@@ -4147,18 +4173,20 @@ app.post("/roulette/state", auth, async (req,res) => {
     let result = null;
     if (el >= ROULETTE.BET) result = (await rouletteSettle(id)).result;
     const h=[]; hist.forEach(c=>{const v=c.val()||{};h.push(Number(v.result));});h.reverse();
-    const v=mine.val()||{}, my=v.items||{}, totals=[]; betsSnap.forEach(c=>{const b=c.val()||{}, total=Object.values(b.items||{}).reduce((a,x)=>a+(Number(x)||0),0);if(total)totals.push({name:String(b.name||"لاعب").slice(0,18),photo:String(b.photo||""),total});});
+    const v=mine.val()||{}, my=v.items||{}, totals=[], pool={}, winners=[];
+    betsSnap.forEach(c=>{const b=c.val()||{};let win=0;for(const [k,x] of Object.entries(b.items||{})){if(c.key!==req.uid)pool[k]=(pool[k]||0)+(Number(x)||0);if(result!==null)win+=(Number(x)||0)*rouletteWins(k,result,b.mult);}if(win)winners.push({name:String(b.name||"لاعب").slice(0,18),photo:String(b.photo||""),win});});
+    winners.sort((a,b)=>b.win-a.win); betsSnap.forEach(c=>{const b=c.val()||{}, total=Object.values(b.items||{}).reduce((a,x)=>a+(Number(x)||0),0);if(total)totals.push({name:String(b.name||"لاعب").slice(0,18),photo:String(b.photo||""),total});});
     totals.sort((a,b)=>b.total-a.total);
-    res.json({ok:true,now,id,el,result,history:h,balance:readWallet(wallet.val()).balance,my,players:totals.slice(0,3)});
+    res.json({ok:true,now,id,el,result,history:h,balance:readWallet(wallet.val()).balance,my,players:totals.slice(0,3),pool,winners:winners.slice(0,3),cfg,myMult:v.mult||cfg.mult});
   } catch(e) { console.error("[roulette/state]",e);res.status(500).json({ok:false,error:"تعذر تحميل الروليت"}); }
 });
 app.post("/roulette/bet", auth, async (req,res) => {
   let parts=null;
   try {
-    const cfg=(await getSetting("games/roulette",null))||{};
+    const cfg=await rouletteCfg();
     if(cfg.enabled===false)return res.status(403).json({ok:false,error:"اللعبة متوقفة حالياً"});
     const box=String(req.body&&req.body.box||""), amount=Math.floor(Number(req.body&&req.body.amount));
-    if(!ROULETTE.BOXES.includes(box)||!ROULETTE.CHIPS.includes(amount))return res.status(400).json({ok:false,error:"اختيار الرهان غير صالح"});
+    if(!ROULETTE.BOXES.includes(box)||!cfg.chips.includes(amount)||amount<cfg.minBet)return res.status(400).json({ok:false,error:"اختيار الرهان غير صالح"});
     const now=Date.now(),id=rouletteId(now),el=now-id*ROULETTE.ROUND;
     if(el>=ROULETTE.BET-500)return res.status(409).json({ok:false,error:"انتهى وقت الرهان — استنى الجولة القادمة"});
     const sp=await spend(req.uid,amount);if(!sp.ok)return res.status(402).json({ok:false,error:"رصيدك غير كافٍ"});parts={main:sp.main,bonus:sp.bonus};
@@ -4166,13 +4194,13 @@ app.post("/roulette/bet", auth, async (req,res) => {
     const brief=await userBrief(req.uid).catch(()=>({name:"لاعب",photo:""}));
     let over=false;
     const tr=await db.ref("roulette/rounds/"+id+"/bets/"+req.uid).transaction(b=>{
-      over=false;b=b||{items:{},paid:false};if(b.paid){over=true;return;}
+      over=false;b=b||{items:{},paid:false};if(b.paid){over=true;return;}b.mult=b.mult||cfg.mult;
       b.items=b.items||{};b.items[box]=(Number(b.items[box])||0)+amount;b.name=String(brief.name||"لاعب").slice(0,18);b.photo=String(brief.photo||"");
-      if(Object.values(b.items).reduce((a,x)=>a+(Number(x)||0),0)>10000000){over=true;return;}
+      if(Object.values(b.items).reduce((a,x)=>a+(Number(x)||0),0)>cfg.maxRound||b.items[box]>cfg.maxBet){over=true;return;}
       return b;
     });
-    if(!tr.committed||over){await refund(req.uid,parts);parts=null;return res.status(409).json({ok:false,error:"تعذر إضافة الرهان"});}
-    parts=null;res.json({ok:true,id,my:tr.snapshot.val().items,balance:sp.wallet.balance});
+    if(!tr.committed||over){await refund(req.uid,parts);parts=null;return res.status(409).json({ok:false,error:"تعديت حد الرهان المسموح"});}
+    parts=null;await db.ref("roulette/pending/"+id).set(true).catch(()=>{});res.json({ok:true,id,my:tr.snapshot.val().items,balance:sp.wallet.balance});
   } catch(e){console.error("[roulette/bet]",e);if(parts)try{await refund(req.uid,parts);}catch(_){}res.status(500).json({ok:false,error:"تعذر تسجيل الرهان"});}
 });
 app.post("/roulette/myHistory", auth, async(req,res)=>{try{const s=await db.ref("roulette/userLog/"+req.uid).orderByKey().limitToLast(30).once("value"),list=[];s.forEach(c=>list.push({id:Number(c.key),...c.val()}));list.reverse();res.json({ok:true,list});}catch(e){res.status(500).json({ok:false,error:"تعذر تحميل السجل"});}});

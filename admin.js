@@ -1393,7 +1393,7 @@ async function gmLoad(){
   try{
     const snap=await db.ref("app_settings/games").once("value");GM=snap.val()||{};
     if(!GM.lucky77)GM.lucky77={};if(!GM.greedylion)GM.greedylion={};if(!GM.crash)GM.crash={name:"ROCKET CRASH",order:3};if(!GM.teenpatti)GM.teenpatti={name:"TEEN PATTI",order:4};if(!GM.olympus)GM.olympus={name:"GATES OF OLYMPUS",order:6};
-    gmRender();gmFillCfg();olympusFill();olympusStats();l7Stats();gdFill();gdStats();crFill();if(typeof tptFill==="function"){tptFill();tptStats()}
+    gmRender();gmFillCfg();olympusFill();olympusStats();l7Stats();gdFill();rlFill();gdStats();crFill();if(typeof tptFill==="function"){tptFill();tptStats()}
   }catch(e){toast("تعذر تحميل الألعاب — تحقق من الصلاحيات")}
 }
 function gmRender(){
@@ -1770,3 +1770,25 @@ async function htLoad(){$("ht-save").disabled=true;try{htFill((await callApi("/a
   ["check","add","block","auto"].forEach(mode=>$("ht-"+mode).onclick=async()=>{const user=$("ht-user").value.trim();if(!user)return toast("اكتب ID المستخدم");
     try{const d=await callApi("/admin/hostTasksUser",{user,mode});$("ht-info").textContent=(d.allowed?"✅ المهام ظاهرة له":"❌ المهام مش ظاهرة له")+" — "+(d.member?"منضم لوكالة مضيفين":"مش منضم لأي وكالة مضيفين")+(d.manual===true?" (ضفته يدوي)":d.manual===false?" (ممنوع يدوي)":"")}catch(e){toast(e.message||"تعذر التنفيذ")}});
 })();
+
+/* ===== 🎡 ROULETTE ===== */
+const RL_F=[["mz","مضاعف الصفر",36],["mn","مضاعف الرقم",36],["md","مضاعف 1-12",3],["me","مضاعف أحمر/أسود/فردي/زوجي",2],["min","أقل رهان",1],["max","أقصى رهان للخانة",10000000],["round","أقصى رهان للاعب في الجولة",10000000],["chips","قيم الرقايق (4 بالكتير)","30000,150000,300000,1500000"]];
+function rlBuild(){
+  if($("rl-save"))return;const sec=$("gd-save").closest('[data-sec="games"]'),d=document.createElement("div");
+  d.className=sec.className;d.dataset.sec="games";
+  d.innerHTML='<h2>🎡 إعدادات ROULETTE</h2><label><input id="rl-on" type="checkbox" class="wauto"> تفعيل اللعبة</label>'+RL_F.map(f=>`<label>${f[1]}<input id="rl-${f[0]}"></label>`).join("")+'<button class="btn ok" id="rl-save" type="button">💾 حفظ إعدادات ROULETTE</button>';
+  sec.after(d);
+  $("rl-save").onclick=()=>run(async()=>{
+    const n=k=>Math.max(1,Math.floor(Number($("rl-"+k).value)||0));
+    const chips=$("rl-chips").value.split(/[,،\s]+/).map(Number).filter(x=>x>=1).map(Math.floor).slice(0,4).sort((a,b)=>a-b);
+    if(!chips.length)return toast("اكتب قيمة رقاقة واحدة على الأقل");
+    const cfg={enabled:$("rl-on").checked,mult:{zero:n("mz"),number:n("mn"),dozen:n("md"),even:n("me")},minBet:n("min"),maxBet:n("max"),maxRound:n("round"),chips};
+    if(cfg.mult.zero>37||cfg.mult.number>37||cfg.mult.dozen>3||cfg.mult.even>2)if(!confirm("المضاعفات دي ممكن تخلي التطبيق يخسر. تكمل؟"))return;
+    await db.ref("app_settings/games/roulette").update(cfg);
+    audit({action:"rouletteSave",note:JSON.stringify(cfg)});toast("تم الحفظ ✅");gmLoad();
+  });
+}
+function rlFill(){
+  rlBuild();const c=GM.roulette||{},m=c.mult||{},cur={mz:m.zero,mn:m.number,md:m.dozen,me:m.even,min:c.minBet,max:c.maxBet,round:c.maxRound,chips:c.chips&&Object.values(c.chips).join(",")};
+  $("rl-on").checked=c.enabled!==false;RL_F.forEach(f=>{$("rl-"+f[0]).value=cur[f[0]]||f[2]});
+}
