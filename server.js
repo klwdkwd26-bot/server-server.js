@@ -628,7 +628,7 @@ app.post("/sendGift", auth, async (req, res) => {
     }
     const price = Math.floor(Number(g.p != null ? g.p : g.price));
     if (!Number.isFinite(price) || price <= 0) { console.error("[sendGift] سعر غير صالح للهدية " + giftId, g); return res.status(400).json({ ok: false, error: "سعر الهدية غير صالح" }); }
-    const isLuckyG = g.type === "lucky" || !!(g.luck && g.luck.enabled);
+    const isLuckyG = g.type === "lucky" || !!(g.luck && g.luck.enabled) || String(g.category || g.cat || "") === "PRO";
     const gName = String(g.n || g.name || "هدية"), gEmoji = String(g.e || g.emoji || "🎁");
     const qty = clamp(Math.floor(Number(req.body && req.body.qty) || 1), 1, 100); /* كمية الهدية في طلب واحد (بدل 100 طلب ورا بعض) */
     const total = price * qty;
@@ -890,7 +890,8 @@ app.post("/luckySend", auth, async (req, res) => {
       stake = price * unitQty;
       /* 🛡️ أقصى جايزة للضغطة (luckyMaxPrize): المستويات اللي تعديه بتتشال من الجدول قبل الرمي، فالشريط دايماً = اللي دخل المحفظة والعائد ثابت */
       const maxPrize = Number(await getSetting("luckyMaxPrize", 0)) || Infinity; /* 0 = المكسب مفتوح */
-      const allowed = ct.tiers.filter((o) => o.m >= bigFrom && o.m * stake * seats <= maxPrize); /* المكسب من ضربات الشرايط بس (×5 فما فوق)، من غير مكاسب صغيرة */
+      const proX = String(g.category || g.cat || "") === "PRO" ? clamp(Number(((await getSetting("luckyPro", null)) || {}).mult) || 10, 1, 100) : 1;
+      const allowed = ct.tiers.filter((o) => o.m >= bigFrom && o.m * stake * seats * proX <= maxPrize); /* المكسب من ضربات الشرايط بس (×5 فما فوق)، من غير مكاسب صغيرة */
       const freqK = Number(await getSetting("luckyFreqByPrice", 1)) > 0 ? luckFreqK(stake) : 0;
       const lr = luckRollsTiered(allowed, T, st, stake, qty / unitQty, bigFrom, maxW, bigShare, seats, freqK);
       capOdds = allowed.map((o) => ({ mult: o.m, pct: o.w }));
@@ -977,7 +978,7 @@ app.post("/luckySend", auth, async (req, res) => {
     const wt = Date.now(); /* ترتيب زمني للرصيد: الكلاينت يتجاهل أي رد أقدم */
     const diamonds = hc.d, pct = hc.pct;
     const fromName = fromNameV;
-    const mult = tiersMode ? evMult : (price > 0 ? Math.round(outcome.best / price * 100) / 100 : 0);
+    const mult = isPro ? (outcome.best > 0 ? Math.round(outcome.best / (tiersMode ? stake : price)) : 0) : tiersMode ? evMult : (price > 0 ? Math.round(outcome.best / price * 100) / 100 : 0);
     /* ⚡ الإحصائيات (XP/جاذبية/يومي/الترتيب) في كتابة واحدة بـ increment بدل ~16 كتابة منفصلة */
     const SVinc = (n) => admin.database.ServerValue.increment(n);
     const upd = {};
@@ -1001,7 +1002,7 @@ app.post("/luckySend", auth, async (req, res) => {
     const bannerTask = (async () => { try {
       const minP = Math.max(0, Number(await getSetting("giftBannerMin", 0)) || 0);
       const bannerMinMult = Math.max(0, Number(await getSetting("luckyBannerMinMult", 5)) || 5);
-      const showBanner = tiersMode ? (evMult >= bannerMinMult && outcome.best > 0) : (outcome.payout > total && price >= minP);
+      const showBanner = tiersMode ? (mult >= bannerMinMult && outcome.best > 0) : (outcome.payout > total && price >= minP);
       if (showBanner) {
         const [fp, tp] = await Promise.all([db.ref("publicProfiles/" + from).once("value"), db.ref("publicProfiles/" + to).once("value"), cleanOldGiftBanners()]);
         const F = fp.val() || {}, T = tp.val() || {};

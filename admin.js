@@ -229,11 +229,12 @@ $("g-world").onclick=()=>{
   });
 };
 
+firebase.auth().onAuthStateChanged(u=>{if(u)setTimeout(()=>lpFill().catch(()=>{}),1500)});
 $("g-save").onclick=()=>{
   const name=$("g-name").value.trim(),price=Math.floor(Number($("g-price").value));
   if(!name||!(price>=0))return toast("اكتب اسم الهدية وسعرها");
-  const type=$("g-type").value,recvPct=Math.min(100,Math.max(0,Number($("g-recv").value)||0));
-  const luck=type==="lucky"?lkRead():{enabled:false,odds:[]};luck.enabled=type==="lucky";if(luck.enabled){const t=luck.odds.reduce((s,x)=>s+x.pct,0);if(Math.abs(t-100)>0.001)return toast("مجموع نسب الحظ لازم يساوي 100%")}
+  const pro=$("g-cat").value==="PRO",type=pro?"lucky":$("g-type").value,recvPct=Math.min(100,Math.max(0,Number($("g-recv").value)||0));
+  const luck=type==="lucky"?lkRead():{enabled:false,odds:[]};luck.enabled=type==="lucky";if(luck.enabled&&!pro){const t=luck.odds.reduce((s,x)=>s+x.pct,0);if(Math.abs(t-100)>0.001)return toast("مجموع نسب الحظ لازم يساوي 100%")}
   const data={name,emoji:$("g-emoji").value.trim()||"🎁",price,image:$("g-img").value.trim(),order:Number($("g-order").value||0),active:$("g-active").checked,type,cat:$("g-cat").value,sound:$("g-sound").value.trim(),full:$("g-full").checked,recvPct:type==="lucky"?100:recvPct,luck};
   run(async()=>{const k=editId||db.ref("gifts").push().key;await db.ref("gifts/"+k).set(data);await audit({action:editId?"editGift":"addGift",target:k,note:name+" — "+price});gReset();toast("تم حفظ الهدية")});
 };
@@ -1795,7 +1796,7 @@ function rlFill(){
 
 /* ===== 💎 الحظ Pro ===== */
 async function lpFill(){
-  if(!$("lp-save")){
+  if(!document.getElementById("lp-save")){
     const sec=$("g-cat").closest("[data-sec]"),d=document.createElement("div");
     d.className="card";if(sec.matches("section"))sec.appendChild(d);else{d.className=sec.className;d.dataset.sec=sec.dataset.sec;sec.after(d);}
     d.innerHTML='<h2>💎 مكسب الحظ Pro</h2><label>مضاعف المكسب<input id="lp-mult" type="number"></label><label>تكرار المكسب % من العادي<input id="lp-freq" type="number"></label><p>العائد = المضاعف × التكرار. ‏10 × ‏10% = نفس عائد الحظ العادي.</p><button class="btn ok" id="lp-save" type="button">💾 حفظ</button>';

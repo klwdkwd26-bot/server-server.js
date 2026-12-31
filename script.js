@@ -8115,7 +8115,7 @@ function playGiftFull(ev) {
   }
   /* ===== مؤثرات هدية الحظ (خفيفة): هدايا فردية طايرة للمقاعد + شرائط كومبو =====
      كله transform/opacity بس (بيشتغل على الـ GPU) وبحد أقصى للعناصر، فمفيش تهنيج. */
-  var lfxCombo = {}, lfxLive = 0, lfxRows = {}, LFX_MAX = 8, lastLuckyMsg = 0, lfxFlyAt = {}, lfxBcAt = {};
+  var lfxCombo = {}, lfxLive = 0, lfxRows = {}, LFX_MAX = 24, lastLuckyMsg = 0, lfxFlyAt = {}, lfxBcAt = {};
   /* cnt = رقم الكومبو الظاهر على الزر (×1 للإرسال الأول، وبيزيد مع كل ضغطة) عشان الشريط والزر يعرضوا نفس الرقم */
   function broadcastLuckyFx(r, g, to, res, qty, price, nAll, cnt) {
     var k = g.id + ">" + to, now = Date.now(), c = lfxCombo[k];
@@ -8174,11 +8174,11 @@ function playGiftFull(ev) {
   function luckyFly(ev) {
     if (!UI.roomId || document.hidden || !ev) return;
     var fk = String(ev.to || ""), fn0 = Date.now();
-    if (fn0 - (lfxFlyAt[fk] || 0) < 260) return; /* الكومبو السريع: هدية طايرة كل 260ms لكل مستلم بالكتير */
+    if (!ev.now && fn0 - (lfxFlyAt[fk] || 0) < 260) return; /* الكومبو السريع: هدية طايرة كل 260ms لكل مستلم بالكتير */
     lfxFlyAt[fk] = fn0;
     ensureLuckyFxStyle();
     var W = global.innerWidth, H = global.innerHeight;
-    var n = 1; /* هدية واحدة طايرة لكل مستلم في كل إرسال */
+    var n = Math.max(1, Math.min(6, Number(ev.hits) || 1)); /* هدية طايرة لكل ضربة */
     if (lfxLive + n > LFX_MAX) n = LFX_MAX - lfxLive;
     if (n <= 0) return;
     var dst = lfxSeatPt(ev.to) || { x: W / 2, y: H * 0.3, w: 60 };
@@ -8238,14 +8238,17 @@ function playGiftFull(ev) {
     if (xe.animate && pn - (R.pa || 0) > 300) { R.pa = pn; xe.animate([{ transform: "scale(1.25)" }, { transform: "scale(1)" }], { duration: 140, easing: "ease-out" }); }
     clearTimeout(R.tm); R.tm = setTimeout(function () { lfxRowDrop(key); }, 3200);
   }
-  var lfxSeen = {};
+  var lfxSeen = {}, lfxHits = {};
   function showLuckyFx(ev) {
     if (!UI.roomId || document.hidden || !ev) return;
     var dk = (ev.from || "") + ">" + (ev.to || "") + ">" + (ev.gid || "") + ">" + (ev.c || 0) + ">" + (ev.t || "");
     if (typeof ev.t === "number" || ev.t) { if (lfxSeen[dk]) return; lfxSeen[dk] = 1; var ks = Object.keys(lfxSeen); if (ks.length > 60) delete lfxSeen[ks[0]]; }
     startLuckyMode();
     ensureLuckyFxStyle();
-    if (String(ev.from) !== String(S.me && S.me.id)) luckyFly(ev); /* أنا طيّرتها فوراً وقت الضغط */
+    if (String(ev.from) !== String(S.me && S.me.id)) {
+      var hk = ev.from + ">" + ev.to + ">" + ev.gid, hc = Number(ev.c) || 1, hp = lfxHits[hk] || 0; lfxHits[hk] = hc;
+      luckyFly(Object.assign({}, ev, { hits: hc > hp ? hc - hp : 1 }));
+    } /* أنا طيّرتها فوراً وقت الضغط */
     if (Number(ev.tr) > 0 && Number(ev.wn) > 0) showBigWin(ev); /* ربح كبير: شكل BIG WIN لكل اللي في الغرفة */
     lfxRow(ev); /* شريط صغير يمين: مين بيلعب حظ دلوقتي (حد أقصى 3، بيتحدث مكانه) */
     /* الشريط التركواز اتشال بطلب صاحب التطبيق — الهدية الطايرة بس */
@@ -8462,6 +8465,19 @@ function playGiftFull(ev) {
     if (ok) el.querySelector(".av").style.backgroundImage = "url('" + photo + "')";
     try { var vv = el.querySelector(".v"); if (vv && vv.animate) setTimeout(function () { vv.animate([{ transform: "scale(1.3)" }, { transform: "scale(1)" }], { duration: 260, easing: "ease-out" }); }, 450); } catch (e) { /* */ }
     return el;
+  }
+  function rvProCardCss() {
+    if (document.getElementById('rv-pro-card')) return;
+    var st = document.createElement('style'); st.id = 'rv-pro-card';
+    st.textContent = ".gx-it.pro{isolation:isolate;overflow:hidden;padding-top:22px;border:1.5px solid transparent;background:radial-gradient(80% 55% at 50% 30%,rgba(122,76,255,.45),transparent 70%) padding-box,linear-gradient(165deg,#1d1240,#0b0718) padding-box,linear-gradient(140deg,#fff0b0,#c8912a 28%,#4a2c86 52%,#35d6ff 76%,#ffe08a) border-box}" +
+      ".gx-it.pro::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(115deg,transparent 42%,rgba(255,244,200,.22) 50%,transparent 58%);transform:translateX(-120%);animation:gxsheen 3.6s ease-in-out infinite}" +
+      "@keyframes gxsheen{55%,100%{transform:translateX(120%)}}" +
+      ".gx-it.pro.sel{border-width:2.5px;box-shadow:0 0 16px rgba(255,200,70,.6)}" +
+      ".gx-it.pro .gx-ic{filter:drop-shadow(0 5px 8px rgba(255,190,60,.45))}" +
+      ".gx-pb{position:absolute;top:0;left:0;padding:2px 8px;border-radius:0 0 10px 0;background:linear-gradient(180deg,#fff1b5,#d99a26);color:#2a1600;font-weight:900;font-size:11px;direction:ltr}" +
+      ".gx-pd{position:absolute;top:4px;right:6px;font-size:9px;font-weight:800;color:#8fe8ff}" +
+      "@media (prefers-reduced-motion:reduce){.gx-it.pro::after{animation:none;display:none}}";
+    document.head.appendChild(st);
   }
   function rvProCss() {
     if (document.getElementById("rv-pro-css")) return;
@@ -9105,7 +9121,7 @@ function playGiftFull(ev) {
       else { try { S.me.coins = Math.max(0, Number(S.me.coins || 0) - Math.min(Number(S.me.coins || 0), price * qty)); renderTop(); } catch (e) { /* */ } } /* مستلم واحد: الرصيد ينزل لحظياً من غير ما نستنى السيرفر (رد السيرفر بيصحّحه) */
       if (!job.combo) { try { comboShow(job, g); } catch (e) { /* */ } } /* زر الكومبو يظهر في ساعتها */
       job.targets.forEach(function (t) {
-        luckyFly({ from: me, to: t, e: g.e, img: g.image, gid: g.id, q: qty, all: job.targets.length > 1 ? 1 : 0 });
+        if (!job.combo) luckyFly({ from: me, to: t, e: g.e, img: g.image, gid: g.id, q: qty, all: job.targets.length > 1 ? 1 : 0 });
         pre[t] = sendOneLucky(r, g, t, qty, uq, job.targets.length).catch(function () { return { ok: false, network: true, error: "لا يوجد اتصال بالإنترنت" }; });
       });
     }
@@ -9281,6 +9297,11 @@ function playGiftFull(ev) {
     if (cbJob && (cbJob.giftId !== CB.job.giftId || String(cbJob.targets) !== String(CB.job.targets))) cbPending = 0;
     /* الرصيد بيتحكم فيه السيرفر (INSUFFICIENT) — الرقم المحلي ممكن يكون متأخر */
     cbJob = CB.job; cbPending++;
+    /* 🎁 كل ضربة: الهدية تطير لكل مستلم فوراً (لو الرصيد يكفي) */
+    if (!(CB.unit > 0) || getTotalSpendableCoins() >= CB.unit * cbPending) {
+      var fg = getActiveGifts().filter(function (x) { return x.id === CB.job.giftId; })[0];
+      if (fg) { ensureLuckyFxStyle(); (CB.job.targets || []).forEach(function (t) { luckyFly({ from: S.me.id, to: t, e: fg.e, img: fg.image, gid: fg.id, now: 1 }); }); }
+    }
     var prevC = CB.count; CB.count++; comboDraw(el); comboRing(el);
     if (CB_MILES.indexOf(CB.count) >= 0 && global.navigator && navigator.vibrate) { try { navigator.vibrate([25, 35, 25]); } catch (e) { /* */ } }
     var orb = el.querySelector(".orb"), fx = el.querySelector(".fx");
@@ -9520,11 +9541,14 @@ function playGiftFull(ev) {
       var empty = (tab === "الحظ") ? "هدايا الحظ غير متاحة حالياً" : "لا توجد هدايا في هذا القسم";
       $("gx-grid").innerHTML = list.length ? list.map(function (g) {
         var lk = isLuckyGift(g);
-        return "<div class='gx-it" + (g.id === chosen ? " sel" : "") + "' data-g='" + esc(g.id) + "'>" + (lk ? "<span class='gx-lkb'>🍀</span>" : "") +
+        var pro = tabOf(g) === "PRO", px = Number(S.appSettings && S.appSettings.luckyPro && S.appSettings.luckyPro.mult) || 10;
+        return "<div class='gx-it" + (pro ? " pro" : "") + (g.id === chosen ? " sel" : "") + "' data-g='" + esc(g.id) + "'>" + (pro ? "<span class='gx-pb'>×" + px + "</span><span class='gx-pd'>حظ Pro</span>" : lk ? "<span class='gx-lkb'>🍀</span>" : "") +
           "<div class='gx-ic'>" + (gImg(g.image) ? "<img src='" + esc(gSmall(g.image)) + "' alt='' loading='lazy' decoding='async'>" : esc(g.e || "🎁")) + "</div>" +
           "<div class='gx-nm'>" + esc(g.n || "") + "</div>" +
           "<div class='gx-pr'>" + fmtCoins((Number(g.p) || 0) * selQty * Math.max(1, pickedList().length)) + " <i class='cn'></i></div>" + ((selQty > 1 || pickedList().length > 1) ? "<div class='gx-mx'>" + fmtCoins(g.p || 0) + " × " + selQty + (pickedList().length > 1 ? " × " + pickedList().length : "") + "</div>" : "") + "</div>";
       }).join("") : "<div class='gx-empty'>" + empty + "</div>";
+      if (tab === "PRO") rvProCardCss();
+      drawHint();
     }
     function drawFoot() {
       var g = giftOf(chosen), n = pickedList().length, bal = getTotalSpendableCoins();
@@ -9567,11 +9591,15 @@ function playGiftFull(ev) {
       try { ok = await sendGiftAction({ roomId: r.id, giftId: chosen, targets: list.slice(), qty: selQty }); }
       finally { busy = false; if (!ok && $("gx-send")) drawFoot(); }
     };
-    (function () {
+    function drawHint() {
+      var h = $("gx-hint"); if (!h) return;
+      if (tab === "PRO") { var x = Number(S.appSettings && S.appSettings.luckyPro && S.appSettings.luckyPro.mult) || 10; h.textContent = "💎 هدية حظ Pro: لو كسبت، المكسب ×" + x + " بيدخل محفظتك. المكسب مش مضمون، و5% من قيمتها بتدخل التارجت"; return; }
+      (function () {
       var pct = S.appSettings && S.appSettings.diamondPct != null ? Number(S.appSettings.diamondPct) : 10;
       if (!(pct >= 0 && pct <= 100)) pct = 10;
       if ($("gx-hint")) $("gx-hint").textContent = "💎 المستلم بياخد " + pct + " ماسة عن كل 100 عملة";
-    })();
+      })();
+    }
     drawWho(); drawTabs(); drawGrid(); drawFoot();
   }
 
