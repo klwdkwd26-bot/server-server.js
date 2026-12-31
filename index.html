@@ -3710,6 +3710,95 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
 .rv-join-go{width:100%;border:0;border-radius:999px;padding:13px;font:inherit;font-weight:900;font-size:16px;color:#14532d;background:linear-gradient(90deg,#d9f99d,#86efac);cursor:pointer}
 .rv-join-go:disabled{opacity:.5}
 </style>
+<style id="rv-orb-round">
+#floating-room-orb{width:100px!important;height:70px!important;min-width:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important;overflow:visible!important;left:14px!important;right:auto!important;cursor:pointer;direction:ltr}
+#floating-room-orb.hidden{display:none!important}
+#floating-room-orb .floating-orb-av{position:absolute;left:30px;top:0;width:70px;height:70px;box-sizing:border-box;border:4px solid #d9fdcb;background:#ffd666;font-size:28px;z-index:2;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#floating-room-orb #floating-orb-label{display:none}
+#floating-room-orb #floating-orb-leave{position:absolute;left:0;top:13px;width:52px;height:44px;min-width:0;min-height:0;margin:0;padding:0 18px 0 0;border:0;border-radius:14px;background:#222;box-shadow:none;color:#d9fdcb;font-size:14px;display:flex;align-items:center;justify-content:center;z-index:1}
+#floating-room-orb .rv-eq{position:absolute;left:52px;bottom:7px;width:26px;height:18px;z-index:3;display:flex;align-items:flex-end;justify-content:center;gap:3px;pointer-events:none}
+#floating-room-orb .rv-eq b{width:4px;height:100%;border-radius:2px;background:#fff;transform-origin:bottom;animation:rvEq .8s ease-in-out infinite alternate;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+#floating-room-orb .rv-eq b:nth-child(2){animation-delay:-.5s}
+#floating-room-orb .rv-eq b:nth-child(3){animation-delay:-.25s}
+@keyframes rvEq{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+</style>
+<style>
+/* 🐯 فقاعة دردشة VIP5 */
+#room-view #room-chat .rv-ch-body.rv-bub5{display:flex!important;align-items:center;justify-content:center;box-sizing:border-box!important;width:250px!important;max-width:100%!important;aspect-ratio:auto;min-height:145px!important;padding:30% 16% 14%!important;background:url("./vip/bubble5.webp") center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#fff!important;font-weight:700;text-align:center;overflow-wrap:anywhere;line-height:1.4}
+#room-view #room-chat .rv-ch-body.rv-bub6{display:flex!important;align-items:center;justify-content:center;box-sizing:border-box!important;width:250px!important;max-width:100%!important;aspect-ratio:auto;min-height:134px!important;padding:30% 16% 14%!important;background:url("./vip/bubble6.webp") center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#fff!important;font-weight:700;text-align:center;overflow-wrap:anywhere;line-height:1.4}
+#room-view #room-chat .rv-ch-body.rv-bub7{display:flex!important;align-items:center;justify-content:center;box-sizing:border-box!important;width:250px!important;max-width:100%!important;aspect-ratio:auto;min-height:143px!important;padding:30% 16% 14%!important;background:url("./vip/bubble7.webp") center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#fff!important;font-weight:700;text-align:center;overflow-wrap:anywhere;line-height:1.4}
+#room-view #room-chat .rv-ch-body.rv-bub8{display:flex!important;align-items:center;justify-content:center;box-sizing:border-box!important;width:250px!important;max-width:100%!important;aspect-ratio:auto;min-height:161px!important;padding:30% 16% 14%!important;background:url("./vip/bubble8.webp") center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#fff!important;font-weight:700;text-align:center;overflow-wrap:anywhere;line-height:1.4}
+</style>
+<style>
+/* 🔊 موجات صوت VIP */
+.vip-wave{position:absolute;pointer-events:none;z-index:6}
+.vp-wave{display:block;position:relative;width:64px;height:64px;margin:22px auto 16px;border-radius:50%;background:var(--vw)}
+.vip-wave i,.vp-wave i{position:absolute;inset:0;border-radius:50%;border:3px solid var(--vw);box-shadow:0 0 10px var(--vw);opacity:0;animation:vipWave 1.35s ease-out infinite}
+.vip-wave i:nth-child(2),.vp-wave i:nth-child(2){animation-delay:.45s}
+.vip-wave i:nth-child(3),.vp-wave i:nth-child(3){animation-delay:.9s}
+@keyframes vipWave{0%{transform:scale(.95);opacity:1}100%{transform:scale(1.6);opacity:0}}
+#room-view #room-seats .seat.speak.vw::before,#room-view #room-seats .seat.speak.vw .seat-orb::before,#room-view #room-seats .seat.speak.vw .seat-orb::after{display:none!important}
+#room-view #room-seats .seat.speak.vw .seat-orb{border-color:var(--vw)!important;box-shadow:0 0 0 2px var(--vw),0 0 14px var(--vw)!important}
+</style>
+<style>
+/* فقاعة VIP بدون كارت الرسالة القديم، وبحجم مضبوط */
+#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .room-msg.rv-chatrow.rv-vbub{background:none!important;border:0!important;border-image:none!important;box-shadow:none!important;outline:0!important;padding:2px 0!important;margin:2px 0!important;min-height:0!important}
+#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .room-msg.rv-chatrow.rv-vbub::before,#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .room-msg.rv-chatrow.rv-vbub::after{display:none!important;content:none!important}
+#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .room-msg.rv-chatrow.rv-vbub .rv-ch-body.rv-bub5{width:210px!important;min-height:122px!important;padding:41px 30px 29px!important;margin:2px 0 0!important;font-size:13px!important;line-height:1.3!important}
+#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .room-msg.rv-chatrow.rv-vbub .rv-ch-body.rv-bub6{width:210px!important;min-height:109px!important;padding:37px 30px 26px!important;margin:2px 0 0!important;font-size:13px!important;line-height:1.3!important}
+#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .room-msg.rv-chatrow.rv-vbub .rv-ch-body.rv-bub7{width:210px!important;min-height:120px!important;padding:41px 30px 29px!important;margin:2px 0 0!important;font-size:13px!important;line-height:1.3!important}
+#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .room-msg.rv-chatrow.rv-vbub .rv-ch-body.rv-bub8{width:210px!important;min-height:135px!important;padding:46px 30px 32px!important;margin:2px 0 0!important;font-size:13px!important;line-height:1.3!important}
+</style>
+<style>
+/* 🌈 إطار اسم VIP بألوان متحركة */
+#room-view .vipn1{--n1:#0f8a2e;--n2:#4dff7a}
+#room-view .vipn2{--n1:#0b5fd6;--n2:#53d2ff}
+#room-view .vipn3{--n1:#d94f00;--n2:#ffb020}
+#room-view .vipn4{--n1:#b9822f;--n2:#ffe3ae}
+#room-view .vipn5{--n1:#c40012;--n2:#ff5a5a}
+#room-view .vipn6{--n1:#7a12a8;--n2:#ff6bf5}
+#room-view .vipn7{--n1:#b57b00;--n2:#ffe23d}
+#room-view .vipn8{--n1:#00968a;--n2:#4dfff0}
+#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .rv-ch-name.vipn{background:linear-gradient(90deg,var(--n1),var(--n2),#fff,var(--n2),var(--n1))!important;background-size:250% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;filter:drop-shadow(0 0 2px var(--n1));font-weight:900!important;animation:vipName 2.2s linear infinite;border:0!important;box-shadow:none!important;padding:0 2px!important}
+@keyframes vipName{from{background-position:100% 0}to{background-position:-66.6% 0}}
+</style>
+<style>
+/* 🌈 الاسم تحت المايك نفسه بألوان متحركة لأصحاب VIP */
+#room-view#room-view#room-view#room-view#room-view#room-view #room-seats .seat .seat-name span.vip-nm{background:linear-gradient(90deg,var(--n1),var(--n2),#fff,var(--n2),var(--n1))!important;background-size:250% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;filter:drop-shadow(0 0 2px var(--n1));font-weight:900!important;animation:vipName 2.2s linear infinite}
+</style>
+<style id="rv-fix-3">
+/* فقاعات الشات ما تتضغطش فوق بعض */
+#room-view #room-chat>*{flex-shrink:0!important}
+/* الإطار اللي فتحته ضيقة (VIP) يكبر عشان الصورة تبان */
+#room-view #room-seats .seat-orb.has-profile-frame:not(#_):not(#_):not(#_){--fo:clamp(1.4,calc(.8 / var(--fh)),1.7)}
+</style>
+<style id="rv-home-ranks">
+.rk-banner.rk-cards{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+.rk-cards::before,.rk-cards::after{display:none!important}
+.rkc{border:1px solid rgba(255,255,255,.45);border-radius:16px;padding:8px 4px 12px;color:#fff;font:inherit;min-width:0}
+.rkc b{display:block;font-size:14px;margin-bottom:8px}
+.rkc.wealth{background:linear-gradient(160deg,#a855f7,#6b21a8)}
+.rkc.charm{background:linear-gradient(160deg,#d46cf0,#8b22b5)}
+.rkc.room{background:linear-gradient(160deg,#8b7bff,#4c32c3)}
+.rkc div{display:flex;justify-content:center;align-items:center}
+.rkc span{width:30px;height:30px;border-radius:50%;overflow:hidden;border:2px solid #ffe08a;background:rgba(0,0,0,.25);display:grid;place-items:center;margin:0 -2px;font-size:11px}
+.rkc span:first-child{width:40px;height:40px;order:2;z-index:1}
+.rkc span:nth-child(2){order:1}.rkc span:nth-child(3){order:3}
+.rkc span>*{width:100%;height:100%;object-fit:cover}
+.room-sq{position:relative}
+.rv-glow{position:absolute;left:0;right:0;top:0;aspect-ratio:1;border-radius:18px;pointer-events:none;z-index:4;border:2px solid #c77dff;box-shadow:0 0 14px 3px #a020f0,inset 0 0 12px #c77dff;animation:rvGlow 1.6s ease-in-out infinite alternate}
+.rv-glow.v7{border-color:#ffe27a;box-shadow:0 0 16px 4px #ffb300,inset 0 0 14px #ffd54a}
+@keyframes rvGlow{from{opacity:.35}to{opacity:1}}
+</style>
+<style id="rv-vip-names">
+.vipn1{--n1:#0f8a2e;--n2:#4dff7a}.vipn2{--n1:#0b5fd6;--n2:#53d2ff}.vipn3{--n1:#d94f00;--n2:#ffb020}.vipn4{--n1:#b9822f;--n2:#ffe3ae}.vipn5{--n1:#c40012;--n2:#ff5a5a}.vipn6{--n1:#7a12a8;--n2:#ff6bf5}.vipn7{--n1:#b57b00;--n2:#ffe23d}.vipn8{--n1:#00968a;--n2:#4dfff0}.vipn9{--n1:#c2185b;--n2:#ff8ac0}.vipn10{--n1:#3d2bd6;--n2:#9d8cff}
+span.rv-vnm{background:linear-gradient(90deg,var(--n1),var(--n2),#fff,var(--n2),var(--n1))!important;background-size:250% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;filter:drop-shadow(0 0 2px var(--n1));font-weight:900!important;animation:vipName 2.2s linear infinite}
+.room-sq-name span.rv-vnm,.pv-nm span.rv-vnm{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;unicode-bidi:plaintext}
+#room-view #room-chat img.rv-vipimg{height:28px;width:auto;flex:none;vertical-align:middle}
+/* إطار البروفايل: صورة أكبر من غير الدايرة البنفسجي */
+.pv-av:has(.has-profile-frame){right:50px!important}
+.pv-av .avatar.has-profile-frame:not(#_):not(#_):not(#_){--fo:clamp(1.4, calc(.8 / var(--fh)), 1.9);width:100px!important;height:100px!important;min-width:100px!important;border:0!important;box-shadow:none!important}
+</style>
 <script src="./roomframes.js?v=6"></script>
 <style>
 #chat-msgs .dm-row{display:flex;align-items:flex-end;gap:8px;flex-shrink:0}
@@ -3885,18 +3974,6 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
   }).catch(function(){});
 })();
 </script>
-<style id="rv-orb-round">
-#floating-room-orb{width:100px!important;height:70px!important;min-width:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important;overflow:visible!important;left:14px!important;right:auto!important;cursor:pointer;direction:ltr}
-#floating-room-orb.hidden{display:none!important}
-#floating-room-orb .floating-orb-av{position:absolute;left:30px;top:0;width:70px;height:70px;box-sizing:border-box;border:4px solid #d9fdcb;background:#ffd666;font-size:28px;z-index:2;box-shadow:0 4px 14px rgba(0,0,0,.35)}
-#floating-room-orb #floating-orb-label{display:none}
-#floating-room-orb #floating-orb-leave{position:absolute;left:0;top:13px;width:52px;height:44px;min-width:0;min-height:0;margin:0;padding:0 18px 0 0;border:0;border-radius:14px;background:#222;box-shadow:none;color:#d9fdcb;font-size:14px;display:flex;align-items:center;justify-content:center;z-index:1}
-#floating-room-orb .rv-eq{position:absolute;left:52px;bottom:7px;width:26px;height:18px;z-index:3;display:flex;align-items:flex-end;justify-content:center;gap:3px;pointer-events:none}
-#floating-room-orb .rv-eq b{width:4px;height:100%;border-radius:2px;background:#fff;transform-origin:bottom;animation:rvEq .8s ease-in-out infinite alternate;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
-#floating-room-orb .rv-eq b:nth-child(2){animation-delay:-.5s}
-#floating-room-orb .rv-eq b:nth-child(3){animation-delay:-.25s}
-@keyframes rvEq{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
-</style>
 <script id="rv-orb-drag">
 /* سحب الغرفة المصغرة لأي مكان في الشاشة */
 (function () {
@@ -3931,82 +4008,5 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
   window.addEventListener("resize", function () { if (o.style.top && o.offsetWidth) place(parseFloat(o.style.left), parseFloat(o.style.top)); });
 })();
 </script>
-<style>
-/* 🐯 فقاعة دردشة VIP5 */
-#room-view #room-chat .rv-ch-body.rv-bub5{display:flex!important;align-items:center;justify-content:center;box-sizing:border-box!important;width:250px!important;max-width:100%!important;aspect-ratio:auto;min-height:145px!important;padding:30% 16% 14%!important;background:url("./vip/bubble5.webp") center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#fff!important;font-weight:700;text-align:center;overflow-wrap:anywhere;line-height:1.4}
-#room-view #room-chat .rv-ch-body.rv-bub6{display:flex!important;align-items:center;justify-content:center;box-sizing:border-box!important;width:250px!important;max-width:100%!important;aspect-ratio:auto;min-height:134px!important;padding:30% 16% 14%!important;background:url("./vip/bubble6.webp") center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#fff!important;font-weight:700;text-align:center;overflow-wrap:anywhere;line-height:1.4}
-#room-view #room-chat .rv-ch-body.rv-bub7{display:flex!important;align-items:center;justify-content:center;box-sizing:border-box!important;width:250px!important;max-width:100%!important;aspect-ratio:auto;min-height:143px!important;padding:30% 16% 14%!important;background:url("./vip/bubble7.webp") center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#fff!important;font-weight:700;text-align:center;overflow-wrap:anywhere;line-height:1.4}
-#room-view #room-chat .rv-ch-body.rv-bub8{display:flex!important;align-items:center;justify-content:center;box-sizing:border-box!important;width:250px!important;max-width:100%!important;aspect-ratio:auto;min-height:161px!important;padding:30% 16% 14%!important;background:url("./vip/bubble8.webp") center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#fff!important;font-weight:700;text-align:center;overflow-wrap:anywhere;line-height:1.4}
-</style>
-<style>
-/* 🔊 موجات صوت VIP */
-.vip-wave{position:absolute;pointer-events:none;z-index:6}
-.vp-wave{display:block;position:relative;width:64px;height:64px;margin:22px auto 16px;border-radius:50%;background:var(--vw)}
-.vip-wave i,.vp-wave i{position:absolute;inset:0;border-radius:50%;border:3px solid var(--vw);box-shadow:0 0 10px var(--vw);opacity:0;animation:vipWave 1.35s ease-out infinite}
-.vip-wave i:nth-child(2),.vp-wave i:nth-child(2){animation-delay:.45s}
-.vip-wave i:nth-child(3),.vp-wave i:nth-child(3){animation-delay:.9s}
-@keyframes vipWave{0%{transform:scale(.95);opacity:1}100%{transform:scale(1.6);opacity:0}}
-#room-view #room-seats .seat.speak.vw::before,#room-view #room-seats .seat.speak.vw .seat-orb::before,#room-view #room-seats .seat.speak.vw .seat-orb::after{display:none!important}
-#room-view #room-seats .seat.speak.vw .seat-orb{border-color:var(--vw)!important;box-shadow:0 0 0 2px var(--vw),0 0 14px var(--vw)!important}
-</style>
-<style>
-/* فقاعة VIP بدون كارت الرسالة القديم، وبحجم مضبوط */
-#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .room-msg.rv-chatrow.rv-vbub{background:none!important;border:0!important;border-image:none!important;box-shadow:none!important;outline:0!important;padding:2px 0!important;margin:2px 0!important;min-height:0!important}
-#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .room-msg.rv-chatrow.rv-vbub::before,#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .room-msg.rv-chatrow.rv-vbub::after{display:none!important;content:none!important}
-#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .room-msg.rv-chatrow.rv-vbub .rv-ch-body.rv-bub5{width:210px!important;min-height:122px!important;padding:41px 30px 29px!important;margin:2px 0 0!important;font-size:13px!important;line-height:1.3!important}
-#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .room-msg.rv-chatrow.rv-vbub .rv-ch-body.rv-bub6{width:210px!important;min-height:109px!important;padding:37px 30px 26px!important;margin:2px 0 0!important;font-size:13px!important;line-height:1.3!important}
-#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .room-msg.rv-chatrow.rv-vbub .rv-ch-body.rv-bub7{width:210px!important;min-height:120px!important;padding:41px 30px 29px!important;margin:2px 0 0!important;font-size:13px!important;line-height:1.3!important}
-#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .room-msg.rv-chatrow.rv-vbub .rv-ch-body.rv-bub8{width:210px!important;min-height:135px!important;padding:46px 30px 32px!important;margin:2px 0 0!important;font-size:13px!important;line-height:1.3!important}
-</style>
-<style>
-/* 🌈 إطار اسم VIP بألوان متحركة */
-#room-view .vipn1{--n1:#0f8a2e;--n2:#4dff7a}
-#room-view .vipn2{--n1:#0b5fd6;--n2:#53d2ff}
-#room-view .vipn3{--n1:#d94f00;--n2:#ffb020}
-#room-view .vipn4{--n1:#b9822f;--n2:#ffe3ae}
-#room-view .vipn5{--n1:#c40012;--n2:#ff5a5a}
-#room-view .vipn6{--n1:#7a12a8;--n2:#ff6bf5}
-#room-view .vipn7{--n1:#b57b00;--n2:#ffe23d}
-#room-view .vipn8{--n1:#00968a;--n2:#4dfff0}
-#room-view#room-view#room-view#room-view#room-view#room-view #room-chat .rv-ch-name.vipn{background:linear-gradient(90deg,var(--n1),var(--n2),#fff,var(--n2),var(--n1))!important;background-size:250% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;filter:drop-shadow(0 0 2px var(--n1));font-weight:900!important;animation:vipName 2.2s linear infinite;border:0!important;box-shadow:none!important;padding:0 2px!important}
-@keyframes vipName{from{background-position:100% 0}to{background-position:-66.6% 0}}
-</style>
-<style>
-/* 🌈 الاسم تحت المايك نفسه بألوان متحركة لأصحاب VIP */
-#room-view#room-view#room-view#room-view#room-view#room-view #room-seats .seat .seat-name span.vip-nm{background:linear-gradient(90deg,var(--n1),var(--n2),#fff,var(--n2),var(--n1))!important;background-size:250% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;filter:drop-shadow(0 0 2px var(--n1));font-weight:900!important;animation:vipName 2.2s linear infinite}
-</style>
-<style id="rv-fix-3">
-/* فقاعات الشات ما تتضغطش فوق بعض */
-#room-view #room-chat>*{flex-shrink:0!important}
-/* الإطار اللي فتحته ضيقة (VIP) يكبر عشان الصورة تبان */
-#room-view #room-seats .seat-orb.has-profile-frame:not(#_):not(#_):not(#_){--fo:clamp(1.4,calc(.8 / var(--fh)),1.7)}
-</style>
-<style id="rv-home-ranks">
-.rk-banner.rk-cards{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
-.rk-cards::before,.rk-cards::after{display:none!important}
-.rkc{border:1px solid rgba(255,255,255,.45);border-radius:16px;padding:8px 4px 12px;color:#fff;font:inherit;min-width:0}
-.rkc b{display:block;font-size:14px;margin-bottom:8px}
-.rkc.wealth{background:linear-gradient(160deg,#a855f7,#6b21a8)}
-.rkc.charm{background:linear-gradient(160deg,#d46cf0,#8b22b5)}
-.rkc.room{background:linear-gradient(160deg,#8b7bff,#4c32c3)}
-.rkc div{display:flex;justify-content:center;align-items:center}
-.rkc span{width:30px;height:30px;border-radius:50%;overflow:hidden;border:2px solid #ffe08a;background:rgba(0,0,0,.25);display:grid;place-items:center;margin:0 -2px;font-size:11px}
-.rkc span:first-child{width:40px;height:40px;order:2;z-index:1}
-.rkc span:nth-child(2){order:1}.rkc span:nth-child(3){order:3}
-.rkc span>*{width:100%;height:100%;object-fit:cover}
-.room-sq{position:relative}
-.rv-glow{position:absolute;left:0;right:0;top:0;aspect-ratio:1;border-radius:18px;pointer-events:none;z-index:4;border:2px solid #c77dff;box-shadow:0 0 14px 3px #a020f0,inset 0 0 12px #c77dff;animation:rvGlow 1.6s ease-in-out infinite alternate}
-.rv-glow.v7{border-color:#ffe27a;box-shadow:0 0 16px 4px #ffb300,inset 0 0 14px #ffd54a}
-@keyframes rvGlow{from{opacity:.35}to{opacity:1}}
-</style>
-<style id="rv-vip-names">
-.vipn1{--n1:#0f8a2e;--n2:#4dff7a}.vipn2{--n1:#0b5fd6;--n2:#53d2ff}.vipn3{--n1:#d94f00;--n2:#ffb020}.vipn4{--n1:#b9822f;--n2:#ffe3ae}.vipn5{--n1:#c40012;--n2:#ff5a5a}.vipn6{--n1:#7a12a8;--n2:#ff6bf5}.vipn7{--n1:#b57b00;--n2:#ffe23d}.vipn8{--n1:#00968a;--n2:#4dfff0}.vipn9{--n1:#c2185b;--n2:#ff8ac0}.vipn10{--n1:#3d2bd6;--n2:#9d8cff}
-span.rv-vnm{background:linear-gradient(90deg,var(--n1),var(--n2),#fff,var(--n2),var(--n1))!important;background-size:250% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;filter:drop-shadow(0 0 2px var(--n1));font-weight:900!important;animation:vipName 2.2s linear infinite}
-.room-sq-name span.rv-vnm,.pv-nm span.rv-vnm{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;unicode-bidi:plaintext}
-#room-view #room-chat img.rv-vipimg{height:28px;width:auto;flex:none;vertical-align:middle}
-/* إطار البروفايل: صورة أكبر من غير الدايرة البنفسجي */
-.pv-av:has(.has-profile-frame){right:50px!important}
-.pv-av .avatar.has-profile-frame:not(#_):not(#_):not(#_){--fo:clamp(1.4, calc(.8 / var(--fh)), 1.9);width:100px!important;height:100px!important;min-width:100px!important;border:0!important;box-shadow:none!important}
-</style>
 </body>
 </html>
