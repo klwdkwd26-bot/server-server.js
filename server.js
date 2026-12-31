@@ -4177,7 +4177,7 @@ app.post("/roulette/state", auth, async (req,res) => {
     betsSnap.forEach(c=>{const b=c.val()||{};let win=0;for(const [k,x] of Object.entries(b.items||{})){if(c.key!==req.uid)pool[k]=(pool[k]||0)+(Number(x)||0);if(result!==null)win+=(Number(x)||0)*rouletteWins(k,result,b.mult);}if(win)winners.push({name:String(b.name||"لاعب").slice(0,18),photo:String(b.photo||""),win});});
     winners.sort((a,b)=>b.win-a.win); betsSnap.forEach(c=>{const b=c.val()||{}, total=Object.values(b.items||{}).reduce((a,x)=>a+(Number(x)||0),0);if(total)totals.push({name:String(b.name||"لاعب").slice(0,18),photo:String(b.photo||""),total});});
     totals.sort((a,b)=>b.total-a.total);
-    res.json({ok:true,now,id,el,result,history:h,balance:readWallet(wallet.val()).balance,my,players:totals.slice(0,3),pool,winners:winners.slice(0,3),cfg,myMult:v.mult||cfg.mult});
+    res.json({ok:true,now,id,el,result,history:h,balance:readWallet(wallet.val()).balance,my,players:totals.slice(0,3),prev:rouletteResult(id-1),pool,winners:winners.slice(0,3),cfg,myMult:v.mult||cfg.mult});
   } catch(e) { console.error("[roulette/state]",e);res.status(500).json({ok:false,error:"تعذر تحميل الروليت"}); }
 });
 app.post("/roulette/bet", auth, async (req,res) => {
