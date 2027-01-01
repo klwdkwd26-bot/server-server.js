@@ -1343,7 +1343,14 @@
       $("ha-title").textContent = TITLES[pg] || "مركز الوكالة";
       $("ha-help").style.visibility = (pg === "home" || pg === "manage" || pg === "flow") ? "visible" : "hidden";
       if (pg === "policy") {
-        h = '<div style="' + CARD + ';line-height:1.9;color:#555">' + POLICY.map(function (p, i) { return '<p style="margin:0 0 18px">' + (i + 1) + '. ' + esc(p) + '</p>'; }).join("") + '</div>';
+        /* 📘 شرح مركز الوكالة */
+        var box = function (icon, title, color, lines) { return '<div style="background:#fff;border-radius:18px;margin-bottom:12px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.07)"><div style="background:' + color + ';color:#fff;padding:12px 16px;font-weight:800;font-size:16px">' + icon + ' ' + title + '</div><div style="padding:6px 16px">' + lines.map(function (l) { return '<div style="display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f0f0f4;color:#444;line-height:1.7"><span>' + l[0] + '</span>' + (l[1] ? '<b style="white-space:nowrap;color:#222">' + l[1] + '</b>' : '') + '</div>'; }).join("") + '</div></div>'; };
+        h = '<div style="border-radius:20px;padding:20px;margin-bottom:12px;text-align:center;color:#fff;background:linear-gradient(135deg,#2b1a5e,#6a35c8)"><div style="font-size:40px">🏢</div><b style="font-size:20px;color:#ffd979">دليل وكالة المضيفين</b><div style="margin-top:6px;opacity:.9">كل اللي محتاج تعرفه في مكان واحد</div></div>' +
+          box("🎯", "تارجت المضيف", "#6a35c8", [["كل مليون يتقفل", "10$"], ["الهدية العادية بتتحسب", "100%"], ["هدية الحظ بتتحسب", "5%"], ["التارجت بيفضل محفوظ ويتجمع", "3 شهور"]]) +
+          box("🤝", "عمولة الوكيل", "#2fae7a", [["على كل مليون يقفله مضيف عندك أو تقفله انت", "2$"], ["العمولة بتنزل تلقائي في الرصيد المتاح"], ["أقصى عدد مضيفين", String(D.config.maxHosts)]]) +
+          box("🏆", "مكافأة كاس روم (لوكيل المضيفين)", "#e59b12", [["غرفتك توصل 7 مليون في الأسبوع", "مليون"], ["غرفتك توصل 14 مليون (الإجمالي)", "2 مليون"]]) +
+          box("💵", "السحب والتحويل", "#3b82f6", [["تحويل التارجت أو الرصيد لوكيل شحن مفعّل"], ["السحب إلى حسابك أو استبدال الرصيد بعملات"], ["فك التارجت لكوينز (أقل كمية 1,000)", "50%"]]) +
+          box("⚠️", "القوانين", "#ef4444", POLICY.map(function (p) { return [esc(p)]; }));
       } else if (pg === "home") {
         h = '<div style="border-radius:20px;padding:18px;color:#fff;background:linear-gradient(135deg,#0a3fd8,#25b9ff);display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div style="display:flex;align-items:center;gap:12px">' + agPhoto(a, 60) + '<div><b style="font-size:22px">' + esc(a.name || "الوكالة") + '</b> ' + flag(a.country) + '<div style="margin-top:6px;opacity:.95">ID: ' + (a.agencyId || "-") + '</div><div>عدد المضيفين: ' + (D.hosts || []).length + '/' + D.config.maxHosts + '</div></div></div>' +
           '<button type="button" data-a="go" data-v="manage" style="border:0;border-radius:24px;padding:12px 26px;background:#ffa726;color:#fff;font-weight:800">إدارة</button></div>' + targetCard() + hostsCard() + termsCard() +
