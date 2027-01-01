@@ -605,8 +605,13 @@ function lk(){const p=Math.max(1,Math.floor(Number($("lk-price").value||100)));$
 $("lk-price").oninput=lk;lk();
 
 function banners(){$("b-body").innerHTML=B.map((b,i)=>{const o=typeof b==="string"?{image:b}:(b||{});return `<tr><td><img class="thumb" src="${esc(o.image||"")}"></td><td class="mut">${o.wa?"واتساب: "+esc(o.wa):o.sid?"ملف ID: "+esc(o.sid):"صورة بس"}</td><td><button class="btn bad sm" data-bd="${i}">حذف</button></td></tr>`}).join("")||`<tr><td class="mut">لا توجد بنرات</td></tr>`}
-/* تصغير الصورة لما مفيش إعدادات رفع: بتتحفظ جوه قاعدة البيانات */
-function bannerData(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onerror=()=>no(new Error("تعذر قراءة الصورة"));im.onload=()=>{const k=Math.min(1,900/im.width),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",0.8))};im.src=u})}
+/* بيقص الفراغ الشفاف/الأسود اللي حوالين الصورة ويصغّرها */
+function bannerTrim(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onerror=()=>no(new Error("تعذر قراءة الصورة"));im.onload=()=>{
+  const k=Math.min(1,900/im.width),w=Math.round(im.width*k),h=Math.round(im.height*k),c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);
+  const d=x.getImageData(0,0,w,h).data,empty=i=>d[i+3]<16||d[i]+d[i+1]+d[i+2]<30;
+  const row=y=>{let n=0;for(let i=0;i<w;i++)if(!empty((y*w+i)*4))n++;return n<w*0.02},col=q=>{let n=0;for(let i=0;i<h;i++)if(!empty((i*w+q)*4))n++;return n<h*0.02};
+  let t=0,bt=h-1,l=0,r=w-1;while(t<bt&&row(t))t++;while(bt>t&&row(bt))bt--;while(l<r&&col(l))l++;while(r>l&&col(r))r--;
+  const o=document.createElement("canvas");o.width=r-l+1;o.height=bt-t+1;o.getContext("2d").drawImage(c,l,t,o.width,o.height,0,0,o.width,o.height);ok(o)};im.src=u})}
 $("b-add").onclick=()=>{
   const file=$("b-file").files[0],url=$("b-url").value.trim(),sid=$("b-uid").value.trim();
   const wa=$("b-wa").value.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g,"").replace(/^00/,"");
@@ -619,7 +624,7 @@ $("b-add").onclick=()=>{
       if(!us&&/^\d+$/.test(sid))us=(await db.ref("users").orderByChild("specialId").equalTo(Number(sid)).limitToFirst(1).once("value")).val();
       if(!us)throw new Error("مفيش مستخدم بالـ ID ده");item.uid=Object.keys(us)[0];item.sid=sid}
     if(wa)item.wa=wa;
-    if(file){const cl=$("en-cloud").value.trim(),pr=$("en-preset").value.trim();item.image=cl&&pr?await cldUpload(file):await bannerData(file)}else item.image=url;
+    if(file){const cl=$("en-cloud").value.trim(),pr=$("en-preset").value.trim();const cv=await bannerTrim(file);item.image=cl&&pr?await cldUpload(await new Promise(ok=>cv.toBlob(ok,"image/jpeg",0.85))):cv.toDataURL("image/jpeg",0.8)}else item.image=url;
     await db.ref("banners").set(B.concat([item]));await audit({action:"addBanner",note:wa||sid||""});
     ["b-file","b-url","b-wa","b-uid"].forEach(k=>$(k).value="");toast("تمت الإضافة ✅")})};
 $("quick-banner").onclick=()=>{go("banners");setTimeout(()=>$("b-file").focus(),50)};
