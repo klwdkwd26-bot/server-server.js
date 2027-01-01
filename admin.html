@@ -818,7 +818,11 @@ body,button,input,select,textarea{font-family:RVFancy,"Segoe UI",Tahoma,"Noto Sa
 
     <section data-sec="banners" class="hidden"><div class="card">
       <h2>🖼️ البنرات</h2>
-      <div class="row"><input class="grow" id="b-url" placeholder="رابط صورة البنر https://..." /><button class="btn ok" id="b-add" type="button">إضافة</button></div>
+      <label>صورة البنر من الموبايل<input id="b-file" type="file" accept="image/*" /></label>
+      <label>رقم واتساب وكيل الشحن بكود الدولة (اختياري)<input id="b-wa" inputmode="tel" placeholder="2010xxxxxxxx" class="ltr" /></label>
+      <label>أو ID مستخدم يفتح ملفه (اختياري)<input id="b-uid" inputmode="numeric" placeholder="112" class="ltr" /></label>
+      <label>أو رابط صورة بدل الرفع (اختياري)<input id="b-url" placeholder="https://..." class="ltr" /></label>
+      <div class="row"><button class="btn ok grow" id="b-add" type="button">إضافة البنر</button></div>
       <div class="scroll"><table><tbody id="b-body"></tbody></table></div>
     </div></section>
 
@@ -886,7 +890,7 @@ body,button,input,select,textarea{font-family:RVFancy,"Segoe UI",Tahoma,"Noto Sa
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="./roomframes.js?v=4"></script>
-<script src="./admin.js?v=21"></script>
+<script src="./admin.js?v=22"></script>
 <script src="./admin-ui.js?v=3"></script>
 <script src="./envelopes-admin.js?v=4"></script>
 </body>

@@ -4354,7 +4354,7 @@
     if (!box) return;
     var list = ((S && S.banners) || []).map(function (b) {
       if (typeof b === "string") return { img: b, link: "", title: "" };
-      return { img: b.image || b.img || b.url || "", link: b.link || b.href || "", title: b.title || "" };
+      return { img: b.image || b.img || b.url || "", link: b.link || b.href || "", title: b.title || "", wa: String(b.wa || "").replace(/\D/g, ""), uid: String(b.uid || "") };
     }).filter(function (b) { return /^https?:\/\//i.test(b.img) || /^data:image\//i.test(b.img); });
     if (bannerTimer) { clearInterval(bannerTimer); bannerTimer = null; }
     if (!list.length) { box.classList.add("hidden"); box.innerHTML = ""; return; }
@@ -4370,7 +4370,10 @@
     track.onclick = function (e) {
       var sl = e.target.closest(".tb-slide"); if (!sl) return;
       var b = list[Number(sl.getAttribute("data-i"))];
-      if (b && /^https?:\/\//i.test(b.link)) global.open(b.link, "_blank", "noopener");
+      if (!b) return;
+      if (b.wa) return void global.open("https://wa.me/" + b.wa, "_blank", "noopener"); /* واتساب وكيل الشحن */
+      if (b.uid) return openUserProfile(b.uid);
+      if (/^https?:\/\//i.test(b.link)) global.open(b.link, "_blank", "noopener");
     };
     if (list.length > 1) bannerTimer = setInterval(function () {
       if (UI.roomId || document.hidden) return;
