@@ -24,7 +24,7 @@
   }
 
   /* ---------- القياس ---------- */
-  function analyse(im) {
+  function analyse(im, q) {
     var c = document.createElement("canvas"); c.width = N; c.height = N;
     var x = c.getContext("2d");
     /* بنرسمها بنفس منطق object-fit:contain لكي القياس يطابق الذي على الشاشة */
@@ -71,7 +71,7 @@
     if (rs.length < RAYS * 0.5) return null;      /* إطار مفتوح أغلبه: نستخدم الافتراضي */
     rs.sort(function (p, q2) { return p - q2; });
     ts.sort(function (p, q2) { return p - q2; });
-    var r0 = rs[Math.floor(rs.length * 0.1)];     /* شعاع رقم 10% لكي شرارة صغيرة ما تصغّرش الصورة */
+    var r0 = rs[Math.floor(rs.length * (q || 0.1))];     /* شعاع رقم 10% لكي شرارة صغيرة ما تصغّرش الصورة */
     var thick = ts[Math.floor(ts.length * 0.5)];
     var ov = Math.max(1.5, Math.min(thick * 0.55, N * 0.035)); /* قد ماذا الصورة تدخل تحت الحلقة */
     var hole = (2 * r0) / N;
@@ -93,7 +93,7 @@
       l.forEach(function (f) { f(cache[url]); });
     };
     var im = new Image(); im.crossOrigin = "anonymous";
-    im.onload = function () { var m = null; try { m = analyse(im); } catch (e) { m = null; } done(m); };
+    im.onload = function () { var m = null; try { m = analyse(im, 0.6); } catch (e) { m = null; } done(m); };
     im.onerror = function () { done(null); };
     im.src = url;
   }
@@ -137,12 +137,6 @@
     "height:calc(var(--fo,1.4)*var(--fh,.58)*var(--fp,1.05)*100%)!important;" +
     "aspect-ratio:1/1;border-radius:50%!important;object-fit:cover!important;object-position:center;" +
     "background:#2a2147;z-index:2!important}",
-    /* لو لا يوجد صورة (حروف الاسم): دايرة بنفس المقاس بدل حروف طايرة */
-    ".has-profile-frame:not(#_):not(#_):not(#_):not(#_)>span{" +
-    "position:absolute!important;left:50%;top:50%;transform:translate(-50%,-50%);" +
-    "width:calc(var(--fo,1.4)*var(--fh,.58)*var(--fp,1.05)*100%);" +
-    "height:calc(var(--fo,1.4)*var(--fh,.58)*var(--fp,1.05)*100%);" +
-    "border-radius:50%;display:grid;place-items:center;background:#2a2147;color:#fff;font-weight:900;z-index:2}",
     /* الإطار فوق الصورة دايمًا، وما يلمسش لمس الضغط */
     ".has-profile-frame:not(#_):not(#_):not(#_):not(#_)>.profile-frame-overlay{z-index:6!important;pointer-events:none!important}"
   ].join("\n");
