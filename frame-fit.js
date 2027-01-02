@@ -44,11 +44,11 @@
     var seen = new Uint8Array(N * N), st = [mid], minx = N, maxx = 0, miny = N, maxy = 0, enclosed = true;
     seen[mid] = 1;
     while (st.length) {
-      var q = st.pop(), px = q % N, py = (q / N) | 0;
+      var at = st.pop(), px = at % N, py = (at / N) | 0;
       if (px < minx) minx = px; if (px > maxx) maxx = px;
       if (py < miny) miny = py; if (py > maxy) maxy = py;
       if (px === 0 || py === 0 || px === N - 1 || py === N - 1) enclosed = false;
-      var nb = [px > 0 ? q - 1 : -1, px < N - 1 ? q + 1 : -1, py > 0 ? q - N : -1, py < N - 1 ? q + N : -1];
+      var nb = [px > 0 ? at - 1 : -1, px < N - 1 ? at + 1 : -1, py > 0 ? at - N : -1, py < N - 1 ? at + N : -1];
       for (var i = 0; i < 4; i++) { var t = nb[i]; if (t >= 0 && !seen[t] && d[t * 4 + 3] < ALPHA) { seen[t] = 1; st.push(t); } }
     }
     if (enclosed) { cx = (minx + maxx + 1) / 2; cy = (miny + maxy + 1) / 2; }
@@ -72,6 +72,7 @@
     rs.sort(function (p, q2) { return p - q2; });
     ts.sort(function (p, q2) { return p - q2; });
     var r0 = rs[Math.floor(rs.length * (q || 0.1))];     /* شعاع رقم 10% لكي شرارة صغيرة ما تصغّرش الصورة */
+    if (!(r0 > 0)) return null;                  /* قياس غير صالح: نستخدم الافتراضي */
     var thick = ts[Math.floor(ts.length * 0.5)];
     var ov = Math.max(1.5, Math.min(thick * 0.55, N * 0.035)); /* قد ماذا الصورة تدخل تحت الحلقة */
     var hole = (2 * r0) / N;
