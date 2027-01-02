@@ -1956,6 +1956,15 @@ async function rechargeAdd(uid, coins) {
     await db.ref("systemMessages/" + uid).push({ type: "info", title: "تهانينا! 👑 " + item.name, body: "وصلك من عرش الشحن لمدة " + days + " يوم 🎉", createdAt: Date.now() });
   }
 }
+/* منح الإدارة من لوحة التحكم يدخل في عرش الشحن */
+app.post("/admin/rechargeAdd", auth, adminOnly, async (req, res) => {
+  try {
+    const uid = String((req.body && req.body.uid) || ""), coins = Math.floor(Number(req.body && req.body.coins));
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid) || !Number.isSafeInteger(coins) || coins <= 0) return res.status(400).json({ ok: false, error: "بيانات غير صحيحة" });
+    await rechargeAdd(uid, coins);
+    res.json({ ok: true });
+  } catch (e) { console.error("[recharge]", e); res.status(500).json({ ok: false, error: "تعذر تسجيل الشحن في العرض" }); }
+});
 app.post("/recharge/me", auth, async (req, res) => {
   try {
     const keys = rankKeys(), tot = {};

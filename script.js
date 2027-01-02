@@ -4241,7 +4241,7 @@
     var o = document.createElement("div"); o.id = "adm-sheet";
     o.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:#141220;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)";
     o.innerHTML = '<button type="button" id="adm-close" dir="rtl" style="flex:none;border:0;background:#2d2b55;color:#fff;font:inherit;font-weight:800;font-size:16px;padding:12px 16px;text-align:right;cursor:pointer">✕ رجوع للتطبيق</button>' +
-      '<iframe src="admin.html" title="لوحة التحكم" style="flex:1;width:100%;border:0;min-height:0"></iframe>';
+      '<iframe src="admin.html?v=2" title="لوحة التحكم" style="flex:1;width:100%;border:0;min-height:0"></iframe>';
     document.body.appendChild(o);
     $("adm-close").onclick = function () { o.remove(); };
   }

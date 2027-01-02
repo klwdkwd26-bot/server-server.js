@@ -112,6 +112,7 @@ function coins(uid,sign){
     if(!r.committed)return toast(over?"الحد الأقصى للرصيد 1,000,000,000,000,000 — فوقه الأرقام بتفقد دقتها":"الرصيد لا يكفي للخصم");
     if(!r.snapshot.val())return toast("الرصيد لا يكفي للخصم");
     const nb=r.snapshot.val().balance;W[uid]=Object.assign({},(W[uid]&&typeof W[uid]==="object")?W[uid]:{},{balance:nb});users();stats();await audit({action:sign>0?"grantCoins":"deductCoins",targetUid:uid,delta:sign*amt,newBalance:nb});
+    if(sign>0)callApi("/admin/rechargeAdd",{uid:uid,coins:amt}).catch(()=>toast("⚠️ أُضيفت العملات لكن لم تُسجَّل في عرش الشحن"));
     if(sign>0)db.ref("systemMessages/"+uid).push({type:"topup",title:"تم شحن رصيدك 💰",body:"تم إضافة "+num(amt)+" عملة إلى حسابك. رصيدك الحالي "+num(nb)+" عملة.",createdAt:Date.now()}).catch(e=>toast("⚠️ العملات اتضافت لكن الإشعار فشل: "+(e&&e.code||e.message)+" — انشر القواعد الجديدة"));
     if(sign>0)callApi("/admin/pushSend",{uid:uid,title:"تم شحن رصيدك 💰",body:"تم شحن "+num(amt)+" عملة في حسابك 🎉 رصيدك الحالي "+num(nb)+" عملة. استمتع بوقتك في REAL VOICE 💜"}).catch(()=>{});
     $("c_"+uid).value="";toast("تم — الرصيد الجديد "+num(nb));
