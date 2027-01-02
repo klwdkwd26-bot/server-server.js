@@ -604,6 +604,13 @@ const ODDS=[["0×",0],["0.5×",.5],["1×",1],["2×",2],["5×",5],["10×",10]];
 function lk(){const p=Math.max(1,Math.floor(Number($("lk-price").value||100)));$("lk-body").innerHTML=ODDS.map(o=>`<tr><td><b>${o[0]}</b></td><td>${num(Math.floor(p*o[1]))}</td></tr>`).join("")}
 $("lk-price").oninput=lk;lk();
 
+/* 🔒 قفل وفتح الحظ بالـ ID (شيل العلامتين واحفظ = فتح) */
+async function luckyUser(body){
+  try{const r=await callApi("/admin/luckyUser",body);
+    $("lu-list").innerHTML=(r.list||[]).map(x=>`ID ${esc(x.id)}: ${[x.normal?"العادي":"",x.pro?"PRO":""].filter(Boolean).join(" و ")} مقفول`).join("<br>")||"مفيش حد مقفول";
+    if(body.user)toast("اتحفظ ✅")}catch(e){toast(e.message||"تعذر التنفيذ")}}
+$("lu-save").onclick=()=>{const user=$("lu-id").value.trim();if(!user)return toast("اكتب الـ ID");luckyUser({user,closeNormal:$("lu-n").checked,closePro:$("lu-p").checked})};
+$("lu-show").onclick=()=>luckyUser({});
 function banners(){$("b-body").innerHTML=B.map((b,i)=>{const o=typeof b==="string"?{image:b}:(b||{});return `<tr><td><img class="thumb" src="${esc(o.image||"")}"></td><td class="mut">${o.wa?"واتساب: "+esc(o.wa):o.sid?"ملف ID: "+esc(o.sid):"صورة بس"}</td><td><button class="btn bad sm" data-bd="${i}">حذف</button></td></tr>`}).join("")||`<tr><td class="mut">لا توجد بنرات</td></tr>`}
 /* بيقص الفراغ الشفاف/الأسود اللي حوالين الصورة ويصغّرها */
 function bannerTrim(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onerror=()=>no(new Error("تعذر قراءة الصورة"));im.onload=()=>{

@@ -197,9 +197,9 @@ app.get("/", (_req, res) => res.json({ ok: true, service: "real-voice", version:
 /* ---------- Agora token ---------- */
 /* App ID في Agora مش سر (بيظهر في الكلاينت أصلاً) فبنثبّته كقيمة افتراضية.
    ده بيصلّح الغلطة الشائعة على Vercel: لصق الـ Certificate في AGORA_APP_ID أو العكس. */
-const DEFAULT_AGORA_APP_ID = "bd70ae36fbe44476becd5cd0fa4f560f";
-const DEFAULT_AGORA_CERTS = ["9168f101966f45538e9a4b345224449a"];
-const SERVER_BUILD = "agora-new-4";
+const DEFAULT_AGORA_APP_ID = "6f2c4b10f8ef4c66934a76345b4579df";
+const DEFAULT_AGORA_CERTS = ["2aacfe979af54dfbaed8d4940b2abfe3"];
+const SERVER_BUILD = "agora-new-6";
 function agoraCreds() {
   const clean = (v) => String(v || "").trim().replace(/^["']|["']$/g, "");
   const appId = DEFAULT_AGORA_APP_ID;
@@ -566,6 +566,38 @@ function rankBumpRC(roomId, uid, amt) {
   return ["d", "w", "m"].map((per) => { try { return db.ref("rankings/rc/" + roomId + "/" + k[per] + "/" + uid).set(inc); } catch (_) { return Promise.resolve(); } });
 }
 function rankBumpAll(o) { return [...rankBump("room", o.roomId, o.room), ...rankBump("wealth", o.from, o.wealth), ...rankBump("charm", o.to, o.charm), ...rankBumpRC(o.roomId, o.from, o.room)]; }
+/* 🏆 مكافأة كاس روم الأسبوعية — لوكيل المضيفين فقط (صاحب الغرفة).
+   غرفته توصل 7 مليون في الأسبوع = مليون، توصل 14 مليون = إجمالي 2 مليون. بتنزل تلقائي مرة واحدة لكل مستوى في الأسبوع. */
+const ROOM_CUP_REWARDS = [{ target: 14000000, coins: 2000000 }, { target: 7000000, coins: 1000000 }];
+async function payRoomCupReward(roomId) {
+  if (!roomId || /[.#$\[\]\/]/.test(roomId)) return;
+  const week = rankKeys().w;
+  const total = Number((await db.ref("rankings/room/" + week + "/" + roomId).once("value")).val()) || 0;
+  const tier = ROOM_CUP_REWARDS.find((x) => total >= x.target);
+  if (!tier) return;
+  const owner = (await db.ref("rooms/" + roomId + "/owner").once("value")).val();
+  if (!owner || (await db.ref("hostAgencies/" + owner + "/active").once("value")).val() !== true) return;
+  /* الحجز الأول بـ transaction علشان هديتين في نفس اللحظة مايدفعوش مرتين */
+  const claim = db.ref("roomCupRewards/" + week + "/" + owner);
+  let prev = 0;
+  const c = await claim.transaction((v) => { prev = Number(v) || 0; return prev >= tier.coins ? undefined : tier.coins; });
+  if (!c.committed) return;
+  const coins = tier.coins - prev;
+  try {
+    const w = await db.ref("economy/wallets/" + owner).transaction((x) => Object.assign({}, x, { balance: (Number(x && x.balance) || 0) + coins }));
+    if (!w.committed) throw new Error("wallet not committed");
+  } catch (e) {
+    await claim.set(prev || null); /* فشل الدفع: نفك الحجز علشان يتعاد مع الهدية الجاية */
+    throw e;
+  }
+  const t = Date.now(), title = "مكافأة كاس روم 🏆";
+  const text = "غرفتك وصلت " + (tier.target / 1000000) + " مليون الأسبوع ده، ونزل في رصيدك " + coins.toLocaleString("en-US") + " عملة 🎉";
+  await Promise.all([
+    db.ref("economy/transactions").push({ type: "room_cup_reward", to: owner, roomId, amount: coins, week, t }),
+    db.ref("systemMessages/" + owner).push({ from: "system", type: "topup", title, body: text, createdAt: t }),
+    pushToUser(owner, title, text),
+  ]).catch((e) => console.error("[roomCupReward/notify]", e.message));
+}
 /* مساهمات غرفة معينة (مين بعت هدايا فيها) + إجمالي الغرفة في الفترة */
 app.post("/roomRank", auth, async (req, res) => {
   try {
@@ -629,6 +661,7 @@ app.post("/sendGift", auth, async (req, res) => {
     const price = Math.floor(Number(g.p != null ? g.p : g.price));
     if (!Number.isFinite(price) || price <= 0) { console.error("[sendGift] سعر غير صالح للهدية " + giftId, g); return res.status(400).json({ ok: false, error: "سعر الهدية غير صالح" }); }
     const isLuckyG = g.type === "lucky" || !!(g.luck && g.luck.enabled) || String(g.category || g.cat || "") === "PRO";
+    if (isLuckyG && await luckyClosed(from, g)) return res.status(403).json({ ok: false, error: "هدايا الحظ مقفولة على حسابك من الإدارة" });
     const gName = String(g.n || g.name || "هدية"), gEmoji = String(g.e || g.emoji || "🎁");
     const qty = clamp(Math.floor(Number(req.body && req.body.qty) || 1), 1, 100); /* كمية الهدية في طلب واحد (بدل 100 طلب ورا بعض) */
     const total = price * qty;
@@ -663,6 +696,7 @@ app.post("/sendGift", auth, async (req, res) => {
       db.ref("economy/transactions").push({ type: "gift", from, to, roomId, giftId, price, qty, diamonds, pct, t: admin.database.ServerValue.TIMESTAMP }),
       ...rankBumpAll({ roomId, from, to, room: isLuckyG ? Math.floor(total * 5 / 100) : total, charm: total, wealth: isLuckyG ? Math.floor(total / 10) : total }),
     ]);
+    await payRoomCupReward(roomId).catch((e) => console.error("[roomCupReward]", e));
     /* شريط الهدية العام: بيظهر فوق في كل الغرف والرئيسية عند كل المستخدمين (لا يؤثر على نجاح الإرسال لو فشل) */
     try {
       const minP = Math.max(0, Number(await getSetting("giftBannerMin", 0)) || 0);
@@ -813,6 +847,22 @@ async function cleanOldGiftBanners() {
   } catch (_) {}
 }
 
+/* 🔒 فتح/قفل هدايا الحظ لمستخدم معين بالـ ID (العادي و PRO). النسبة نفسها واحدة للكل. */
+const luckyClosed = async (uid, g) => (await db.ref("luckyBlock/" + uid + "/" + (String(g.category || g.cat || "") === "PRO" ? "pro" : "normal")).once("value")).val() === true;
+app.post("/admin/luckyUser", auth, adminOnly, async (req, res) => {
+  try {
+    const b = req.body || {};
+    if (b.user) {
+      const u = await findUserByAny(b.user);
+      if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+      const v = { normal: b.closeNormal === true, pro: b.closePro === true, id: String(b.user) };
+      await db.ref("luckyBlock/" + u.uid).set(v.normal || v.pro ? v : null);
+      audit({ action: "luckyUser", adminUid: req.uid, targetUid: u.uid, note: "normal:" + v.normal + " pro:" + v.pro });
+    }
+    res.json({ ok: true, list: Object.values((await db.ref("luckyBlock").once("value")).val() || {}) });
+  } catch (e) { console.error("[luckyUser]", e); res.status(500).json({ ok: false, error: "تعذر تنفيذ العملية" }); }
+});
+
 app.post("/luckySend", auth, async (req, res) => {
   const from = req.uid, b = req.body || {};
   const txId = String(b.txId || ""), roomId = String(b.roomId || ""), to = String(b.toUid || ""), giftId = String(b.giftId || "");
@@ -845,6 +895,7 @@ app.post("/luckySend", auth, async (req, res) => {
     const g = gSnap.val();
     if (!g || g.active === false) return bail(404, { ok: false, error: "الهدية غير متاحة" });
     if (enSnap.val() === false || gEnSnap.val() === false || !(String(g.category || g.cat || "") === "PRO" || g.type === "lucky" || (g.luck && g.luck.enabled))) return bail(403, { ok: false, code: "FEATURE_DISABLED", error: "نظام هدايا الحظ متوقف مؤقتاً" });
+    if (await luckyClosed(from, g)) return bail(403, { ok: false, code: "FEATURE_DISABLED", error: "هدايا الحظ مقفولة على حسابك من الإدارة" });
     const price = Math.floor(Number(g.p != null ? g.p : g.price));
     if (!Number.isFinite(price) || price <= 0) return bail(400, { ok: false, error: "سعر الهدية غير صالح" });
 
@@ -1556,6 +1607,7 @@ async function decideTopup(req, res, approve) {
         throw e;
       }
     }
+    if (approve) await rechargeAdd(t.uid, Number(t.coins) || 0).catch((e) => console.error("[recharge]", e));
     await db.ref("userTopups/" + t.uid + "/" + id + "/status").set(approve ? "approved" : "rejected").catch(() => {});
     db.ref("systemMessages/" + t.uid).push(approve
       ? { type: "topup", title: "تم شحن رصيدك 💰", body: "تم إضافة " + Number(t.coins) + " عملة إلى حسابك بعد مراجعة طلب الشحن.", createdAt: Date.now() }
@@ -1757,6 +1809,7 @@ app.post("/admin/resetHostTargets", auth, adminOnly, async (req, res) => {
       if (!(d > 0 || used > 0 || (incPaid && paid > 0))) continue;
       up["hostTarget/" + uid + "/" + m + "/d"] = 0; up["hostTarget/" + uid + "/" + m + "/used"] = 0;
       if (incPaid) up["hostTarget/" + uid + "/" + m + "/paid"] = 0;
+      up["hostCarry/" + uid] = null;
       rows++; totalDiamonds += Math.max(0, d - used); hosts.add(uid);
     }
     for (const ag of Object.keys(hv)) for (const h of Object.keys(hv[ag] || {})) {
@@ -1864,6 +1917,31 @@ app.post("/agent/lookup", auth, async (req, res) => {
     res.json({ ok: true, user: await userBrief(u.uid) });
   } catch (e) { res.status(500).json({ ok: false, error: "تعذر البحث" }); }
 });
+/* 👑 عرش الشحن: كل مستوى بيتصرف مرة في الفترة. [الفترة, المطلوب, النوع, رقم الملف] — المدة 15 يوم */
+const RC_TIERS = [["d",500000,"frame",1],["d",2000000,"entrance",1],["w",3000000,"frame",2],["w",10000000,"entrance",2],["m",15000000,"frame",3],["m",40000000,"entrance",3]];
+async function rechargeAdd(uid, coins) {
+  const keys = rankKeys(), tot = {};
+  for (const p of ["d", "w", "m"]) tot[p] = Number((await db.ref("rechargeStats/" + uid + "/" + keys[p]).transaction((v) => (Number(v) || 0) + coins)).snapshot.val()) || 0;
+  for (const [p, need, type, n] of RC_TIERS) {
+    if (tot[p] < need) continue;
+    const claim = db.ref("rechargeClaims/" + uid + "/" + keys[p] + "_" + type);
+    if (!(await claim.transaction((v) => (v ? undefined : true))).committed) continue;
+    const id = "recharge_" + type + n, expiresAt = Date.now() + 15 * 86400000, ent = type === "entrance";
+    const item = { id, name: (ent ? "دخولية" : "إطار") + " عرش الشحن", imageUrl: "./assets/recharge/" + (ent ? "entry" + n + ".mp4" : "frame" + n + ".webp") };
+    if (ent) Object.assign(item, { soundUrl: "", durationSec: 15 });
+    const act = Object.assign({ expiresAt }, item), field = ent ? "activeEntrance" : "activeProfileFrame";
+    await db.ref().update({ ["users/" + uid + (ent ? "/entrances/" : "/profileFrames/") + id]: Object.assign({ grantedAt: Date.now(), source: "recharge" }, act), ["users/" + uid + "/" + field]: act, ["publicProfiles/" + uid + "/" + field]: act });
+    await db.ref("systemMessages/" + uid).push({ type: "info", title: "مبروك! 👑 " + item.name, body: "وصلك من عرش الشحن لمدة 15 يوم 🎉", createdAt: Date.now() });
+  }
+}
+app.post("/recharge/me", auth, async (req, res) => {
+  try {
+    const keys = rankKeys(), tot = {};
+    for (const p of ["d", "w", "m"]) tot[p] = Number((await db.ref("rechargeStats/" + req.uid + "/" + keys[p]).once("value")).val()) || 0;
+    res.json({ ok: true, tot, tiers: RC_TIERS });
+  } catch (e) { res.status(500).json({ ok: false, error: "تعذر التحميل" }); }
+});
+
 app.post("/agent/send", auth, async (req, res) => {
   let deducted = 0;
   try {
@@ -1892,6 +1970,7 @@ app.post("/agent/send", auth, async (req, res) => {
       deducted = 0; throw e;
     }
     const to = await userBrief(u.uid), t = Date.now();
+    await rechargeAdd(u.uid, n).catch((e) => console.error("[recharge]", e));
     db.ref("agentLogs/" + req.uid).push({ type: "send", amount: n, to: u.uid, toName: to.name, toSid: to.specialId, t }).catch(() => {});
     db.ref("economy/transactions").push({ type: "agent_transfer", from: req.uid, to: u.uid, amount: n, t }).catch(() => {});
     /* رسالة نظام باسم الوكيل وصورته + رسالة شات منه عند المستخدم */
@@ -1999,13 +2078,24 @@ function haCalc(cfg, d, paid, used) {
 }
 /* بيزود تارجت الشهر وبيرجّع عدد الملايين الجديدة اللي اتقفلت بالإضافة دي */
 const haTargetAdd = async (uid, add, floor) => {
-  let before = 0, after = 0;
+  const old = (await db.ref("hostTarget/" + uid).once("value")).val() || {};
+  let before = 0;
   const r = await db.ref("hostTarget/" + uid + "/" + haMonth()).transaction((c) => {
     const prev = Number(c && c.d) || 0;
-    after = Math.max(prev + add, floor); before = Math.max(prev, floor - add);
-    return Object.assign({}, c, { d: after, paid: Number(c && c.paid) || 0 });
+    before = Math.max(prev, floor - add);
+    return Object.assign({}, c, { d: Math.max(prev + add, floor), paid: Number(c && c.paid) || 0 });
   });
-  return r.committed ? Math.max(0, Math.floor(after / HA_UNIT_TARGET) - Math.floor(before / HA_UNIT_TARGET)) : 0;
+  if (!r.committed) return 0;
+  const gained = Math.max(0, (Number(r.snapshot.val().d) || 0) - before);
+  /* اللي ماكمّلش مليون بيترحّل 3 شهور علشان عمولة الوكيل ماتتحرقش */
+  const seed = [haMonth(2), haMonth(1), haMonth()].reduce((t, m, i) => t + (i === 2 ? before : Number(old[m] && old[m].d) || 0) % HA_UNIT_TARGET, 0) % HA_UNIT_TARGET;
+  let millions = 0;
+  const c = await db.ref("hostCarry/" + uid).transaction((v) => {
+    const now = Date.now(), base = !v ? seed : (now - Number(v.t) > 92 * 86400000 ? 0 : Number(v.r) || 0);
+    millions = Math.floor((base + gained) / HA_UNIT_TARGET);
+    return { r: (base + gained) % HA_UNIT_TARGET, t: now };
+  });
+  return c.committed ? millions : 0;
 };
 /* 🤝 عمولة الوكيل: 2$ على كل مليون كامل يقفله المضيف، بتنزل على رصيد الوكالة (منفصلة عن راتب المضيف) */
 async function haCommission(agency, host, millions) {
@@ -2028,13 +2118,14 @@ async function haTargetOf(uid, cfg) {
   const all = tg.val() || {}, ag = (mem.val() || {}).agency;
   /* ماس الشهر الحالي المتسجل في الوكالة قبل التحديث */
   const floor = ag ? Number((await db.ref("hostAgencyHosts/" + ag + "/" + uid + "/m_" + haMonth()).once("value")).val()) || 0 : 0;
-  const months = [haMonth(1), haMonth()].map((m, i) => {
-    const v = all[m] || {}, d = Math.max(Number(v.d) || 0, i === 1 ? floor : 0);
+  /* 🗓️ التارجت بيفضل 3 شهور (الشهر الحالي + الشهرين اللي قبله) وبيتجمع على بعضه */
+  const months = [haMonth(2), haMonth(1), haMonth()].map((m, i) => {
+    const v = all[m] || {}, d = Math.max(Number(v.d) || 0, i === 2 ? floor : 0);
     const c = haCalc(cfg, d, v.paid, v.used);
-    return { month: m, d, floor: i === 1 ? floor : 0, due: c.due, paid: usd2(v.paid), left: c.left, used: c.used, capped: c.capped };
+    return { month: m, d, floor: i === 2 ? floor : 0, paid: usd2(v.paid), left: c.left, used: c.used };
   });
-  /* d اللي بيظهر للمستخدم = المتبقي بعد الخصم */
-  return { d: months[1].left, total: months[1].d, used: months[1].used, capped: months[1].capped, paid: months[1].paid, lastDue: months[0].due, claimable: usd2(months[0].due + months[1].due), breakable: months[0].left + months[1].left, months };
+  const sum = (k) => months.reduce((t, x) => t + x[k], 0), left = sum("left");
+  return { d: left, total: sum("d"), used: sum("used"), capped: false, paid: months[2].paid, lastDue: 0, claimable: usd2(Math.floor(left / HA_UNIT_TARGET) * HA_UNIT_USD), breakable: left, months };
 }
 const usdOf = (v) => { const n = usd2(v); return Number.isFinite(n) && n > 0 && n <= 1e7 ? n : 0; };
 /* 🏅 شارات الأدوار (Super Admin / Agency / Host) + رسالة تهنئة تلقائية أول ما الشارة تتفعّل */
@@ -2676,20 +2767,26 @@ app.post("/hostAgency/cashout", auth, async (req, res) => {
     if (((await agRef.once("value")).val() || {}).active !== true) return res.status(400).json({ ok: false, error: "المستخدم ده مش وكيل شحن مفعّل" });
     const cfg = await haConfig(), t = await haTargetOf(req.uid, cfg);
     const taken = [];
+    const goal = Math.floor(t.breakable / HA_UNIT_TARGET) * HA_UNIT_TARGET, usdAt = (n) => usd2(n * HA_UNIT_USD / HA_UNIT_TARGET);
+    let need = goal;
     for (const m of t.months) {
-      if (!(m.due > 0)) continue;
+      if (!need) break;
+      if (!(m.left > 0)) continue;
       let amt = 0, take = 0;
       const ref = db.ref("hostTarget/" + req.uid + "/" + m.month);
       const r = await ref.transaction((c) => {
         const d = Math.max(Number(c && c.d) || 0, m.floor), paid = Number(c && c.paid) || 0;
-        const x = haCalc(cfg, d, paid, c && c.used);
-        amt = x.due; take = x.take;
-        return { d, paid: usd2(paid + amt), used: x.used + take };
+        const used = haUsedOf(cfg, paid, c && c.used);
+        take = Math.min(need, Math.max(0, d - used));
+        amt = usd2(usdAt(goal - need + take) - usdAt(goal - need));
+        return { d, paid: usd2(paid + amt), used: used + take };
       });
-      if (r.committed && amt > 0) taken.push({ ref, amt, take });
+      if (r.committed && take > 0) { taken.push({ ref, amt, take }); need -= take; }
     }
+    const undoAll = () => Promise.all(taken.map((x) => x.ref.transaction((c) => c ? Object.assign({}, c, { paid: usd2(Math.max(0, (Number(c.paid) || 0) - x.amt)), used: Math.max(0, (Number(c.used) || 0) - x.take) }) : c)));
+    if (need > 0) { await undoAll(); return res.status(409).json({ ok: false, error: "التارجت اتغير، حاول تاني" }); }
     const usd = usd2(taken.reduce((s, x) => s + x.amt, 0)), coins = Math.floor(usd * cfg.rate);
-    const undo = () => Promise.all(taken.map((x) => x.ref.transaction((c) => c ? Object.assign({}, c, { paid: usd2(Math.max(0, (Number(c.paid) || 0) - x.amt)), used: Math.max(0, (Number(c.used) || 0) - x.take) }) : c)));
+    const undo = undoAll;
     if (!(usd > 0) || coins < 1) { await undo(); return res.status(400).json({ ok: false, error: "لسه مفيش مبلغ متاح — اقفل التارجت الأول" }); }
     let credited = false;
     try {
@@ -4555,7 +4652,7 @@ async function vipSetHandler(req, res) {
     if (req.sa) {
       const d = Number(req.body && req.body.days);
       if (u.uid === req.uid) return res.status(403).json({ ok: false, error: "مينفعش تبعت VIP لحسابك" });
-      if (!(level >= 1 && level <= 5)) return res.status(403).json({ ok: false, error: "السوبر أدمن يبعت من VIP1 لـ VIP5" });
+      if (!(level >= 1 && level <= 4)) return res.status(403).json({ ok: false, error: "السوبر أدمن يبعت من VIP1 لـ VIP4" });
       if (!(Number.isInteger(d) && d >= 1 && d <= 7)) return res.status(400).json({ ok: false, error: "المدة من يوم لـ 7 أيام" });
       /* مينفعش الإرسال يقلل VIP موجود: لا مستوى أعلى ولا نفس المستوى بمدة أطول */
       const p = (await db.ref("publicProfiles/" + u.uid).once("value")).val() || {};

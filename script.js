@@ -16,7 +16,7 @@
   var RTC_TOKEN_ENDPOINT = "https://real-voice-vercel-production.up.railway.app/rtc-token";
   var FALLBACK_TOKEN_URL = "https://real-voice-vercel-production.up.railway.app/rtc-token";
   var ECONOMY_API_BASE = "https://real-voice-vercel-production.up.railway.app";
-  var AGORA_APP_ID = "bd70ae36fbe44476becd5cd0fa4f560f"; /* App ID عام (مش سر) — بيمنع مشكلة رجوع Certificate بدله من السيرفر */
+  var AGORA_APP_ID = "6f2c4b10f8ef4c66934a76345b4579df"; /* App ID عام (مش سر) — بيمنع مشكلة رجوع Certificate بدله من السيرفر */
   var FUNCTIONS_BASE = "https://us-central1-real-voice-aec71.cloudfunctions.net";
 
   var CONFIG = {
@@ -1867,7 +1867,7 @@
         for (var i = 1; i <= n; i++) h += '<button type="button" ' + attr + '="' + i + '" style="padding:11px 4px;border:0;border-radius:10px;font-weight:800;background:' + (i === sel ? "#f5b700" : "#2a2a38") + ';color:' + (i === sel ? "#222" : "#fff") + '">' + label(i) + '</button>';
         return '<div style="display:grid;grid-template-columns:repeat(' + Math.min(n, 5) + ',minmax(0,1fr));gap:6px;margin:6px 0 12px">' + h + '</div>';
       };
-      box.innerHTML = '<b>المستوى</b>' + chips(5, vipLv, "data-vl", function (i) { return "VIP" + i; }) +
+      box.innerHTML = '<b>المستوى</b>' + chips(4, vipLv, "data-vl", function (i) { return "VIP" + i; }) +
         '<b>المدة (أيام)</b>' + chips(7, vipDays, "data-vd", function (i) { return i; }) +
         '<button id="sa-vip-send" type="button" style="width:100%;padding:13px;border:0;border-radius:12px;background:#f5b700;color:#222;font-weight:800;font-size:16px">إرسال VIP' + vipLv + '</button>';
       box.onclick = function (e) {

@@ -764,6 +764,14 @@ body,button,input,select,textarea{font-family:RVFancy,"Segoe UI",Tahoma,"Noto Sa
 
     <section data-sec="lucky" class="hidden"><div class="card">
       <h2>🎲 هدايا الحظ</h2>
+      <div style="padding:10px 12px;margin:0 0 12px;border:1px solid var(--line);border-radius:10px">
+        <b>🔒 قفل / فتح الحظ لمستخدم</b>
+        <label>ID المستخدم<input id="lu-id" inputmode="numeric" class="ltr" placeholder="112" /></label>
+        <label><input id="lu-n" type="checkbox" class="wauto"> اقفل الحظ العادي</label>
+        <label><input id="lu-p" type="checkbox" class="wauto"> اقفل حظ PRO</label>
+        <div class="row"><button class="btn ok grow" id="lu-save" type="button">حفظ</button><button class="btn grow" id="lu-show" type="button">عرض المقفولين</button></div>
+        <div class="mut" id="lu-list"></div>
+      </div>
       <div class="mut" style="padding:10px 12px;margin:0 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);line-height:1.8">
         🔒 الحظ بيتحسب بالكامل على السيرفر (رقم عشوائي مشفّر). فيه 3 حمايات: حد أقصى للعائد RTP، وسقف للجوائز من الإيراد الفعلي (الجوائز الكبيرة ×100 و×1000 مش بتنزل غير لو الصندوق يغطّيها)، وسقف ربح يومي للاعب.
       </div>
@@ -890,7 +898,7 @@ body,button,input,select,textarea{font-family:RVFancy,"Segoe UI",Tahoma,"Noto Sa
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="./roomframes.js?v=4"></script>
-<script src="./admin.js?v=23"></script>
+<script src="./admin.js?v=24"></script>
 <script src="./admin-ui.js?v=3"></script>
 <script src="./envelopes-admin.js?v=4"></script>
 </body>
