@@ -8,7 +8,7 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
   var B = window.RV_BRIDGE;
   if (!B) { return; }
   var ROUND = 30000, BET = 20000, REVEAL = 27500;
-  /* الصور متضمّنة جوه الكود (Base64) — مفيش اعتماد على أي مسار أو ملف خارجي */
+  /* الصور متضمّنة جوه الكود (Base64) — لا يوجد اعتماد على أي مسار أو ملف خارجي */
   var IMG = {
     cherry: "https://klwdkwd26-bot.github.io/server-server.js/rv-021d4c0b90.webp",
     watermelon: "https://klwdkwd26-bot.github.io/server-server.js/rv-2d613f0195.webp",
@@ -210,7 +210,7 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
     $("rvg-grid").innerHTML = list.length ? list.map(function (g) {
       var ic = g.icon ? '<img class="ic" src="' + esc(g.icon) + '" alt="" draggable="false">' : '<div class="ph">🎮</div>';
       return '<button class="rvg-tile' + (g.soon ? " dim" : "") + '" type="button" data-g="' + esc(g.id) + '">' + (g.soon ? '<span class="soon">قريباً</span>' : "") + ic + "<b>" + esc(g.name) + "</b></button>";
-    }).join("") : '<div class="rvg-empty">مفيش ألعاب متاحة دلوقتي — قريباً 🎮</div>';
+    }).join("") : '<div class="rvg-empty">لا يوجد ألعاب متاحة الآن — قريباً 🎮</div>';
     $("rvg-list").classList.add("on");
   }
   function closeList() { var l = $("rvg-list"); if (l && l.classList.contains("on")) { l.classList.remove("on"); return true; } return false; }
@@ -229,7 +229,7 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
   function gdFood(id){return GD_FOODS.find(function(f){return f.id===id;});}
   function gdFmt(n){return Number(n||0).toLocaleString("en-US");}
   function gdK(n){n=Number(n)||0;if(n>=1e6)return (n/1e6).toFixed(n%1e6?1:0).replace(/\.0$/,"")+"M";if(n>=1e3)return (n/1e3).toFixed(n%1e3?1:0).replace(/\.0$/,"")+"K";return String(n);}
-  /* ===== صوت اللعبة: WebAudio (مفيش ملفات تتحمّل) — موسيقى + مؤثرات ربح / خسارة / رهان، والتحكم من زر 🎵 ===== */
+  /* ===== صوت اللعبة: WebAudio (لا يوجد ملفات تتحمّل) — موسيقى + مؤثرات ربح / خسارة / رهان، والتحكم من زر 🎵 ===== */
   var GA={ctx:null,mus:null,sfx:null,tm:null,step:0,next:0,noise:null,m:.5,s:.8,mm:false,sm:false,loaded:false,vis:false};
   function gaC(v,d){v=Number(v);return isFinite(v)?Math.max(0,Math.min(1,v)):d;}
   function gaLoad(){if(GA.loaded)return;GA.loaded=true;try{var o=JSON.parse(localStorage.getItem("gdlAudio")||"null");if(o){GA.m=gaC(o.m,.5);GA.s=gaC(o.s,.8);GA.mm=!!o.mm;GA.sm=!!o.sm;}}catch(e){}}
@@ -542,7 +542,7 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
        <p>2. مدة كل جولة ${round} ثانية، منها ${bet} ثانية لوضع الرهانات، وبعدها تُغلق الرهانات وتُعلن النتيجة مباشرة.</p>
        <p>3. إذا تطابقت النتيجة مع الطعام الذي اخترته تربح (الرهان × المضاعف) وتُضاف إلى محفظتك تلقائياً.</p>
        <p>4. المضاعفات: ${ml}</p>
-       <p>5. الرهان بلا حدود — راهن بأي مبلغ طالما رصيدك يكفي، ولو رصيدك خلص مش هتقدر تلعب لحد ما تشحن عملات.</p>`);
+       <p>5. الرهان بلا حدود — راهن بأي مبلغ طالما رصيدك يكفي، ولو رصيدك خلص ليس هتقدر تلعب لحد ما تشحن عملات.</p>`);
     p.classList.add("on");
   }
   function gdHistHtml(r){
@@ -583,7 +583,7 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
     var pic=function(x){return '<div class="pic">'+gdImg(x)+'</div>';};
     var pod='<div class="gdl-pd">'+[1,0,2].map(function(i){var x=list[i];if(!x)return '<div class="pdi"></div>';return '<div class="pdi p'+(i+1)+'">'+(i===0?'<div class="crown">👑</div>':'')+pic(x)+'<div class="pn">'+esc(rvCut(x.name,10))+'</div><div class="pw">🪙 '+gdK(x.win)+'</div><div class="pb">'+(i+1)+'</div></div>';}).join("")+'</div>';
     var rows=list.slice(3).map(function(x){return '<div class="gdl-lr'+(x.me?' me':'')+'"><span class="rk">'+x.rank+'</span>'+pic(x)+'<span class="ln">'+esc(x.name)+'</span><b>🪙 '+gdFmt(x.win)+'</b></div>';}).join("");
-    var me=r.me?'<div class="gdl-lr me" style="margin-top:8px"><span class="rk">'+r.me.rank+'</span><span></span><span class="ln">ترتيبك أنت</span><b>🪙 '+gdFmt(r.me.win)+'</b></div>':'<div class="gdl-lr" style="margin-top:8px;display:block;text-align:center;border:0">لسه ملكش مركز — اكسب جولة وادخل الكاس</div>';
+    var me=r.me?'<div class="gdl-lr me" style="margin-top:8px"><span class="rk">'+r.me.rank+'</span><span></span><span class="ln">ترتيبك أنت</span><b>🪙 '+gdFmt(r.me.win)+'</b></div>':'<div class="gdl-lr" style="margin-top:8px;display:block;text-align:center;border:0">بعد ملكش مركز — اكسب جولة وادخل الكاس</div>';
     return pod+rows+me;
   }
   function gdShowCup(range){
@@ -641,7 +641,7 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
         var lastR=r.last;
         if(typeof r.balance==="number"){if(B.setWallet)B.setWallet(r.balance,r.senderBonusBalance);else B.setCoins(r.balance);gdBalance();}
         gdShowStand(lastR);
-        if(mine.win>0){gaWin();B.toast("🎉 مبروك! تمت إضافة "+gdFmt(mine.win)+" عملة إلى محفظتك");}
+        if(mine.win>0){gaWin();B.toast("🎉 تهانينا! تمت إضافة "+gdFmt(mine.win)+" عملة إلى محفظتك");}
         else if(mine.bet>0)gaLose();
         /* النتيجة الكاملة بعد ما العدّاد يخلص (نهاية الجولة) */
         var wait=Math.max(0,(lastR.id+1)*r.roundMs-(Date.now()+GD.off))+250;
@@ -680,13 +680,13 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
   function gdShowStand(last){
     var el=$("gdl-stand");if(!el)return;
     var f=gdFood(last.winner),ws=(last.winners||[]).slice(0,6),wc=Number(last.wc)||ws.length;
-    var body=ws.length?'<div class="sr">'+ws.map(function(w,i){return '<div class="si" style="--i:'+i+'"><div class="sp">'+gdImg(w)+'</div><span>'+esc(rvCut(w.name||"لاعب",8))+'</span><b>+'+gdK(w.win)+'</b></div>';}).join("")+'</div>':'<div class="sn">مفيش حد كان واقف على الرهان ده</div>';
+    var body=ws.length?'<div class="sr">'+ws.map(function(w,i){return '<div class="si" style="--i:'+i+'"><div class="sp">'+gdImg(w)+'</div><span>'+esc(rvCut(w.name||"لاعب",8))+'</span><b>+'+gdK(w.win)+'</b></div>';}).join("")+'</div>':'<div class="sn">لا يوجد حد كان واقف على الرهان هذا</div>';
     var more=wc>ws.length?'<div class="sm">+ '+(wc-ws.length)+' لاعب آخرين</div>':'';
     el.innerHTML='<div class="st">🏆 الواقفون على الرهان</div><div class="sh"><img src="'+(f?f.img:'')+'" alt=""><span>'+(f?f.name:'')+'</span><em>×'+(f?f.mult:'')+'</em></div>'+body+more;
     el.classList.add("on");GD.standOn=true;
   }
   function gdHideStand(){var el=$("gdl-stand");if(el)el.classList.remove("on");GD.standOn=false;}
-  /* رهانات اللاعبين التانيين: صورة + مبلغ بتظهر على الطعام اللي رهنوا عليه */
+  /* رهانات اللاعبين التانيين: صورة + مبلغ بتظهر على الطعام الذي رهنوا عليه */
   function gdFeed(r){
     var feed=Array.isArray(r.feed)?r.feed:[];
     if(!GD.seen){GD.seen={};feed.forEach(function(x){GD.seen[x.k]=1;});return;}
@@ -761,7 +761,7 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
     var amount=Math.floor(Number(GD.chips[GD.chip]));var lim=GD.limits;
     if(!Number.isSafeInteger(amount)||amount<lim.min){gdStatus("قيمة الرقاقة غير صالحة");return;}
     var me0=B.me()||{};
-    if(typeof me0.coins==="number"&&(me0.coins+(Number(me0.senderBonusBalance)||0))<amount){gdStatus("رصيدك غير كافٍ للرهان");B.toast("💰 رصيدك غير كافٍ — اشحن عملات عشان تكمل اللعب");return;}
+    if(typeof me0.coins==="number"&&(me0.coins+(Number(me0.senderBonusBalance)||0))<amount){gdStatus("رصيدك غير كافٍ للرهان");B.toast("💰 رصيدك غير كافٍ — اشحن عملات لكي تكمل اللعب");return;}
     GD.pend=(GD.pend||0)+1;
     B.api("greedylion/bet",{food:food,amount:amount}).then(function(x){
       if(x&&x.ok){
@@ -776,9 +776,9 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
     }).catch(function(e){gdStatus(gdClean(e&&e.message)||"تعذر الاتصال بالمحفظة");}).then(function(){GD.pend=Math.max(0,(GD.pend||1)-1);});
   }
   function openGreedyLion(){
-    if(B.isGuest&&B.isGuest()){B.toast("🔒 سجّل الدخول بحسابك عشان تلعب");return;}
+    if(B.isGuest&&B.isGuest()){B.toast("🔒 سجّل الدخول بحسابك لكي تلعب");return;}
     if(GD.on)return;
-    gaInit(); /* لازم يتعمل جوه الضغطة عشان المتصفح يسمح بالصوت */
+    gaInit(); /* لازم يتعمل جوه الضغطة لكي المتصفح يسمح بالصوت */
     gdBuild();GD.on=true;GD.lastRound=0;GD.state=null;GD.result=null;GD.sp=null;GD.seen=null;GD.pend=0;GD.polling=false;GD.pollSoon=false;
     gdHideStand();clearTimeout(GD.resT);GD.players=0;
     GD.lastSec=null;GD.lastOpen=null;GD.lastPh=null;GD.curAct=null;GD.curWin=null;GD.histSig=null;GD.chipSig=null;
@@ -872,7 +872,7 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
     });
     host.innerHTML = html;
   }
-  /* الرقاقات اللي تظهر في الخانة: بنتابع كل ضغطة، ولو المجموع اختلف (مزامنة من السيرفر) بنفكّه لرقاقات تلقائياً */
+  /* الرقاقات الذي تظهر في الخانة: بنتابع كل ضغطة، ولو المجموع اختلف (مزامنة من السيرفر) بنفكّه لرقاقات تلقائياً */
   function pileOf(k) {
     var amt = G.my[k] || 0, p = G.pile[k] || (G.pile[k] = []), sum = 0, i;
     for (i = 0; i < p.length; i++) sum += p[i];
@@ -918,7 +918,7 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
   }
   function renderHist() {
     var host = $("rvg-hist"); if (!host) return;
-    if (!G.hist.length) { host.innerHTML = '<span style="color:#cdb6f5;font-size:12px;font-weight:700;margin:auto">النتائج السابقة هتظهر هنا</span>'; return; }
+    if (!G.hist.length) { host.innerHTML = '<span style="color:#cdb6f5;font-size:12px;font-weight:700;margin:auto">النتائج السابقة ستظهر هنا</span>'; return; }
     host.innerHTML = G.hist.filter(function (h) { return h.sym !== "bell"; }).slice(0, 9).map(function (h, i) {
       return '<div class="rvg-h">' + (i === 0 ? '<span class="nw">NEW</span>' : "") + symHtml(h.sym) + (h.inner > 1 ? "<u>x" + h.inner + "</u>" : "") + "</div>";
     }).join("");
@@ -953,7 +953,7 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
       G.spinning = false;
       var win = BOXES.indexOf(res.sym) >= 0 ? res.sym : null;
       G.hl = win || "none"; renderBoxes();
-      if (G.hl === "none") { /* مفيش خانة فازت: الكل باهت */ }
+      if (G.hl === "none") { /* لا يوجد خانة فازت: الكل باهت */ }
     }, left + 120);
   }
 
@@ -1026,18 +1026,18 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
       }
       renderBoxes(); flushQ();
     }
-    B.api("lucky77/bet", { box: box, amount: chip, n: n }).then(function (r) { fin(!!(r && r.ok), r); }, function () { fin(false, { error: "تعذر الاتصال — جرّب تاني" }); });
+    B.api("lucky77/bet", { box: box, amount: chip, n: n }).then(function (r) { fin(!!(r && r.ok), r); }, function () { fin(false, { error: "تعذر الاتصال — حاول مرة أخرى" }); });
   }
   function placeBet(box) {
     var ri = roundInfo();
-    if (ri.el >= BET - 600) { B.toast("⏳ انتهى وقت الرهان — استنى الجولة الجاية"); return; }
+    if (ri.el >= BET - 600) { B.toast("⏳ انتهى وقت الرهان — انتظر الجولة الجاية"); return; }
     var chip = G.sel; if (!chip) return;
     if ((G.my[box] || 0) <= 0 && usedBoxes() >= 2) { B.toast("🎯 تقدر تراهن على خانتين بس في الجولة"); shake(box); return; }
-    if (spendable() - G.qCost < chip) { B.toast("🪙 رصيدك مش كفاية"); return; }
+    if (spendable() - G.qCost < chip) { B.toast("🪙 رصيدك غير كافٍ"); return; }
     addTap(box, chip); renderBoxes(box);
   }
 
-  /* ---- الرهان التلقائي: بيكرر رهاناتك من الجولة اللي فاتت أول ما الجولة الجديدة تبدأ ---- */
+  /* ---- الرهان التلقائي: بيكرر رهاناتك من الجولة الذي فاتت أول ما الجولة الجديدة تبدأ ---- */
   function setAuto(on) {
     G.auto = !!on;
     var b = $("rvg-auto"); if (b) { b.classList.toggle("on", G.auto); b.textContent = G.auto ? "🔁 شغّال" : "🔁 تلقائي"; }
@@ -1052,7 +1052,7 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
     if (!G.on || !G.auto || roundInfo().el >= BET - 1200) return;
     G.autoRid = G.rid;
     var tot = 0; list.forEach(function (a) { tot += a.chip; });
-    if (spendable() - G.qCost < tot) { B.toast("🪙 رصيدك مش كفاية — اتقفل الرهان التلقائي"); setAuto(false); return; }
+    if (spendable() - G.qCost < tot) { B.toast("🪙 رصيدك غير كافٍ — أُغلق الرهان التلقائي"); setAuto(false); return; }
     list.forEach(function (a) {
       if ((G.my[a.box] || 0) <= 0 && usedBoxes() >= 2) return;
       addTap(a.box, a.chip);
@@ -1064,7 +1064,7 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
   function showResult(last) {
     G.shownId = last.id;
     var mine = last.mine && last.mine.bet > 0 ? last.mine : null;
-    if (!mine) return; /* اللي ماراهنش بيشوف النتيجة في الشريط بس */
+    if (!mine) return; /* الذي ماراهنش بيشوف النتيجة في الشريط بس */
     var d = $("rvg-res");
     if (!d) { d = document.createElement("div"); d.id = "rvg-res"; d.className = "rvg-ov"; document.body.appendChild(d); d.addEventListener("click", function () { d.classList.remove("on"); }); }
     var s = SYM[last.sym] || {};
@@ -1089,10 +1089,10 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
   var RULES = "<h4>🎯 فكرة اللعبة</h4><p>عجلة حظ فيها فواكه ورموز ومضاعفات. كل جولة 30 ثانية: أول 20 ثانية للرهان، وبعدها العجلة بتلف والنتيجة بتظهر.</p>" +
     "<h4>🍒 الرموز</h4><p>🍒 الكرز · 🍉 البطيخ · 7️⃣ السبعة (الأعلى مكافأة) .</p>" +
     "<h4>✖️ المضاعفات</h4><p>العجلة الداخلية فيها مضاعفات x1 و x1.2 و x1.5 و x2. جائزتك = رهانك × مضاعف الخانة × مضاعف العجلة الداخلية.</p>" +
-    "<h4>🕹️ طريقة اللعب</h4><ul><li>اختار قيمة الرقاقة من تحت.</li><li>اضغط على الخانة اللي عايز تراهن عليها (ممكن أكتر من مرة وأكتر من خانة).</li><li>استنى العجلة تقف.</li><li>لو الرمز الفائز هو خانتك، الجائزة بتتضاف لرصيدك تلقائياً.</li></ul>" +
+    "<h4>🕹️ طريقة اللعب</h4><ul><li>اختار قيمة الرقاقة من تحت.</li><li>اضغط على الخانة الذي تريد تراهن عليها (ممكن أكتر من مرة وأكتر من خانة).</li><li>انتظر العجلة تقف.</li><li>لو الرمز الفائز هو خانتك، الجائزة بتتضاف لرصيدك تلقائياً.</li></ul>" +
     "<h4>🪙 العملات</h4><p>العملات افتراضية داخل التطبيق، والرهان بيتخصم لحظة تأكيده، ورصيدك بيتحدّث بعد كل جولة.</p>" +
-    "<h4>🔁 الرهان التلقائي</h4><p>راهن مرة، وفعّل زرار «تلقائي»: هيكرر نفس رهاناتك كل جولة لحد ما ترجع تضغط عليه تاني أو رصيدك يخلص.</p>" +
-    "<h4>🎯 حد الرهان</h4><p>تقدر تراهن على خانتين بس في نفس الجولة — اختار الخانتين اللي عاجبينك.</p>";
+    "<h4>🔁 الرهان التلقائي</h4><p>راهن مرة، وفعّل زرار «تلقائي»: هيكرر نفس رهاناتك كل جولة لحد ما ترجع تضغط عليه آخر أو رصيدك يخلص.</p>" +
+    "<h4>🎯 حد الرهان</h4><p>تقدر تراهن على خانتين بس في نفس الجولة — اختار الخانتين الذي عاجبينك.</p>";
   function openMenu() {
     var d = $("rvg-menu");
     if (!d) {
@@ -1114,7 +1114,7 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
     sc.innerHTML = '<p style="text-align:center">جاري التحميل…</p>';
     B.api("lucky77/myHistory", {}).then(function (r) {
       if (!r || !r.ok) { sc.innerHTML = '<p style="text-align:center">' + esc((r && r.error) || "تعذر تحميل السجل") + "</p>"; return; }
-      if (!r.list.length) { sc.innerHTML = '<p style="text-align:center">لسه ماراهنتش في أي جولة 🎲</p>'; return; }
+      if (!r.list.length) { sc.innerHTML = '<p style="text-align:center">بعد ماراهنتش في أي جولة 🎲</p>'; return; }
       sc.innerHTML = r.list.map(function (x) {
         var dt = x.t ? new Date(x.t) : null, tm = dt ? dt.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }) : "";
         return '<div class="rvg-hl"><div class="rvg-h">' + symHtml(x.sym) + "</div><div>الجولة " + (x.id % 1000000) + (x.inner > 1 ? " · x" + x.inner : "") + "<small>رهان " + fmt(x.bet) + " · " + tm + "</small></div>" +
@@ -1216,7 +1216,7 @@ function rvCut(s,n){s=String(s);if(typeof Intl!=="undefined"&&Intl.Segmenter){re
   }
 
   function openLucky() {
-    if (B.isGuest && B.isGuest()) { B.toast("🔒 سجّل دخول بحسابك عشان تلعب"); return; }
+    if (B.isGuest && B.isGuest()) { B.toast("🔒 سجّل دخول بحسابك لكي تلعب"); return; }
     if (W.on) return;
     showWait(openLuckyNow);
   }

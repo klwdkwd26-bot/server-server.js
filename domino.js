@@ -56,7 +56,7 @@
     var pts = winner ? sum(winner === "me" ? G.bot : G.me) : 0;
     if (winner) score[winner] += pts;
     G.msg = why + (winner ? (winner === "me" ? " — كسبت الجولة +" : " — الكمبيوتر كسب الجولة +") + pts : " — تعادل");
-    if (score.me >= TARGET || score.bot >= TARGET) { G.msg += score.me > score.bot ? " 🏆 مبروك كسبت الماتش!" : " — الكمبيوتر كسب الماتش"; G.match = true; }
+    if (score.me >= TARGET || score.bot >= TARGET) { G.msg += score.me > score.bot ? " 🏆 تهانينا كسبت الماتش!" : " — الكمبيوتر كسب الماتش"; G.match = true; }
     render();
   }
   function after(who) {
@@ -85,7 +85,7 @@
   function tapTile(i) {
     if (G.over || G.turn !== "me") return;
     var s = sides(G.me[i]), e = ends(); if (!s.length) return;
-    if (s.length === 2 && e[0] !== e[1]) { G.sel = i; G.msg = "تحطه فين؟"; return render(); }
+    if (s.length === 2 && e[0] !== e[1]) { G.sel = i; G.msg = "تحطه أين؟"; return render(); }
     place(G.me, i, s[s.length - 1]); after("me");
   }
   function render() {
@@ -116,7 +116,7 @@
       if (a === "close") return close();
       if (a === "next") { if (G.match) score = { me: 0, bot: 0 }; return newRound(); }
       if (G.over || G.turn !== "me") return;
-      if (a === "draw") { G.me.push(G.stock.pop()); G.msg = canPlay(G.me) ? "دورك" : "لسه مفيش حجر مناسب"; return render(); }
+      if (a === "draw") { G.me.push(G.stock.pop()); G.msg = canPlay(G.me) ? "دورك" : "بعد لا يوجد حجر مناسب"; return render(); }
       if (a === "pass") return pass("me");
       if (G.sel >= 0) { place(G.me, G.sel, a); after("me"); }
     });

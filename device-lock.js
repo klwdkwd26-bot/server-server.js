@@ -1,4 +1,4 @@
-/* كل تليفون ليه حساب واحد: آخر حساب دخل عليه. مسح التطبيق أو التخزين مش بيغير رقم الجهاز */
+/* كل تليفون لماذا حساب واحد: آخر حساب دخل عليه. مسح التطبيق أو التخزين ليس بيغير رقم الجهاز */
 module.exports = function deviceLock(db, app, admin, express) {
   app.post("/device-lock", express.json(), async (req, res) => {
     let user;

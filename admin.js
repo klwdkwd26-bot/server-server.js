@@ -211,7 +211,7 @@ $("sn-add").onclick=()=>{const name=$("sn-name").value.trim(),url=$("sn-url").va
   run(async()=>{const k=db.ref("giftSounds").push().key;await db.ref("giftSounds/"+k).set({name,url,createdAt:Date.now()});await audit({action:"addSound",target:k,note:name});$("sn-name").value="";$("sn-url").value="";toast("تمت الإضافة ✅")})};
 $("sn-body").onclick=e=>{const p=e.target.closest("[data-sp]"),d=e.target.closest("[data-sd]");
   if(p)playSnd((SN[p.dataset.sp]||{}).url);
-  if(d&&confirm("حذف الصوت من المكتبة؟ (الهدايا اللي بتستخدمه هتفضل شغالة)"))run(async()=>{await db.ref("giftSounds/"+d.dataset.sd).remove();await audit({action:"deleteSound",target:d.dataset.sd});toast("تم الحذف")})};
+  if(d&&confirm("حذف الصوت من المكتبة؟ (الهدايا الذي بتستخدمه هتفضل شغالة)"))run(async()=>{await db.ref("giftSounds/"+d.dataset.sd).remove();await audit({action:"deleteSound",target:d.dataset.sd});toast("تم الحذف")})};
 function gType(){const lk=$("g-type").value==="lucky";$("g-luck-card").style.display=lk?"":"none";$("g-recv-wrap").style.display=lk?"none":"";$("g-recv-note").style.display=lk?"none":"";$("g-luck-on").checked=lk;lkCalc()}
 $("g-type").onchange=gType;
 lkFill(null);gType();
@@ -317,7 +317,7 @@ function entUi(){
   $("en-grant-ent").innerHTML=opts.join("");
   if(gOld&&[...$("en-grant-ent").options].some(o=>o.value===gOld))$("en-grant-ent").value=gOld;
   const defId=$("en-default").value;
-  $("en-body").innerHTML=ids.map(i=>{const e=cat[i];return '<tr><td><b>'+esc(e.name||"دخولية")+'</b>'+(defId===i?' <span class="pill">افتراضية</span>':'')+(isVid(e.imageUrl)?' <span class="pill">🎬 فيديو</span>':'')+(e.forSale===true?' <span class="pill">🛍️ في المتجر</span>':'')+'<div class="mut" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(e.imageUrl)+'</div></td><td>'+esc(e.durationSec||5)+' ث<div class="mut">'+esc(DSP_MODES[e.mode]||DSP_MODES.classic)+'</div></td><td>'+(e.soundUrl?'🔊':'—')+'</td><td>'+(e.active===false?'<span class="mut">متوقفة</span>':'مفعّلة')+'</td><td><div class="row"><button class="btn sm" data-en-pv="'+esc(i)+'">▶</button><button class="btn ghost sm" data-en-disp="'+esc(i)+'">🎛️ العرض</button><button class="btn ghost sm" data-en-sale="'+esc(i)+'">'+(e.forSale===true?'إزالة من المتجر':'🛍️ للمتجر')+'</button><button class="btn ghost sm" data-en-tg="'+esc(i)+'">'+(e.active===false?'تفعيل':'إيقاف')+'</button><button class="btn bad sm" data-en-del="'+esc(i)+'">حذف</button></div></td></tr>'}).join("")||'<tr><td colspan="5" class="mut">لا توجد دخوليات مضافة — العربية الأساسية هي اللي شغالة</td></tr>';
+  $("en-body").innerHTML=ids.map(i=>{const e=cat[i];return '<tr><td><b>'+esc(e.name||"دخولية")+'</b>'+(defId===i?' <span class="pill">افتراضية</span>':'')+(isVid(e.imageUrl)?' <span class="pill">🎬 فيديو</span>':'')+(e.forSale===true?' <span class="pill">🛍️ في المتجر</span>':'')+'<div class="mut" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(e.imageUrl)+'</div></td><td>'+esc(e.durationSec||5)+' ث<div class="mut">'+esc(DSP_MODES[e.mode]||DSP_MODES.classic)+'</div></td><td>'+(e.soundUrl?'🔊':'—')+'</td><td>'+(e.active===false?'<span class="mut">متوقفة</span>':'مفعّلة')+'</td><td><div class="row"><button class="btn sm" data-en-pv="'+esc(i)+'">▶</button><button class="btn ghost sm" data-en-disp="'+esc(i)+'">🎛️ العرض</button><button class="btn ghost sm" data-en-sale="'+esc(i)+'">'+(e.forSale===true?'إزالة من المتجر':'🛍️ للمتجر')+'</button><button class="btn ghost sm" data-en-tg="'+esc(i)+'">'+(e.active===false?'تفعيل':'إيقاف')+'</button><button class="btn bad sm" data-en-del="'+esc(i)+'">حذف</button></div></td></tr>'}).join("")||'<tr><td colspan="5" class="mut">لا توجد دخوليات مضافة — العربية الأساسية هي الذي شغالة</td></tr>';
   entActivesRows();
   seRender();
   const gr=entGrants();
@@ -344,7 +344,7 @@ function dspSync(pf){const sd=$(pf+"-side"),sz=$(pf+"-size");const m=$(pf+"-mode
 ["en","se"].forEach(pf=>["mode","side","size","op","dim"].forEach(k=>{const el=$(pf+"-"+k);if(el){el.oninput=()=>dspSync(pf);el.onchange=()=>dspSync(pf)}}));
 dspSync("en");dspSync("se");
 const dspOf=x=>({mode:x&&x.mode,side:x&&x.side,size:x&&x.size,opacity:x&&x.opacity,bgDim:x&&x.bgDim});
-/* معاينة داخل إطار موبايل عشان النسب تطلع زي التطبيق بالظبط */
+/* معاينة داخل إطار موبايل لكي النسب تطلع زي التطبيق بالظبط */
 function entPreview(imageUrl,soundUrl,sec,disp){
   const old=document.getElementById("en-pv");if(old)old.remove();
   const d=dspNorm(disp);
@@ -393,7 +393,7 @@ function dspEditor(id){
   '<label class="grow">شفافية الصورة: <b id="dd-op-v"></b>%<input id="dd-op" type="range" min="20" max="100" /></label>'+
   '<label class="grow">تعتيم الخلفية: <b id="dd-dim-v"></b>% (0 = شفافة)<input id="dd-dim" type="range" min="0" max="100" /></label></div>'+
   '<div class="row" style="margin-top:8px"><button class="btn ghost" id="dd-pv" type="button">▶ معاينة</button><button class="btn ok" id="dd-save" type="button">💾 حفظ</button><button class="btn ghost" id="dd-x" type="button">إغلاق</button></div>'+
-  '<div class="mut" style="margin-top:6px">التعديل بيسري فوراً على كل المستخدمين (حتى اللي اشتروها أو اتهدت لهم).</div></div>';
+  '<div class="mut" style="margin-top:6px">التعديل بيسري فوراً على كل المستخدمين (حتى الذي اشتروها أو اتهدت لهم).</div></div>';
   document.body.appendChild(ov);
   dspWrite("dd",dspOf(x));
   ["mode","side","size","op","dim"].forEach(k=>{$("dd-"+k).oninput=$("dd-"+k).onchange=()=>dspSync("dd")});
@@ -444,7 +444,7 @@ function emoRows(){const b=$("em-body");if(!b)return;const L=emoList();
   <td>${esc(x.name||"—")}</td><td>${esc(x.sec||4)} ث</td>
   <td>${x.active===false?"⛔ مخفي":"✅ ظاهر"}</td>
   <td style="white-space:nowrap"><button class="btn ghost sm" data-em-up="${esc(x.id)}" ${i?"":"disabled"}>▲</button> <button class="btn ghost sm" data-em-dn="${esc(x.id)}" ${i<L.length-1?"":"disabled"}>▼</button>
-  <button class="btn ghost sm" data-em-nm="${esc(x.id)}">✏️</button> <button class="btn ghost sm" data-em-tg="${esc(x.id)}">${x.active===false?"إظهار":"إخفاء"}</button> <button class="btn bad sm" data-em-del="${esc(x.id)}">🗑️</button></td></tr>`).join(""):`<tr><td colspan="5" class="mut">مفيش موشن لسه — ارفع أول واحد من فوق.</td></tr>`}
+  <button class="btn ghost sm" data-em-nm="${esc(x.id)}">✏️</button> <button class="btn ghost sm" data-em-tg="${esc(x.id)}">${x.active===false?"إظهار":"إخفاء"}</button> <button class="btn bad sm" data-em-del="${esc(x.id)}">🗑️</button></td></tr>`).join(""):`<tr><td colspan="5" class="mut">لا يوجد موشن بعد — ارفع أول واحد من فوق.</td></tr>`}
 (function(){
   try{const c=JSON.parse(localStorage.getItem("rvCld")||"null");if(c){$("em-cloud").value=c.cloud||"";$("em-preset").value=c.preset||""}}catch(e){}
   if(!$("em-cloud").value)$("em-cloud").value=($("en-cloud")&&$("en-cloud").value)||"lplvzed5";
@@ -459,7 +459,7 @@ function emoRows(){const b=$("em-body");if(!b)return;const L=emoList();
       try{const u=await cldUpload(files[i],$("em-cloud"),$("em-preset"));const nm=one&&$("em-name").value.trim()||files[i].name.replace(/\.[^.]+$/,"");
         await addOne(u,nm,ord++);ok++}
       catch(e){$("em-status").textContent="❌ "+(e.message||"فشل الرفع");toast(e.message||"فشل الرفع");break}}
-    b.disabled=false;if(ok){$("em-status").textContent=`✅ اتضاف ${ok} موشن`;$("em-file").value="";$("em-name").value="";try{await audit({action:"addEmotion",note:ok+" موشن"})}catch(e){}}};
+    b.disabled=false;if(ok){$("em-status").textContent=`✅ أُضيف ${ok} موشن`;$("em-file").value="";$("em-name").value="";try{await audit({action:"addEmotion",note:ok+" موشن"})}catch(e){}}};
   $("em-add").onclick=()=>run(async()=>{const u=$("em-img").value.trim();if(!EN_IMG_RE.test(u))return toast("رابط الصورة لازم https وينتهي بـ GIF أو PNG أو WEBP");
     await addOne(u,$("em-name").value.trim(),nextOrder());$("em-img").value="";$("em-name").value="";$("em-status").textContent="✅ تمت الإضافة";toast("تمت إضافة الموشن");try{await audit({action:"addEmotion",note:u})}catch(e){}});
   $("em-body").onclick=e=>{const g=a=>{const t=e.target.closest("["+a+"]");return t&&t.getAttribute(a)};
@@ -499,14 +499,14 @@ $("en-grant").onclick=()=>run(async()=>{
 $("en-body").onclick=e=>{
   const pv=e.target.closest("[data-en-pv]"),tg=e.target.closest("[data-en-tg]"),dl=e.target.closest("[data-en-del]"),sl=e.target.closest("[data-en-sale]");
   if(sl){const id=sl.dataset.enSale,x=entCat()[id]||{};
-    if(x.forSale===true){if(!confirm("إزالة الدخولية من المتجر؟ (اللي اشتراها تفضل معاه)"))return;return run(async()=>{await db.ref("app_settings/entrances/"+id+"/forSale").set(false);await audit({action:"removeStoreEntrance",note:id});toast("تمت الإزالة من المتجر")})}
+    if(x.forSale===true){if(!confirm("إزالة الدخولية من المتجر؟ (الذي اشتراها تفضل معاه)"))return;return run(async()=>{await db.ref("app_settings/entrances/"+id+"/forSale").set(false);await audit({action:"removeStoreEntrance",note:id});toast("تمت الإزالة من المتجر")})}
     const pr=prompt("سعر الدخولية (عملات):",x.price||5000);if(pr===null)return;const price=Math.floor(Number(pr));if(!(price>=0))return toast("سعر غير صحيح");
     const dy=prompt("مدة الملكية بالأيام (0 = دائمة):",x.days==null?30:x.days);if(dy===null)return;const days=Math.max(0,Math.floor(Number(dy)||0));
     return run(async()=>{await db.ref("app_settings/entrances/"+id).update({forSale:true,price,days});await audit({action:"addStoreEntrance",note:(x.name||id)+" — "+price});toast("اتضافت للمتجر 🛍️")})}
   if(pv){const x=entCat()[pv.dataset.enPv];if(x)entPreview(x.imageUrl,x.soundUrl,x.durationSec,dspOf(x));return}
   const ds=e.target.closest("[data-en-disp]");if(ds){dspEditor(ds.dataset.enDisp);return}
   if(tg)return run(async()=>{const id=tg.dataset.enTg;await db.ref("app_settings/entrances/"+id+"/active").set((entCat()[id]||{}).active===false);toast("تم التحديث")});
-  if(dl){const id=dl.dataset.enDel;if(!confirm("حذف الدخولية من المكتبة؟ (اللي اتهدت له هيرجع للافتراضية)"))return;
+  if(dl){const id=dl.dataset.enDel;if(!confirm("حذف الدخولية من المكتبة؟ (الذي اتهدت له هيرجع للافتراضية)"))return;
     run(async()=>{await db.ref("app_settings/entrances/"+id).remove();if(SET.defaultEntrance===id)await db.ref("app_settings").update({defaultEntrance:"builtin"});await audit({action:"deleteEntrance",note:id});toast("تم الحذف")})}
 };
 $("en-grants").onclick=e=>{const b=e.target.closest("[data-en-rv]");if(!b)return;if(!confirm("سحب الدخولية من هذا المستخدم؟"))return;run(async()=>{await db.ref("app_settings/entranceGrants/"+b.dataset.enRv).remove();toast("تم السحب")})};
@@ -576,7 +576,7 @@ $("se-body").onclick=e=>{
     if(pr){const id=pr.dataset.sePrice,v=prompt("السعر الجديد (عملات):",(entCat()[id]||{}).price);if(v===null)return;const n=Math.floor(Number(v));if(!(n>=0))return toast("سعر غير صحيح");await db.ref("app_settings/entrances/"+id+"/price").set(n);await audit({action:"storeEntrancePrice",note:id+" → "+n});toast("تم تعديل السعر")}
     if(dy){const id=dy.dataset.seDays,v=prompt("مدة الملكية بالأيام (0 = دائمة):",(entCat()[id]||{}).days||0);if(v===null)return;const n=Math.max(0,Math.floor(Number(v)||0));await db.ref("app_settings/entrances/"+id+"/days").set(n);await audit({action:"storeEntranceDays",note:id+" → "+n});toast("تم تعديل المدة")}
     if(tg){const id=tg.dataset.seTog;await db.ref("app_settings/entrances/"+id+"/active").set((entCat()[id]||{}).active===false);toast("تم التحديث")}
-    if(rm){const id=rm.dataset.seRm;if(!confirm("إزالة الدخولية من المتجر؟ (اللي اشتراها تفضل معاه، وهتفضل في مكتبة الدخوليات)"))return;await db.ref("app_settings/entrances/"+id+"/forSale").set(false);await audit({action:"removeStoreEntrance",note:id});toast("تمت الإزالة من المتجر")}
+    if(rm){const id=rm.dataset.seRm;if(!confirm("إزالة الدخولية من المتجر؟ (الذي اشتراها تفضل معاه، وهتفضل في مكتبة الدخوليات)"))return;await db.ref("app_settings/entrances/"+id+"/forSale").set(false);await audit({action:"removeStoreEntrance",note:id});toast("تمت الإزالة من المتجر")}
   });
 };
 
@@ -607,12 +607,12 @@ $("lk-price").oninput=lk;lk();
 /* 🔒 قفل وفتح الحظ بالـ ID (شيل العلامتين واحفظ = فتح) */
 async function luckyUser(body){
   try{const r=await callApi("/admin/luckyUser",body);
-    $("lu-list").innerHTML=(r.list||[]).map(x=>`ID ${esc(x.id)}: ${[x.normal?"العادي":"",x.pro?"PRO":""].filter(Boolean).join(" و ")} مقفول`).join("<br>")||"مفيش حد مقفول";
+    $("lu-list").innerHTML=(r.list||[]).map(x=>`ID ${esc(x.id)}: ${[x.normal?"العادي":"",x.pro?"PRO":""].filter(Boolean).join(" و ")} مقفول`).join("<br>")||"لا يوجد حد مقفول";
     if(body.user)toast("اتحفظ ✅")}catch(e){toast(e.message||"تعذر التنفيذ")}}
 $("lu-save").onclick=()=>{const user=$("lu-id").value.trim();if(!user)return toast("اكتب الـ ID");luckyUser({user,closeNormal:$("lu-n").checked,closePro:$("lu-p").checked})};
 $("lu-show").onclick=()=>luckyUser({});
 function banners(){$("b-body").innerHTML=B.map((b,i)=>{const o=typeof b==="string"?{image:b}:(b||{});return `<tr><td><img class="thumb" src="${esc(o.image||"")}"></td><td class="mut">${o.wa?"واتساب: "+esc(o.wa):o.sid?"ملف ID: "+esc(o.sid):"صورة بس"}</td><td><button class="btn bad sm" data-bd="${i}">حذف</button></td></tr>`}).join("")||`<tr><td class="mut">لا توجد بنرات</td></tr>`}
-/* بيقص الفراغ الشفاف/الأسود اللي حوالين الصورة ويصغّرها */
+/* بيقص الفراغ الشفاف/الأسود الذي حوالين الصورة ويصغّرها */
 function bannerTrim(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onerror=()=>no(new Error("تعذر قراءة الصورة"));im.onload=()=>{
   const k=Math.min(1,900/im.width),w=Math.round(im.width*k),h=Math.round(im.height*k),c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);
   const d=x.getImageData(0,0,w,h).data,empty=i=>d[i+3]<16||d[i]+d[i+1]+d[i+2]<30;
@@ -629,7 +629,7 @@ $("b-add").onclick=()=>{
     const item={};
     if(sid){let us=(await db.ref("users").orderByChild("specialId").equalTo(sid).limitToFirst(1).once("value")).val();
       if(!us&&/^\d+$/.test(sid))us=(await db.ref("users").orderByChild("specialId").equalTo(Number(sid)).limitToFirst(1).once("value")).val();
-      if(!us)throw new Error("مفيش مستخدم بالـ ID ده");item.uid=Object.keys(us)[0];item.sid=sid}
+      if(!us)throw new Error("لا يوجد مستخدم بالـ ID هذا");item.uid=Object.keys(us)[0];item.sid=sid}
     if(wa)item.wa=wa;
     if(file){const cl=$("en-cloud").value.trim(),pr=$("en-preset").value.trim();const cv=await bannerTrim(file);item.image=cl&&pr?await cldUpload(await new Promise(ok=>cv.toBlob(ok,"image/jpeg",0.85))):cv.toDataURL("image/jpeg",0.8)}else item.image=url;
     await db.ref("banners").set(B.concat([item]));await audit({action:"addBanner",note:wa||sid||""});
@@ -710,12 +710,12 @@ async function saAutoSend(type,itemId){
   catch(e){toast("اتحفظ، بس ما نزلش للسوبر أدمن: "+(e.message||""))}
 }
 saAutoInit();
-/* لما الطلب يفشل من غير رد: نعرف هو واقف فين (من غير ما نعيد تنفيذ العملية) */
+/* لما الطلب يفشل من غير رد: نعرف هو واقف أين (من غير ما نعيد تنفيذ العملية) */
 async function netDiag(path,ms){
   const ok=async(u,o)=>{try{await fetch(ECON+u,Object.assign({cache:"no-store"},o));return true}catch(e){return false}};
   const get=await ok("/health");
   const post=await ok("/diag-ping",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
-  const why=!get?"الجهاز مش واصل للسيرفر":!post?"طلبات POST بتتمنع":"السيرفر واصل بس قطع الطلب ده";
+  const why=!get?"الجهاز ليس واصل للسيرفر":!post?"طلبات POST بتتمنع":"السيرفر واصل بس قطع الطلب هذا";
   return why+" | "+path+" | "+(ms/1000).toFixed(1)+"ث | GET:"+(get?"✅":"❌")+" POST:"+(post?"✅":"❌");
 }
 async function callApi(path,body){
@@ -736,7 +736,7 @@ async function callApi(path,body){
   $("rc-preview").onclick=async()=>{try{$("rc-info").textContent="جاري الحساب...";const d=await callApi("/admin/resetAllCoins",Object.assign({dryRun:true},opts()));$("rc-info").textContent="هيتصفّر: "+fmt(d)}catch(e){$("rc-info").textContent="خطأ: "+(e.message||"")}};
   $("rc-go").onclick=async()=>{
     if($("rc-confirm").value.trim()!=="تصفير"){toast("اكتب كلمة تصفير للتأكيد");return}
-    if(!confirm("متأكد؟ هيتم تصفير عملات كل المستخدمين ومفيش رجوع."))return;
+    if(!confirm("متأكد؟ هيتم تصفير عملات كل المستخدمين ولا يوجد رجوع."))return;
     const b=$("rc-go");b.disabled=true;
     try{const d=await callApi("/admin/resetAllCoins",Object.assign({confirm:"تصفير"},opts()));$("rc-status").textContent="✅ تم التصفير — "+fmt(d);$("rc-confirm").value="";toast("تم تصفير العملات 🧹")}
     catch(e){$("rc-status").textContent="❌ "+(e.message||"تعذر التنفيذ")}
@@ -765,7 +765,7 @@ async function callApi(path,body){
   $("lr-preview").onclick=async()=>{try{$("lr-info").textContent="جاري الحساب...";const d=await callApi("/admin/levelsResetAll",Object.assign({dryRun:true},lrBody()));$("lr-info").textContent=lrFmt(d)}catch(e){$("lr-info").textContent="خطأ: "+(e.message||"")}};
   $("lr-go").onclick=async()=>{
     if($("lr-confirm").value.trim()!=="تصفير"){toast("اكتب كلمة تصفير للتأكيد");return}
-    if(!confirm("متأكد؟ هيتم تصفير المستويات لكل المستخدمين ومفيش رجوع."))return;
+    if(!confirm("متأكد؟ هيتم تصفير المستويات لكل المستخدمين ولا يوجد رجوع."))return;
     const b=$("lr-go");b.disabled=true;
     try{const d=await callApi("/admin/levelsResetAll",Object.assign({confirm:"تصفير"},lrBody()));$("lr-status").textContent="✅ تم — "+lrFmt(d);$("lr-confirm").value="";toast("تم تصفير المستويات 🧹")}
     catch(e){$("lr-status").textContent="❌ "+(e.message||"تعذر التنفيذ")}
@@ -773,7 +773,7 @@ async function callApi(path,body){
   const ltBody=()=>({scope:$("lt-scope").value,includePaid:$("lt-paid").checked,user:$("lt-user").value.trim()});
   const ltFmt=d=>"مضيفين/وكالات: "+num(d.hosts)+" — سجلات تارجت: "+num(d.targetRows)+" — ماسات متبقية: "+num(d.totalDiamonds);
   $("ta-all").onclick=async()=>{
-    if(!confirm("⚡ هيتصفّر كل التارجت (ماسات + مبالغ محوّلة) لكل المضيفين والوكالات ومفيش رجوع. متأكد؟"))return;
+    if(!confirm("⚡ هيتصفّر كل التارجت (ماسات + مبالغ محوّلة) لكل المضيفين والوكالات ولا يوجد رجوع. متأكد؟"))return;
     const b=$("ta-all");b.disabled=true;
     try{const d=await callApi("/admin/resetHostTargets",{confirm:"تصفير",scope:"all",includePaid:true});$("ta-status").textContent="✅ تم — "+ltFmt(d);toast("تم تصفير كل التارجت ⚡")}
     catch(e){$("ta-status").textContent="❌ "+(e.message||"تعذر التنفيذ")}
@@ -781,7 +781,7 @@ async function callApi(path,body){
   $("lt-preview").onclick=async()=>{try{$("lt-info").textContent="جاري الحساب...";const d=await callApi("/admin/resetHostTargets",Object.assign({dryRun:true},ltBody()));$("lt-info").textContent=ltFmt(d)}catch(e){$("lt-info").textContent="خطأ: "+(e.message||"")}};
   $("lt-go").onclick=async()=>{
     if($("lt-confirm").value.trim()!=="تصفير"){toast("اكتب كلمة تصفير للتأكيد");return}
-    if(!confirm("متأكد؟ هيتم تصفير ماسات التارجت لكل المضيفين ومفيش رجوع."))return;
+    if(!confirm("متأكد؟ هيتم تصفير ماسات التارجت لكل المضيفين ولا يوجد رجوع."))return;
     const b=$("lt-go");b.disabled=true;
     try{const d=await callApi("/admin/resetHostTargets",Object.assign({confirm:"تصفير"},ltBody()));$("lt-status").textContent="✅ تم — "+ltFmt(d);$("lt-confirm").value="";toast("تم تصفير ماسات التارجت 💎")}
     catch(e){$("lt-status").textContent="❌ "+(e.message||"تعذر التنفيذ")}
@@ -791,7 +791,7 @@ async function callApi(path,body){
   $("rcup-preview").onclick=async()=>{try{$("rcup-info").textContent="جاري الحساب...";const d=await callApi("/admin/resetRoomCup",Object.assign({dryRun:true},rcBody()));$("rcup-info").textContent=rcFmt(d)}catch(e){$("rcup-info").textContent="خطأ: "+(e.message||"")}};
   $("rcup-go").onclick=async()=>{
     if($("rcup-confirm").value.trim()!=="تصفير"){toast("اكتب كلمة تصفير للتأكيد");return}
-    if(!confirm("متأكد؟ هيتم تصفير كاس الغرفة ومفيش رجوع."))return;
+    if(!confirm("متأكد؟ هيتم تصفير كاس الغرفة ولا يوجد رجوع."))return;
     const b=$("rcup-go");b.disabled=true;
     try{const d=await callApi("/admin/resetRoomCup",Object.assign({confirm:"تصفير"},rcBody()));$("rcup-status").textContent="✅ تم — "+rcFmt(d);$("rcup-confirm").value="";toast("تم تصفير الكاس 🏆")}
     catch(e){$("rcup-status").textContent="❌ "+(e.message||"تعذر التنفيذ")}
@@ -868,7 +868,7 @@ var RVB = (function () {
 async function agLoad(){
   try{
     const d=await callApi("/admin/agentList");
-    $("ag-body").innerHTML=(d.agents||[]).map(a=>`<tr><td>${esc(a.name||"—")}</td><td>${esc(a.specialId||a.uid)}</td><td>${num(a.balance)}</td><td>${num(a.totalIn)}</td><td>${num(a.totalOut)}</td><td>${a.active&&a.badge?RVB.agent(a.badge):"—"}</td><td>${a.active?"✅ مفعّل":"🚫 ملغي"}</td></tr>`).join("")||`<tr><td colspan="7" class="mut">مفيش وكلاء لسه</td></tr>`;
+    $("ag-body").innerHTML=(d.agents||[]).map(a=>`<tr><td>${esc(a.name||"—")}</td><td>${esc(a.specialId||a.uid)}</td><td>${num(a.balance)}</td><td>${num(a.totalIn)}</td><td>${num(a.totalOut)}</td><td>${a.active&&a.badge?RVB.agent(a.badge):"—"}</td><td>${a.active?"✅ مفعّل":"🚫 ملغي"}</td></tr>`).join("")||`<tr><td colspan="7" class="mut">لا يوجد وكلاء بعد</td></tr>`;
   }catch(e){toast(e.message||"تعذر تحميل الوكلاء")}
 }
 (function(){
@@ -902,7 +902,7 @@ async function haDetail(uid,name){
   try{
     const d=await callApi("/admin/hostAgencyDetail",{uid});
     $("ha-det-card").style.display="";$("ha-det-t").textContent="مضيفين وكالة: "+(name||uid)+" — دخل الشهر $"+d.monthIn;
-    $("ha-det").innerHTML=(d.hosts||[]).map(h=>`<tr><td>${esc(h.name||"—")}</td><td>${esc(h.specialId||h.uid)}</td><td>${num(h.month)}</td><td>${num(h.diamonds)}</td><td>${h.joinedAt?new Date(h.joinedAt).toLocaleDateString("ar-EG"):"—"}</td><td>${h.leaveReq?"<span class=\"mut\">طلب خروج</span> ":""}<button class="btn bad sm" data-kick="${esc(h.uid)}">إخراج من الوكالة</button></td></tr>`).join("")||`<tr><td colspan="6" class="mut">مفيش مضيفين</td></tr>`;
+    $("ha-det").innerHTML=(d.hosts||[]).map(h=>`<tr><td>${esc(h.name||"—")}</td><td>${esc(h.specialId||h.uid)}</td><td>${num(h.month)}</td><td>${num(h.diamonds)}</td><td>${h.joinedAt?new Date(h.joinedAt).toLocaleDateString("ar-EG"):"—"}</td><td>${h.leaveReq?"<span class=\"mut\">طلب خروج</span> ":""}<button class="btn bad sm" data-kick="${esc(h.uid)}">إخراج من الوكالة</button></td></tr>`).join("")||`<tr><td colspan="6" class="mut">لا يوجد مضيفين</td></tr>`;
   }catch(e){toast(e.message||"تعذر تحميل المضيفين")}
 }
 async function haLoad(){
@@ -910,11 +910,11 @@ async function haLoad(){
     const d=await callApi("/admin/hostAgencyList");
     const o=await callApi("/admin/hostAgencyOverview");
     const byRole={bd:"BD",sa:"سوبر أدمن",admin:"الإدارة"};
-    $("ha-body").innerHTML=(o.agencies||[]).map(a=>`<tr><td>${esc(a.agencyName||a.name||"—")}</td><td><b>${a.agencyId||"—"}</b></td><td>${esc(a.specialId||a.uid)}<div class="mut">${esc(a.name||"")}</div></td><td>${byRole[a.openedByRole]||"الإدارة"}${a.openedByName?"<div class=\"mut\">"+esc(a.openedByName)+(a.openedBySid?" — "+esc(a.openedBySid):"")+"</div>":""}</td><td>${num(a.hosts)}</td><td>${num(a.targetMonth)}</td><td>$${a.totalIn}</td><td>$${a.balance}</td><td style="max-width:220px">${a.terms?esc(a.terms.text||"—")+(a.terms.minTarget?"<div class=\"mut\">حد أدنى: "+num(a.terms.minTarget)+"</div>":""):"<span class=\"mut\">لا يوجد</span>"}</td><td>${a.active?"✅ مفعّلة":"🚫 ملغية"}</td><td><button class="btn sm" data-hd="${esc(a.uid)}" data-hn="${esc(a.agencyName||a.name||"")}">المضيفين</button></td></tr>`).join("")||`<tr><td colspan="11" class="mut">مفيش وكالات لسه</td></tr>`;
-    $("ha-lv").innerHTML=(o.leaves||[]).map(l=>`<tr><td>${esc(l.name||"—")}</td><td>${esc(l.specialId||l.uid)}</td><td>${esc(l.agencyName||l.agency)}</td><td>${new Date(l.t).toLocaleString("ar-EG")}</td><td><button class="btn ok sm" data-lv="ok:${esc(l.uid)}">موافقة</button> <button class="btn bad sm" data-lv="no:${esc(l.uid)}">رفض</button></td></tr>`).join("")||`<tr><td colspan="5" class="mut">مفيش طلبات خروج</td></tr>`;
+    $("ha-body").innerHTML=(o.agencies||[]).map(a=>`<tr><td>${esc(a.agencyName||a.name||"—")}</td><td><b>${a.agencyId||"—"}</b></td><td>${esc(a.specialId||a.uid)}<div class="mut">${esc(a.name||"")}</div></td><td>${byRole[a.openedByRole]||"الإدارة"}${a.openedByName?"<div class=\"mut\">"+esc(a.openedByName)+(a.openedBySid?" — "+esc(a.openedBySid):"")+"</div>":""}</td><td>${num(a.hosts)}</td><td>${num(a.targetMonth)}</td><td>$${a.totalIn}</td><td>$${a.balance}</td><td style="max-width:220px">${a.terms?esc(a.terms.text||"—")+(a.terms.minTarget?"<div class=\"mut\">حد أدنى: "+num(a.terms.minTarget)+"</div>":""):"<span class=\"mut\">لا يوجد</span>"}</td><td>${a.active?"✅ مفعّلة":"🚫 ملغية"}</td><td><button class="btn sm" data-hd="${esc(a.uid)}" data-hn="${esc(a.agencyName||a.name||"")}">المضيفين</button></td></tr>`).join("")||`<tr><td colspan="11" class="mut">لا يوجد وكالات بعد</td></tr>`;
+    $("ha-lv").innerHTML=(o.leaves||[]).map(l=>`<tr><td>${esc(l.name||"—")}</td><td>${esc(l.specialId||l.uid)}</td><td>${esc(l.agencyName||l.agency)}</td><td>${new Date(l.t).toLocaleString("ar-EG")}</td><td><button class="btn ok sm" data-lv="ok:${esc(l.uid)}">موافقة</button> <button class="btn bad sm" data-lv="no:${esc(l.uid)}">رفض</button></td></tr>`).join("")||`<tr><td colspan="5" class="mut">لا يوجد طلبات خروج</td></tr>`;
     if(haSel)haDetail(haSel,haSelName);
     const st={pending:"⏳ بانتظار",done:"✅ تم",rejected:"❌ مرفوض"};
-    $("ha-wd").innerHTML=(d.withdrawals||[]).map(w=>`<tr><td>${esc(w.agency)}</td><td>$${w.amount}</td><td>${esc(w.method)}</td><td>${esc(w.account)}${w.holder?" — "+esc(w.holder):""}</td><td>${new Date(w.t).toLocaleString("ar-EG")}</td><td>${st[w.status]||esc(w.status)}</td><td>${w.status==="pending"?`<button class="btn ok sm" data-hw="done:${esc(w.id)}">تم التحويل</button> <button class="btn bad sm" data-hw="rejected:${esc(w.id)}">رفض</button>`:""}</td></tr>`).join("")||`<tr><td colspan="7" class="mut">مفيش طلبات</td></tr>`;
+    $("ha-wd").innerHTML=(d.withdrawals||[]).map(w=>`<tr><td>${esc(w.agency)}</td><td>$${w.amount}</td><td>${esc(w.method)}</td><td>${esc(w.account)}${w.holder?" — "+esc(w.holder):""}</td><td>${new Date(w.t).toLocaleString("ar-EG")}</td><td>${st[w.status]||esc(w.status)}</td><td>${w.status==="pending"?`<button class="btn ok sm" data-hw="done:${esc(w.id)}">تم التحويل</button> <button class="btn bad sm" data-hw="rejected:${esc(w.id)}">رفض</button>`:""}</td></tr>`).join("")||`<tr><td colspan="7" class="mut">لا يوجد طلبات</td></tr>`;
   }catch(e){toast(e.message||"تعذر تحميل الوكالات")}
   try{haFill((await db.ref("app_settings/hostAgency").once("value")).val())}catch(e){haFill(null)}
 }
@@ -927,14 +927,14 @@ async function haLoad(){
   $("ha-take").onclick=()=>{if(!u()||n()<=0)return toast("اكتب ID ومبلغ");if(confirm("خصم $"+n()+" من رصيد الوكالة؟"))act("/admin/hostAgencyFund",{user:u(),amount:-n()},d=>"تم ✅ الرصيد: $"+d.balance)};
   $("ha-wd").onclick=e=>{const b=e.target.closest("[data-hw]");if(!b)return;const [s,id]=b.dataset.hw.split(":");if(confirm(s==="done"?"تأكيد إنك حوّلت المبلغ؟":"رفض الطلب ورجوع المبلغ للوكالة؟"))act("/admin/hostWithdrawSet",{id,status:s},()=>"تم ✅")};
   $("ha-body").onclick=e=>{const b=e.target.closest("[data-hd]");if(b)haDetail(b.dataset.hd,b.dataset.hn)};
-  $("ha-det").onclick=e=>{const b=e.target.closest("[data-kick]");if(!b)return;if(confirm("إخراج المضيف ده من الوكالة؟"))act("/admin/hostKick",{host:b.dataset.kick},()=>"تم إخراج المضيف ✅")};
+  $("ha-det").onclick=e=>{const b=e.target.closest("[data-kick]");if(!b)return;if(confirm("إخراج المضيف هذا من الوكالة؟"))act("/admin/hostKick",{host:b.dataset.kick},()=>"تم إخراج المضيف ✅")};
   $("ha-lv").onclick=e=>{const b=e.target.closest("[data-lv]");if(!b)return;const [s,id]=b.dataset.lv.split(":");if(confirm(s==="ok"?"الموافقة على خروج المضيف من الوكالة؟":"رفض طلب الخروج؟"))act("/admin/hostLeaveSet",{host:id,approve:s==="ok"},()=>s==="ok"?"تمت الموافقة ✅":"تم الرفض")};
   $("hc-def").onclick=()=>haFill(null);
   $("hc-save").onclick=()=>run(async()=>{
     const salary=$("hc-salary").value.split("\n").map(l=>l.split(",").map(x=>Number(x.trim()))).filter(a=>a[0]>0&&a[1]>=0).map((a,i)=>({level:i+1,target:a[0],usd:a[1]}));
     const exchange=$("hc-ex").value.split(",").map(x=>Number(x.trim())).filter(x=>x>0);
     const methods=$("hc-methods").value.split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(a=>a[0]&&a[1]).map(a=>({id:a[0],name:a[1],fee:a[2]||""}));
-    if(!salary.length||!exchange.length||!methods.length)return toast("الجداول مش مكتملة");
+    if(!salary.length||!exchange.length||!methods.length)return toast("الجداول ليس مكتملة");
     await db.ref("app_settings/hostAgency").set({rate:Math.floor(Number($("hc-rate").value))||100000,giftPct:Math.max(0,Number($("hc-gp").value)),luckyPct:Math.max(0,Number($("hc-lp").value)),maxHosts:Math.floor(Number($("hc-max").value))||50,minWithdraw:Number($("hc-min").value)||1,salary,exchange,methods});
     toast("تم حفظ الإعدادات ✅");
   });
@@ -942,7 +942,7 @@ async function haLoad(){
 /* ===== 🎁 منح إطار / دخولية بالـ ID ===== */
 function grFill(){
   const t=$("gr-type").value,src=(t==="frame"?FR:entCat())||{};
-  $("gr-item").innerHTML=Object.keys(src).filter(k=>src[k]&&src[k].imageUrl&&src[k].active!==false).map(k=>`<option value="${esc(k)}">${esc(src[k].name||k)}</option>`).join("")||`<option value="">— مفيش عناصر في المكتبة —</option>`;
+  $("gr-item").innerHTML=Object.keys(src).filter(k=>src[k]&&src[k].imageUrl&&src[k].active!==false).map(k=>`<option value="${esc(k)}">${esc(src[k].name||k)}</option>`).join("")||`<option value="">— لا يوجد عناصر في المكتبة —</option>`;
 }
 $("gr-type").onchange=grFill;
 $("gr-send").onclick=()=>run(async()=>{
@@ -987,14 +987,14 @@ async function mgLoad(){
     const [l,r,t]=await Promise.all([callApi("/admin/gmList"),callApi("/admin/gmRequests"),callApi("/admin/staffTree")]);
     const pend=r.pending||[];
     $("gm-pcount").textContent=pend.length?"("+pend.length+")":"";
-    $("gm-pending").innerHTML=pend.map(x=>`<tr><td>${GM_K[x.kind]||esc(x.kind)}</td><td>${gmWho(x.target)}</td><td>${gmWho(x.gm)}</td><td class="mut">${x.kind==="agent"?"شارة: "+esc(x.badge||"seller"):esc(x.name||"—")}</td><td>${x.kind==="agent"?`<input type="number" min="0" step="1" placeholder="0" data-gm-coins="${esc(x.id)}" style="width:110px" />`:"—"}</td><td><button class="btn ok sm" data-gm-ok="${esc(x.id)}">✅ موافقة</button> <button class="btn bad sm" data-gm-no="${esc(x.id)}">❌ رفض</button></td></tr>`).join("")||`<tr><td colspan="6" class="mut">مفيش طلبات معلّقة</td></tr>`;
-    $("gm-done").innerHTML=(r.done||[]).map(x=>`<tr><td>${GM_K[x.kind]||esc(x.kind)}</td><td>${gmWho(x.target)}</td><td>${gmWho(x.gm)}</td><td>${GM_ST[x.status]||esc(x.status)}${x.reason?` <span class="mut">${esc(x.reason)}</span>`:""}</td><td>${x.coins?num(x.coins):"—"}</td><td class="mut">${esc(x.decidedAt?new Date(Number(x.decidedAt)).toLocaleString("ar-EG"):"—")}</td></tr>`).join("")||`<tr><td colspan="6" class="mut">لسه مفيش قرارات</td></tr>`;
-    $("mg-body").innerHTML=(l.gms||[]).map(g=>`<tr><td>${esc(g.name||"—")}</td><td>${esc(g.specialId||g.uid)}</td><td>${num(g.pending)}</td><td>${num(g.approved)}</td><td>${num(g.rejected)}</td><td><button class="btn bad sm" data-gm-rm="${esc(g.specialId||g.uid)}">إلغاء</button></td></tr>`).join("")||`<tr><td colspan="6" class="mut">مفيش مدير عام لسه</td></tr>`;
+    $("gm-pending").innerHTML=pend.map(x=>`<tr><td>${GM_K[x.kind]||esc(x.kind)}</td><td>${gmWho(x.target)}</td><td>${gmWho(x.gm)}</td><td class="mut">${x.kind==="agent"?"شارة: "+esc(x.badge||"seller"):esc(x.name||"—")}</td><td>${x.kind==="agent"?`<input type="number" min="0" step="1" placeholder="0" data-gm-coins="${esc(x.id)}" style="width:110px" />`:"—"}</td><td><button class="btn ok sm" data-gm-ok="${esc(x.id)}">✅ موافقة</button> <button class="btn bad sm" data-gm-no="${esc(x.id)}">❌ رفض</button></td></tr>`).join("")||`<tr><td colspan="6" class="mut">لا يوجد طلبات معلّقة</td></tr>`;
+    $("gm-done").innerHTML=(r.done||[]).map(x=>`<tr><td>${GM_K[x.kind]||esc(x.kind)}</td><td>${gmWho(x.target)}</td><td>${gmWho(x.gm)}</td><td>${GM_ST[x.status]||esc(x.status)}${x.reason?` <span class="mut">${esc(x.reason)}</span>`:""}</td><td>${x.coins?num(x.coins):"—"}</td><td class="mut">${esc(x.decidedAt?new Date(Number(x.decidedAt)).toLocaleString("ar-EG"):"—")}</td></tr>`).join("")||`<tr><td colspan="6" class="mut">بعد لا يوجد قرارات</td></tr>`;
+    $("mg-body").innerHTML=(l.gms||[]).map(g=>`<tr><td>${esc(g.name||"—")}</td><td>${esc(g.specialId||g.uid)}</td><td>${num(g.pending)}</td><td>${num(g.approved)}</td><td>${num(g.rejected)}</td><td><button class="btn bad sm" data-gm-rm="${esc(g.specialId||g.uid)}">إلغاء</button></td></tr>`).join("")||`<tr><td colspan="6" class="mut">لا يوجد مدير عام بعد</td></tr>`;
     const line=(ico,b,extra)=>`<div>${ico} ${gmWho(b)} <span class="mut">${extra||""}</span></div>`;
-    let h=`<div>👑 <b>المالك (إنت)</b></div><div style="margin-inline-start:18px">`;
-    h+=(t.gms||[]).map(g=>line("🏛️ مدير عام",g,"— فتح "+num(g.agencies)+" وكالة")).join("")||`<div class="mut">🏛️ مفيش مدير عام</div>`;
+    let h=`<div>👑 <b>المالك (أنت)</b></div><div style="margin-inline-start:18px">`;
+    h+=(t.gms||[]).map(g=>line("🏛️ مدير عام",g,"— فتح "+num(g.agencies)+" وكالة")).join("")||`<div class="mut">🏛️ لا يوجد مدير عام</div>`;
     h+=`</div><div style="margin-inline-start:18px">`;
-    h+=(t.sas||[]).map(sa=>`<div>🛡️ سوبر أدمن ${gmWho(sa)} <span class="mut">— فتح ${num(sa.agencies)} وكالة • فريق BD ${num(sa.teamAgencies)} • الإجمالي <b>${num(sa.totalAgencies)}</b></span></div><div style="margin-inline-start:22px">`+((sa.bds||[]).map(b=>line("👤 BD",b,"— "+num(b.agencies)+" وكالة")).join("")||`<div class="mut">مفيش BD</div>`)+`</div>`).join("")||`<div class="mut">🛡️ مفيش سوبر أدمن</div>`;
+    h+=(t.sas||[]).map(sa=>`<div>🛡️ سوبر أدمن ${gmWho(sa)} <span class="mut">— فتح ${num(sa.agencies)} وكالة • فريق BD ${num(sa.teamAgencies)} • الإجمالي <b>${num(sa.totalAgencies)}</b></span></div><div style="margin-inline-start:22px">`+((sa.bds||[]).map(b=>line("👤 BD",b,"— "+num(b.agencies)+" وكالة")).join("")||`<div class="mut">لا يوجد BD</div>`)+`</div>`).join("")||`<div class="mut">🛡️ لا يوجد سوبر أدمن</div>`;
     h+=`</div>`;
     if((t.orphanBds||[]).length)h+=`<div style="margin-inline-start:18px"><div class="mut">BD من غير سوبر أدمن:</div>`+t.orphanBds.map(b=>line("👤 BD",b,"")).join("")+`</div>`;
     $("gm-tree").innerHTML=h;
@@ -1034,7 +1034,7 @@ async function sgLoad(role){
   try{
     const d=await callApi("/admin/staffGrants",{role});
     const who=b=>b?`${esc(b.name||"—")} <span class="mut">${esc(b.specialId||b.uid||"")}</span>`:"—";
-    box.innerHTML=(d.grants||[]).map(g=>`<tr><td>${role==="bd"?"👥 BD":who(g.byUser)}</td><td>${who(g.toUser)}</td><td>${g.type==="frame"?"🖼️":"🚗"} ${esc(g.name||"")}</td><td>${esc(saWhen(g.expiresAt))}</td><td class="mut">${esc(g.t?new Date(Number(g.t)).toLocaleString("ar-EG"):"—")}</td><td>${g.revoked?'<span class="mut">اتسحب</span>':`<button class="btn bad sm" data-sg-rev="${esc(g.id)}" data-sg-role="${role}">سحب من المستخدم</button>`}</td></tr>`).join("")||`<tr><td colspan="6" class="mut">لسه مفيش حاجة اتبعتت</td></tr>`;
+    box.innerHTML=(d.grants||[]).map(g=>`<tr><td>${role==="bd"?"👥 BD":who(g.byUser)}</td><td>${who(g.toUser)}</td><td>${g.type==="frame"?"🖼️":"🚗"} ${esc(g.name||"")}</td><td>${esc(saWhen(g.expiresAt))}</td><td class="mut">${esc(g.t?new Date(Number(g.t)).toLocaleString("ar-EG"):"—")}</td><td>${g.revoked?'<span class="mut">اتسحب</span>':`<button class="btn bad sm" data-sg-rev="${esc(g.id)}" data-sg-role="${role}">سحب من المستخدم</button>`}</td></tr>`).join("")||`<tr><td colspan="6" class="mut">بعد لا يوجد حاجة اتبعتت</td></tr>`;
   }catch(e){toast(e.message||"تعذر تحميل السجل")}
 }
 (function(){
@@ -1042,7 +1042,7 @@ async function sgLoad(role){
     const box=$(SG_BOX[role]);if(!box)return;
     box.onclick=async e=>{
       const b=e.target.closest("[data-sg-rev]");if(!b)return;
-      if(!confirm("سحب العنصر ده من حساب المستخدم؟"))return;
+      if(!confirm("سحب العنصر هذا من حساب المستخدم؟"))return;
       b.disabled=true;
       try{await callApi("/admin/superAdminRevoke",{grantId:b.dataset.sgRev});toast("تم السحب من المستخدم ✅");sgLoad(b.dataset.sgRole)}
       catch(err){b.disabled=false;toast(err.message||"تعذر السحب")}
@@ -1056,14 +1056,14 @@ const saDur=d=>Number(d)>0?(Number(d)+" يوم"):"دائم";
 async function saLoad(){
   try{sgLoad("sa");
     const d=await callApi("/admin/superAdminList");
-    $("sa-body").innerHTML=(d.superAdmins||[]).map(a=>`<tr><td>${esc(a.name||"—")}</td><td>${esc(a.specialId||a.uid)}</td><td>${num(a.frames)}</td><td>${num(a.entrances)}</td><td>${num(a.bd)}</td><td>${num(a.agencies)}</td><td>${num(a.teamAgencies)}</td><td><b>${num(a.agenciesTotal)}</b></td><td><button class="btn sm" data-sa-open="${esc(a.specialId||a.uid)}">🏪 متجره</button></td></tr>`).join("")||`<tr><td colspan="9" class="mut">مفيش سوبر أدمن لسه</td></tr>`;
+    $("sa-body").innerHTML=(d.superAdmins||[]).map(a=>`<tr><td>${esc(a.name||"—")}</td><td>${esc(a.specialId||a.uid)}</td><td>${num(a.frames)}</td><td>${num(a.entrances)}</td><td>${num(a.bd)}</td><td>${num(a.agencies)}</td><td>${num(a.teamAgencies)}</td><td><b>${num(a.agenciesTotal)}</b></td><td><button class="btn sm" data-sa-open="${esc(a.specialId||a.uid)}">🏪 متجره</button></td></tr>`).join("")||`<tr><td colspan="9" class="mut">لا يوجد سوبر أدمن بعد</td></tr>`;
     if(!SA_SEL&&(d.superAdmins||[]).length===1)SA_SEL=d.superAdmins[0].specialId||d.superAdmins[0].uid;
     if(SA_SEL)saDetail();
   }catch(e){toast(e.message||"تعذر تحميل القائمة")}
 }
 function saFillItems(){
   const t=$("sa-type").value;let src=t==="frame"?(typeof FR!=="undefined"?FR:{}):entCat();src=src||{};
-  $("sa-item").innerHTML=Object.keys(src).filter(k=>src[k]&&src[k].imageUrl&&src[k].active!==false).map(k=>`<option value="${esc(k)}">${esc(src[k].name||k)}</option>`).join("")||`<option value="">— مفيش عناصر في المكتبة —</option>`;
+  $("sa-item").innerHTML=Object.keys(src).filter(k=>src[k]&&src[k].imageUrl&&src[k].active!==false).map(k=>`<option value="${esc(k)}">${esc(src[k].name||k)}</option>`).join("")||`<option value="">— لا يوجد عناصر في المكتبة —</option>`;
 }
 async function saDetail(){
   if(!SA_SEL)return;
@@ -1077,17 +1077,17 @@ async function saDetail(){
       const key=x=>(x.name||"")+"|"+(x.days||0),n={};list.forEach(x=>n[key(x)]=(n[key(x)]||0)+1);
       return `<h4 style="margin:14px 0 8px">${title}: ${num(list.length)}</h4><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px">`+
         list.map(x=>`<div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border:1px solid #8884;border-radius:12px;text-align:center;min-width:0"><img src="${esc(x.imageUrl||"")}" alt="" loading="lazy" style="width:76px;height:76px;object-fit:contain"><b style="font-size:13px;overflow-wrap:anywhere">${esc(x.name)}</b><span class="mut">${saDur(x.days)}${n[key(x)]>1?" • مكرر ×"+n[key(x)]:""}</span><button type="button" class="btn bad sm" style="margin-top:auto" data-sa-rm="${esc(x.id)}" data-sa-k="${k}">🗑️ شيل</button></div>`).join("")+
-        `</div>`+(list.length?"":`<div class="mut">مفيش</div>`);
+        `</div>`+(list.length?"":`<div class="mut">لا يوجد</div>`);
     };
     $("sa-stock").innerHTML=grid("frame","🖼️ الإطارات",d.frames||[])+grid("entrance","🚗 الدخوليات",d.entrances||[]);
-    $("sa-grants").innerHTML=(d.grants||[]).map(g=>`<tr><td class="mut">${esc(g.to)}</td><td>${g.type==="frame"?"🖼️":"🚗"} ${esc(g.name)}</td><td>${esc(saWhen(g.expiresAt))}</td><td>${esc(new Date(Number(g.t)).toLocaleString("ar-EG"))}</td><td>${g.revoked?'<span class="mut">اتسحب</span>':`<button class="btn bad sm" data-sa-rev="${esc(g.id)}">سحب من المستخدم</button>`}</td></tr>`).join("")||`<tr><td colspan="5" class="mut">لسه ما أرسلش حاجة</td></tr>`;
-    $("sa-team").innerHTML=(d.team||[]).map(b=>`<tr><td>${esc(b.name||"—")}</td><td>${esc(b.specialId||b.uid)}</td><td>${num(b.agencies)}</td><td><button class="btn bad sm" data-bd-rm="${esc(b.specialId||b.uid)}">إزالة BD</button></td></tr>`).join("")||`<tr><td colspan="4" class="mut">مفيش BD في فريقه</td></tr>`;
+    $("sa-grants").innerHTML=(d.grants||[]).map(g=>`<tr><td class="mut">${esc(g.to)}</td><td>${g.type==="frame"?"🖼️":"🚗"} ${esc(g.name)}</td><td>${esc(saWhen(g.expiresAt))}</td><td>${esc(new Date(Number(g.t)).toLocaleString("ar-EG"))}</td><td>${g.revoked?'<span class="mut">اتسحب</span>':`<button class="btn bad sm" data-sa-rev="${esc(g.id)}">سحب من المستخدم</button>`}</td></tr>`).join("")||`<tr><td colspan="5" class="mut">بعد ما أرسلش حاجة</td></tr>`;
+    $("sa-team").innerHTML=(d.team||[]).map(b=>`<tr><td>${esc(b.name||"—")}</td><td>${esc(b.specialId||b.uid)}</td><td>${num(b.agencies)}</td><td><button class="btn bad sm" data-bd-rm="${esc(b.specialId||b.uid)}">إزالة BD</button></td></tr>`).join("")||`<tr><td colspan="4" class="mut">لا يوجد BD في فريقه</td></tr>`;
   }catch(e){toast(e.message||"تعذر تحميل التفاصيل")}
 }
 async function btLoad(){
   try{sgLoad("bd");
     const d=await callApi("/admin/bdList");
-    $("bd-body").innerHTML=(d.bds||[]).map(b=>`<tr><td>${esc(b.name||"—")}</td><td>${esc(b.specialId||b.uid)}</td><td>${esc((b.sa&&b.sa.name)||"—")} <span class="mut">${esc((b.sa&&b.sa.specialId)||"")}</span></td><td><b>${num(b.agencies)}</b>${b.agenciesAll>b.agencies?` <span class="mut">(+${num(b.agenciesAll-b.agencies)} موقوفة)</span>`:""}</td><td>${esc(b.t?new Date(Number(b.t)).toLocaleString("ar-EG"):"—")}</td><td><button class="btn bad sm" data-bd-rm="${esc(b.specialId||b.uid)}">إزالة BD</button></td></tr>`).join("")||`<tr><td colspan="5" class="mut">مفيش BD لسه</td></tr>`;
+    $("bd-body").innerHTML=(d.bds||[]).map(b=>`<tr><td>${esc(b.name||"—")}</td><td>${esc(b.specialId||b.uid)}</td><td>${esc((b.sa&&b.sa.name)||"—")} <span class="mut">${esc((b.sa&&b.sa.specialId)||"")}</span></td><td><b>${num(b.agencies)}</b>${b.agenciesAll>b.agencies?` <span class="mut">(+${num(b.agenciesAll-b.agencies)} موقوفة)</span>`:""}</td><td>${esc(b.t?new Date(Number(b.t)).toLocaleString("ar-EG"):"—")}</td><td><button class="btn bad sm" data-bd-rm="${esc(b.specialId||b.uid)}">إزالة BD</button></td></tr>`).join("")||`<tr><td colspan="5" class="mut">لا يوجد BD بعد</td></tr>`;
   }catch(e){toast(e.message||"تعذر تحميل الفريق")}
 }
 (function(){
@@ -1097,11 +1097,11 @@ async function btLoad(){
   $("sa-off").onclick=()=>{if(!u())return toast("اكتب ID المستخدم");if(confirm("إلغاء السوبر أدمن لهذا المستخدم؟ رصيده وفريقه هيفضلوا محفوظين."))act("/admin/superAdminSet",{user:u(),active:false},"تم إلغاء السوبر أدمن")};
   $("sa-type").onchange=saFillItems;
   $("sa-body").onclick=e=>{const b=e.target.closest("[data-sa-open]");if(!b)return;SA_SEL=b.dataset.saOpen;saDetail();$("sa-detail").scrollIntoView({behavior:"smooth"})};
-  $("sa-merge").onclick=()=>{if(confirm("ضم كل العناصر اللي في متاجر السوبر أدمن للمتجر الموحد؟"))act("/admin/superAdminStockMerge",{},"تم الضم للمتجر الموحد ✅")};
+  $("sa-merge").onclick=()=>{if(confirm("ضم كل العناصر الذي في متاجر السوبر أدمن للمتجر الموحد؟"))act("/admin/superAdminStockMerge",{},"تم الضم للمتجر الموحد ✅")};
   $("sal-send").onclick=()=>{const v=id=>$(id).value.trim(),user=v("sal-user"),imageUrl=v("sal-img"),type=v("sal-type");const all=$("sal-all").checked;if((!all&&!user)||!imageUrl)return toast("اكتب الـ ID والرابط");act("/admin/superAdminStockSet",{user,all,type,imageUrl,name:v("sal-name"),soundUrl:type==="entrance"?v("sal-snd"):"",days:Number(v("sal-days"))||0},"تم الإرسال للمتجر ✅",()=>{if(!all)SA_SEL=user;saLoad()})};
   $("sa-stock-add").onclick=()=>{const itemId=$("sa-item").value;if(!SA_SEL||!itemId)return toast("اختار عنصر");const days=Number($("sa-days").value)||0;act("/admin/superAdminStockSet",{user:SA_SEL,type:$("sa-type").value,itemId,days},"تم الإرسال للمتجر ✅")};
-  $("sa-stock").onclick=e=>{const b=e.target.closest("[data-sa-rm]");if(!b)return;if(confirm("سحب العنصر؟ لو عليه 🌐 هيتسحب من كل السوبر أدمن. (اللي اتبعت قبل كده يفضل مع المستخدمين لحد ما تسحبه)"))act("/admin/superAdminStockRemove",{user:SA_SEL,type:b.dataset.saK,itemId:b.dataset.saRm},"تم السحب من الرصيد")};
-  $("sa-grants").onclick=e=>{const b=e.target.closest("[data-sa-rev]");if(!b)return;if(confirm("سحب العنصر ده من حساب المستخدم؟"))act("/admin/superAdminRevoke",{grantId:b.dataset.saRev},"تم السحب من المستخدم ✅")};
+  $("sa-stock").onclick=e=>{const b=e.target.closest("[data-sa-rm]");if(!b)return;if(confirm("سحب العنصر؟ لو عليه 🌐 هيتسحب من كل السوبر أدمن. (الذي أُرسل قبل هكذا يفضل مع المستخدمين لحد ما تسحبه)"))act("/admin/superAdminStockRemove",{user:SA_SEL,type:b.dataset.saK,itemId:b.dataset.saRm},"تم السحب من الرصيد")};
+  $("sa-grants").onclick=e=>{const b=e.target.closest("[data-sa-rev]");if(!b)return;if(confirm("سحب العنصر هذا من حساب المستخدم؟"))act("/admin/superAdminRevoke",{grantId:b.dataset.saRev},"تم السحب من المستخدم ✅")};
   $("sa-team").onclick=e=>{const b=e.target.closest("[data-bd-rm]");if(!b)return;if(confirm("إزالة شارة BD من المستخدم؟"))act("/admin/bdRemove",{user:b.dataset.bdRm},"تم إزالة BD")};
   $("bd-body").onclick=e=>{const b=e.target.closest("[data-bd-rm]");if(!b)return;if(confirm("إزالة شارة BD من المستخدم؟"))act("/admin/bdRemove",{user:b.dataset.bdRm},"تم إزالة BD",btLoad)};
 })();
@@ -1137,7 +1137,7 @@ function rbRender(){
 function rbShow(img){const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px";
   const im=document.createElement("img");im.src=img;im.style.cssText="max-width:100%;max-height:100%;border-radius:10px";o.appendChild(im);o.onclick=()=>o.remove();document.body.appendChild(o)}
 const rbLive=(roomId,image,days,extra)=>{const now=Date.now();return db.ref("roomBackgrounds/"+roomId).set(Object.assign({image,by:auth.currentUser.uid,boughtAt:now,expiresAt:now+days*86400000},extra||{}))};
-/* يلاقي الغرفة من ID الغرفة أو من ID مالكها (اللي ظاهر في الغرفة) */
+/* يلاقي الغرفة من ID الغرفة أو من ID مالكها (الذي ظاهر في الغرفة) */
 async function rbFindRoom(input){
   input=String(input||"").trim();if(!input)return null;
   const k=input.replace(/[.#$\[\]\/]/g,"");
@@ -1150,7 +1150,7 @@ async function rbFindRoom(input){
   }
   return null;
 }
-/* نافذة تأكيد داخل الصفحة (confirm/prompt الأصلية ممكن المتصفح يقفلها فيبان إن الزرار مش شغال) */
+/* نافذة تأكيد داخل الصفحة (confirm/prompt الأصلية ممكن المتصفح يقفلها فيبان إن الزرار ليس شغال) */
 function rbAsk(msg,withInput){return new Promise(res=>{
   const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10000;display:flex;align-items:center;justify-content:center;padding:18px";
   o.innerHTML='<div style="background:#1b1a33;border:1px solid #3d3b6b;border-radius:16px;padding:18px;max-width:380px;width:100%;color:#fff;direction:rtl"><div data-m style="font-weight:800;margin-bottom:12px;line-height:1.7"></div>'+(withInput?'<input id="rb-ask-in" type="text" placeholder="اكتب هنا (اختياري)" style="width:100%;margin-bottom:12px">':'')+'<div style="display:flex;gap:8px"><button class="btn ok" style="flex:1" data-y>تأكيد</button><button class="btn ghost" style="flex:1" data-n>إلغاء</button></div></div>';
@@ -1161,13 +1161,13 @@ function rbAsk(msg,withInput){return new Promise(res=>{
 })}
 async function rbDecide(id,approve,reason){
   const snap=(await db.ref("roomBgRequests/"+id).once("value")).val();
-  if(!snap||snap.status!=="pending")throw new Error("الطلب اتحسم قبل كده");
+  if(!snap||snap.status!=="pending")throw new Error("الطلب اتحسم قبل هكذا");
   let rq=null;
   const tx=await db.ref("roomBgRequests/"+id).transaction(cur=>{
     if(cur===null)return null;/* أول استدعاء من الكاش — Firebase يعيد بالقيمة الحقيقية */if(cur.status!=="pending"){rq=null;return;}rq=cur;
     return Object.assign({},cur,{status:approve?"approved":"rejected",decidedBy:auth.currentUser.uid,decidedAt:Date.now(),reason:approve?"":(reason||"")});
   });
-  if(!tx.committed||!rq)throw new Error("الطلب اتحسم قبل كده");
+  if(!tx.committed||!rq)throw new Error("الطلب اتحسم قبل هكذا");
   try{
     if(approve){
       const image=(await db.ref("roomBgShots/"+id).once("value")).val();
@@ -1189,9 +1189,9 @@ async function rbDecide(id,approve,reason){
 $("rb-body").onclick=async e=>{
   const v=e.target.closest("[data-rb-view]"),ok=e.target.closest("[data-rb-ok]"),no=e.target.closest("[data-rb-no]");
   try{
-    if(v){const d=await callApi("/admin/roomBgShot",{id:v.dataset.rbView});if(!d.image)return toast("مفيش صورة");return rbShow(d.image)}
+    if(v){const d=await callApi("/admin/roomBgShot",{id:v.dataset.rbView});if(!d.image)return toast("لا يوجد صورة");return rbShow(d.image)}
     if(ok){
-      if(!await rbAsk("الموافقة على الصورة؟ هتظهر فوراً لكل اللي في الغرفة."))return;
+      if(!await rbAsk("الموافقة على الصورة؟ ستظهر فوراً لكل الذي في الغرفة."))return;
       ok.disabled=true;toast("جاري التنفيذ...");
       await callApi("/admin/roomBgApprove",{id:ok.dataset.rbOk});
       toast("✅ تمت الموافقة والخلفية اتفعّلت في الغرفة");rbLoad();
@@ -1242,18 +1242,18 @@ document.querySelector('[data-sec="notif"]').addEventListener("click",e=>{
 /* ID صاحب الرسالة: بيتحفظ على الجهاز ويتملي لوحده */
 document.querySelectorAll("input[data-from]").forEach(i=>{try{i.value=localStorage.getItem("rv_sender")||""}catch(e){}});
 function senderOf(id){const v=$(id).value.trim();if(!v)return "";const u=nfResolve(v);if(u){try{localStorage.setItem("rv_sender",v)}catch(e){}}return u||null;}
-/* رسالة نظام باسم العنصر اللي بعته المدير */
+/* رسالة نظام باسم العنصر الذي بعته المدير */
 window.notifyItem=function(uid,kind,name){
   let from="";try{const v=localStorage.getItem("rv_sender");from=v?nfResolve(v)||"":""}catch(e){}
   db.ref("systemMessages/"+uid).push({from:from,type:"info",title:"وصلك "+kind+" جديد 🎁",body:"الإدارة بعتتلك "+kind+": "+String(name||""),createdAt:Date.now()}).catch(e=>console.error(e));
 };
 $("nf-send").onclick=async()=>{try{
-  const uid=nfResolve($("nf-u").value);if(!uid)return toast("مفيش مستخدم بالـ ID ده");
+  const uid=nfResolve($("nf-u").value);if(!uid)return toast("لا يوجد مستخدم بالـ ID هذا");
   const title=$("nf-t").value.trim(),body=$("nf-b").value.trim();if(!title&&!body)return toast("اكتب عنوان أو نص الرسالة");
   const from=senderOf("nf-from");if(from===null)return toast("ID صاحب الرسالة غلط");
 await db.ref("systemMessages/"+uid).push({from:from,type:$("nf-ty").value,title:title.slice(0,80),body:body.slice(0,500),createdAt:Date.now(),by:auth.currentUser.uid});
   audit({action:"sendSystemMessage",targetUid:uid,note:title}).catch(()=>{});
-  let pm="";try{const pr=await callApi("/admin/pushSend",{uid:uid,title:title,body:body});pm=pr.sent>0?" + إشعار جوال 📲":" (من غير إشعار جوال: الجهاز مش مسجّل)"}catch(e){pm=" (تعذر إشعار الجوال)"}
+  let pm="";try{const pr=await callApi("/admin/pushSend",{uid:uid,title:title,body:body});pm=pr.sent>0?" + إشعار جوال 📲":" (من غير إشعار جوال: الجهاز ليس مسجّل)"}catch(e){pm=" (تعذر إشعار الجوال)"}
   toast("✅ اتبعتت لـ "+((P[uid]||{}).name||uid)+pm);$("nf-t").value="";$("nf-b").value="";
 }catch(e){toast("❌ تعذر الإرسال: "+(e.message||e.code))}};
 $("bc-send").onclick=async()=>{try{
@@ -1292,7 +1292,7 @@ $("tp-body").onclick=async e=>{
   try{
     if(v){
       const s=await db.ref("topupShots/"+v.dataset.tpView).once("value");const img=s.val();
-      if(!img)return toast("مفيش صورة لهذا الطلب");
+      if(!img)return toast("لا يوجد صورة لهذا الطلب");
       const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px";
       const im=document.createElement("img");im.src=img;im.style.cssText="max-width:100%;max-height:100%;border-radius:10px";
       o.appendChild(im);o.onclick=()=>o.remove();document.body.appendChild(o);return;
@@ -1353,7 +1353,7 @@ $("st-body").onclick=e=>{
   run(async()=>{
     if(p){const id=p.dataset.stPrice,v=prompt("السعر الجديد (عملات):",(FR[id]||{}).price);if(v===null)return;const n=Math.floor(Number(v));if(!(n>=0))return toast("سعر غير صحيح");await db.ref("profileFrames/catalog/"+id+"/price").set(n);await audit({action:"storeFramePrice",note:id+" → "+n});toast("تم تعديل السعر")}
     if(t){const id=t.dataset.stTog;await db.ref("profileFrames/catalog/"+id+"/active").set((FR[id]||{}).active===false);toast("تم التحديث")}
-    if(d){const id=d.dataset.stDel;if(!confirm("حذف الإطار من المتجر؟ (اللي اشتراه يفضل معاه)"))return;await db.ref("profileFrames/catalog/"+id).remove();await audit({action:"deleteStoreFrame",note:id});toast("تم الحذف")}
+    if(d){const id=d.dataset.stDel;if(!confirm("حذف الإطار من المتجر؟ (الذي اشتراه يفضل معاه)"))return;await db.ref("profileFrames/catalog/"+id).remove();await audit({action:"deleteStoreFrame",note:id});toast("تم الحذف")}
   });
 };
 
@@ -1446,7 +1446,7 @@ $("gm-body").onclick=e=>{
     ord.forEach((id,k)=>{GM[id].order=k+1});
     gmRows().forEach(r=>{GM[r.dataset.id].name=r.querySelector('[data-f="name"]').value.trim()||GM[r.dataset.id].name;GM[r.dataset.id].enabled=r.querySelector('[data-f="enabled"]').checked});
     gmRender();return}
-  if(del){if(!confirm("حذف اللعبة دي نهائياً من القائمة؟"))return;run(async()=>{await db.ref("app_settings/games/"+del.dataset.del).remove();audit({action:"gameDelete",note:del.dataset.del});toast("تم الحذف ✅");gmLoad()})}
+  if(del){if(!confirm("حذف اللعبة هذه نهائياً من القائمة؟"))return;run(async()=>{await db.ref("app_settings/games/"+del.dataset.del).remove();audit({action:"gameDelete",note:del.dataset.del});toast("تم الحذف ✅");gmLoad()})}
 };
 $("gm-save").onclick=()=>run(async()=>{
   const rows=gmRows(),upd={};
@@ -1663,7 +1663,7 @@ async function ban(uid,type,details,ms){
   }
   await d.ref().update(up);
   try{await audit({action:"banUser",targetUid:uid,note:reason})}catch(e){}
-  toast("تم الحظر ✅ "+(devList.length?("الأجهزة: "+devList.length):"⚠️ مفيش جهاز مسجّل للحساب ده لسه")+(n?(" + حسابات مرتبطة: "+n):""));
+  toast("تم الحظر ✅ "+(devList.length?("الأجهزة: "+devList.length):"⚠️ لا يوجد جهاز مسجّل للحساب هذا بعد")+(n?(" + حسابات مرتبطة: "+n):""));
 }
 async function unban(uid){
   var d=firebase.database(),b=window.BANS[uid]||{},up={};
@@ -1719,12 +1719,12 @@ const orgChips=s=>`<span class="mut">🏢 مفتوحة <b>${num(s.open)}</b> •
 const orgWho=b=>`${esc(b.name||"—")} <span class="mut">${esc(b.specialId||b.uid||"")}</span>`;
 const orgBd=b=>`<div style="margin-inline-start:16px;padding:4px 0">👤 BD ${orgWho(b)} — ${orgChips(b.stats)} <button class="btn sm" data-org-ag="${esc(b.specialId||b.uid)}">الوكالات</button><div data-org-out="${esc(b.specialId||b.uid)}"></div></div>`;
 const orgSa=sa=>`<details style="margin-inline-start:12px"><summary>🛡️ سوبر أدمن ${orgWho(sa)} — 👤 BD <b>${num(sa.bdCount)}</b><br><span style="margin-inline-start:18px">${orgChips(sa.total)}</span><br><span class="mut" style="margin-inline-start:18px">فتح بنفسه: 🏢 ${num(sa.own.open)} مفتوحة / 🔒 ${num(sa.own.closed)} مقفولة • فريقه: 🏢 ${num(sa.team.open)} / 🔒 ${num(sa.team.closed)}</span></summary>
-  <div style="margin-inline-start:12px"><div>🛡️ وكالاته المباشرة <button class="btn sm" data-org-ag="${esc(sa.specialId||sa.uid)}">عرض</button><div data-org-out="${esc(sa.specialId||sa.uid)}"></div></div>${(sa.bds||[]).map(orgBd).join("")||'<div class="mut">مفيش BD في فريقه</div>'}</div></details>`;
+  <div style="margin-inline-start:12px"><div>🛡️ وكالاته المباشرة <button class="btn sm" data-org-ag="${esc(sa.specialId||sa.uid)}">عرض</button><div data-org-out="${esc(sa.specialId||sa.uid)}"></div></div>${(sa.bds||[]).map(orgBd).join("")||'<div class="mut">لا يوجد BD في فريقه</div>'}</div></details>`;
 async function orgLoad(){
   try{
     const d=await callApi("/admin/orgReport");
     let h=`<div style="margin-bottom:10px">📌 الإجمالي (الشهر ${esc(d.month||"")}): ${orgChips(d.all)}</div>`;
-    h+=(d.gms||[]).map(g=>`<details open style="margin-bottom:10px"><summary>🏛️ مدير عام ${orgWho(g)} — 🛡️ سوبر أدمن <b>${num(g.saCount)}</b> • 👤 BD <b>${num(g.bdCount)}</b><br><span style="margin-inline-start:18px">${orgChips(g.total)}</span></summary>${(g.sas||[]).map(orgSa).join("")||'<div class="mut" style="margin-inline-start:12px">مفيش سوبر أدمن معيّن منه</div>'}</details>`).join("")||'<div class="mut">🏛️ مفيش مدير عام</div>';
+    h+=(d.gms||[]).map(g=>`<details open style="margin-bottom:10px"><summary>🏛️ مدير عام ${orgWho(g)} — 🛡️ سوبر أدمن <b>${num(g.saCount)}</b> • 👤 BD <b>${num(g.bdCount)}</b><br><span style="margin-inline-start:18px">${orgChips(g.total)}</span></summary>${(g.sas||[]).map(orgSa).join("")||'<div class="mut" style="margin-inline-start:12px">لا يوجد سوبر أدمن معيّن منه</div>'}</details>`).join("")||'<div class="mut">🏛️ لا يوجد مدير عام</div>';
     if((d.freeSas||[]).length)h+=`<details style="margin-bottom:10px"><summary>🛡️ سوبر أدمن (من الأدمن أو من قبل التحديث) <b>${num(d.freeSas.length)}</b></summary>${d.freeSas.map(orgSa).join("")}</details>`;
     if((d.orphanBds||[]).length)h+=`<details><summary>👤 BD من غير سوبر أدمن <b>${num(d.orphanBds.length)}</b></summary>${d.orphanBds.map(orgBd).join("")}</details>`;
     $("org-box").innerHTML=h;
@@ -1737,7 +1737,7 @@ $("org-box").onclick=async e=>{
   b.disabled=true;
   try{
     const d=await callApi("/admin/orgAgencies",{user:b.dataset.orgAg});
-    out.innerHTML=`<div class="scroll"><table><thead><tr><th>الوكالة</th><th>الحالة</th><th>مضيفين</th><th>التارجت</th><th>باقي</th></tr></thead><tbody>${(d.agencies||[]).map(a=>`<tr><td>${esc(a.name||"—")} <span class="mut">${esc(a.specialId||a.uid)}</span></td><td>${a.active?"✅ مفتوحة":"🔒 مقفولة"}</td><td>${num(a.hosts)}</td><td>${num(a.month)} / ${num(a.need)}</td><td><b>${num(a.left)}</b></td></tr>`).join("")||'<tr><td colspan="5" class="mut">مفيش وكالات</td></tr>'}</tbody></table></div>`;
+    out.innerHTML=`<div class="scroll"><table><thead><tr><th>الوكالة</th><th>الحالة</th><th>مضيفين</th><th>التارجت</th><th>باقي</th></tr></thead><tbody>${(d.agencies||[]).map(a=>`<tr><td>${esc(a.name||"—")} <span class="mut">${esc(a.specialId||a.uid)}</span></td><td>${a.active?"✅ مفتوحة":"🔒 مقفولة"}</td><td>${num(a.hosts)}</td><td>${num(a.month)} / ${num(a.need)}</td><td><b>${num(a.left)}</b></td></tr>`).join("")||'<tr><td colspan="5" class="mut">لا يوجد وكالات</td></tr>'}</tbody></table></div>`;
   }catch(err){toast(err.message||"تعذر التحميل")}
   b.disabled=false;
 };
@@ -1762,20 +1762,20 @@ async function rcFindRoom(input){
     const rid=uid&&ids.find(id=>rooms[id]&&rooms[id].owner===uid);
     if(rid)return rid;
   }
-  /* نفس رقم الغرفة اللي التطبيق بيعرضه لو صاحبها ملوش ID مميز */
+  /* نفس رقم الغرفة الذي التطبيق بيعرضه لو صاحبها ملوش ID مميز */
   return ids.find(id=>{let n=0;for(let i=0;i<id.length;i++)n=(n*31+id.charCodeAt(i))%9000000;return String(1000000+n)===input})||null;
 }
 function rcShrink(file){return new Promise((ok,no)=>{
   const u=URL.createObjectURL(file),im=new Image();
   im.onload=()=>{const k=Math.min(1,480/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",0.75))};
-  im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("الصورة مش مقروءة"))};
+  im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("الصورة ليس مقروءة"))};
   im.src=u;
 })}
 $("rc-set").onclick=async()=>{const btn=$("rc-set");btn.disabled=true;try{
   const input=$("rc-room").value.trim();if(!input)return toast("اكتب ID الغرفة");
   const file=$("rc-file").files[0],url=$("rc-url").value.trim();
   if(!file&&!/^https:\/\//i.test(url))return toast("اختار صورة أو حط رابط https");
-  const id=await rcFindRoom(input);if(!id)return toast("مفيش غرفة بالـ ID ده");
+  const id=await rcFindRoom(input);if(!id)return toast("لا يوجد غرفة بالـ ID هذا");
   await db.ref("rooms/"+id+"/roomPhoto").set(file?await rcShrink(file):url);
   await audit({action:"setRoomPhoto",target:id});
   $("rc-file").value="";$("rc-url").value="";
@@ -1799,7 +1799,7 @@ async function htLoad(){$("ht-save").disabled=true;try{htFill((await callApi("/a
   $("ht-save").onclick=async()=>{const config={};for(const k in HT_FIELDS){const [p,f]=HT_FIELDS[k];config[k]={on:$("ht-"+p+"-on").checked};f.forEach(n=>config[k][n]=Number($("ht-"+p+"-"+n).value))}
     try{htFill((await callApi("/admin/hostTasksSet",{config})).config);toast("تم حفظ المهام ✅")}catch(e){toast(e.message||"تعذر الحفظ")}};
   ["check","add","block","auto"].forEach(mode=>$("ht-"+mode).onclick=async()=>{const user=$("ht-user").value.trim();if(!user)return toast("اكتب ID المستخدم");
-    try{const d=await callApi("/admin/hostTasksUser",{user,mode});$("ht-info").textContent=(d.allowed?"✅ المهام ظاهرة له":"❌ المهام مش ظاهرة له")+" — "+(d.member?"منضم لوكالة مضيفين":"مش منضم لأي وكالة مضيفين")+(d.manual===true?" (ضفته يدوي)":d.manual===false?" (ممنوع يدوي)":"")}catch(e){toast(e.message||"تعذر التنفيذ")}});
+    try{const d=await callApi("/admin/hostTasksUser",{user,mode});$("ht-info").textContent=(d.allowed?"✅ المهام ظاهرة له":"❌ المهام ليس ظاهرة له")+" — "+(d.member?"منضم لوكالة مضيفين":"ليس منضم لأي وكالة مضيفين")+(d.manual===true?" (ضفته يدوي)":d.manual===false?" (ممنوع يدوي)":"")}catch(e){toast(e.message||"تعذر التنفيذ")}});
 })();
 
 /* ===== 🎡 ROULETTE ===== */
@@ -1814,7 +1814,7 @@ function rlBuild(){
     const chips=$("rl-chips").value.split(/[,،\s]+/).map(Number).filter(x=>x>=1).map(Math.floor).slice(0,4).sort((a,b)=>a-b);
     if(!chips.length)return toast("اكتب قيمة رقاقة واحدة على الأقل");
     const cfg={enabled:$("rl-on").checked,mult:{zero:n("mz"),number:n("mn"),dozen:n("md"),even:n("me")},minBet:n("min"),maxBet:n("max"),maxRound:n("round"),chips};
-    if(cfg.mult.zero>37||cfg.mult.number>37||cfg.mult.dozen>3||cfg.mult.even>2)if(!confirm("المضاعفات دي ممكن تخلي التطبيق يخسر. تكمل؟"))return;
+    if(cfg.mult.zero>37||cfg.mult.number>37||cfg.mult.dozen>3||cfg.mult.even>2)if(!confirm("المضاعفات هذه ممكن تخلي التطبيق يخسر. تكمل؟"))return;
     await db.ref("app_settings/games/roulette").update(cfg);
     audit({action:"rouletteSave",note:JSON.stringify(cfg)});toast("تم الحفظ ✅");gmLoad();
   });

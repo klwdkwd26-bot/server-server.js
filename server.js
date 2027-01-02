@@ -135,14 +135,14 @@ async function refund(uid, parts) {
 }
 try { require("./envelopes-server")({ app, db, auth, adminOnly: (q, r, n) => adminOnly(q, r, n), readWallet, patchWallet }); } catch (e) { console.error("[envelope] الملف ما اتحملش:", e.message); }
 /* 👑 لوحة التحكم لحساب المالك بس: حط إيميلك في متغير OWNER_EMAIL على Railway.
-   لو المتغير مش موجود، الصلاحية بتفضل زي ما هي (users/{uid}/isAdmin). */
+   لو المتغير غير موجود، الصلاحية بتفضل زي ما هي (users/{uid}/isAdmin). */
 const OWNER_EMAIL = String(process.env.OWNER_EMAIL || "").trim().toLowerCase();
 let ownerPromise = null, ownerError = "";
 function ownerUid() {
   if (!ownerPromise) {
     ownerPromise = admin.auth().getUserByEmail(OWNER_EMAIL).then(async (u) => {
-      if (!u.emailVerified) throw new Error("إيميل المالك مش متأكد");
-      /* المالك بياخد صلاحية الأدمن، وأي حد تاني بتتسحب منه عشان ما يكتبش في القاعدة من اللوحة */
+      if (!u.emailVerified) throw new Error("إيميل المالك ليس متأكد");
+      /* المالك بياخد صلاحية الأدمن، وأي حد آخر بتتسحب منه لكي ما يكتبش في القاعدة من اللوحة */
       const users = (await db.ref("users").orderByChild("isAdmin").equalTo(true).once("value")).val() || {};
       const up = { ["users/" + u.uid + "/isAdmin"]: true, ["publicProfiles/" + u.uid + "/isAdmin"]: true };
       for (const id of Object.keys(users)) if (id !== u.uid) { up["users/" + id + "/isAdmin"] = false; up["publicProfiles/" + id + "/isAdmin"] = false; console.log("[owner] سحب صلاحية الأدمن من", id); }
@@ -158,14 +158,14 @@ if (OWNER_EMAIL) ownerUid().catch(() => {});
 /* 🔍 صفحة فحص: افتحها من المتصفح تعرف قفل المالك شغال ولا لأ (من غير ما تعرض الإيميل أو أي بيانات) */
 app.get("/owner-status", async (_req, res) => {
   res.set("Content-Type", "text/plain; charset=utf-8").set("Cache-Control", "no-store");
-  if (!OWNER_EMAIL) return res.send("❌ السيرفر مش شايف المتغير OWNER_EMAIL. دوس Deploy في Railway.");
+  if (!OWNER_EMAIL) return res.send("❌ السيرفر ليس شايف المتغير OWNER_EMAIL. اضغط Deploy في Railway.");
   try {
     const uid = await ownerUid();
     const isAdmin = (await db.ref("users/" + uid + "/isAdmin").once("value")).val() === true;
-    res.send(isAdmin ? "✅ تمام: حساب المالك لقيته وواخد صلاحية الأدمن. اقفل التطبيق وافتحه." : "⚠️ لقيت الحساب بس صلاحية الأدمن مش متسجلة. اعمل Restart للسيرفر.");
+    res.send(isAdmin ? "✅ تمام: حساب المالك لقيته وواخد صلاحية الأدمن. أغلق التطبيق وافتحه." : "⚠️ لقيت الحساب بس صلاحية الأدمن ليس متسجلة. اعمل Restart للسيرفر.");
   } catch (e) {
     res.send(ownerError === "auth/user-not-found" || e.code === "auth/user-not-found"
-      ? "❌ مفيش حساب في التطبيق بالإيميل ده. راجع قيمة OWNER_EMAIL."
+      ? "❌ لا يوجد حساب في التطبيق بالإيميل هذا. راجع قيمة OWNER_EMAIL."
       : "❌ خطأ: " + (e.code || e.message));
   }
 });
@@ -195,8 +195,8 @@ app.get("/health", (_req, res) => res.json({ ok: true, agoraAppId: agoraCreds().
 app.get("/", (_req, res) => res.json({ ok: true, service: "real-voice", version: "2026-12-29-vip-msg", routes: ["/rtc-token (GET/POST)", "/initWallet", "/sendGift", "/luckySend", "/rankings", "/roomRank", "/convertDiamonds", "/buyFrame", "/buyEntrance", "/dailyCheckinStatus", "/dailyCheckin", "/buyRoomBackground", "/roomBackgroundGallery", "/buyRoomBackgroundCatalog", "/removeRoomBackground", "/admin/roomBg*", "/topupRequest", "/admin/approveTopup", "/admin/rejectTopup", "/admin/agentSet", "/admin/agentFund", "/greedylion/state", "/greedylion/bet", "/greedylion/myHistory", "/admin/greedylionStats", "/admin/agentList", "/agent/me", "/agent/lookup", "/agent/send", "/admin/superAdmin*", "/admin/bd*", "/superadmin/*"] }));
 
 /* ---------- Agora token ---------- */
-/* App ID في Agora مش سر (بيظهر في الكلاينت أصلاً) فبنثبّته كقيمة افتراضية.
-   ده بيصلّح الغلطة الشائعة على Vercel: لصق الـ Certificate في AGORA_APP_ID أو العكس. */
+/* App ID في Agora ليس سر (بيظهر في الكلاينت أصلاً) فبنثبّته كقيمة افتراضية.
+   هذا بيصلّح الغلطة الشائعة على Vercel: لصق الـ Certificate في AGORA_APP_ID أو العكس. */
 const DEFAULT_AGORA_APP_ID = "6f2c4b10f8ef4c66934a76345b4579df";
 const DEFAULT_AGORA_CERTS = ["2aacfe979af54dfbaed8d4940b2abfe3"];
 const SERVER_BUILD = "agora-new-6";
@@ -214,19 +214,19 @@ function buildRtc(req, res, body, forceAudience) {
   try {
     const { pairs, swapped } = agoraCreds();
     if (swapped) console.warn("[rtc-token] تحذير: AGORA_APP_ID/AGORA_APP_CERTIFICATE متبدّلين أو مختلفين عن الـ App ID المعروف — السيرفر هيجرّب كل الاحتمالات تلقائياً، صحّح المتغيرات.");
-    if (!pairs.length) { console.error("[rtc-token] AGORA_APP_CERTIFICATE ناقص أو مش 32 حرف في متغيرات السيرفر"); return res.status(500).json({ ok: false, error: "إعدادات Agora ناقصة في السيرفر (AGORA_APP_CERTIFICATE)" }); }
+    if (!pairs.length) { console.error("[rtc-token] AGORA_APP_CERTIFICATE ناقص أو ليس 32 حرف في متغيرات السيرفر"); return res.status(500).json({ ok: false, error: "إعدادات Agora ناقصة في السيرفر (AGORA_APP_CERTIFICATE)" }); }
     const channelName = String((body && body.channelName) || "").trim();
     const uid = Number((body && body.uid) || 0) >>> 0;
     if (!channelName) return res.status(400).json({ ok: false, error: "channelName مطلوب" });
     const role = (forceAudience || (body && body.role) === "audience") ? RtcRole.SUBSCRIBER : RtcRole.PUBLISHER;
-    /* مهم: مكتبة agora-token v2 بتاخد المدة بالثواني من دلوقتي (مش وقت UNIX مطلق). */
+    /* مهم: مكتبة agora-token v2 بتاخد المدة بالثواني من الآن (ليس وقت UNIX مطلق). */
     const ttl = 6 * 3600;
     const list = pairs.slice(0, 5).map((p) => ({ appId: p.appId, token: RtcTokenBuilder.buildTokenWithUid(p.appId, p.cert, channelName, uid, role, ttl, ttl) }));
     return res.json({ ok: true, token: list[0].token, appId: list[0].appId, uid, channelName, expiresIn: ttl, alts: list.slice(1) });
   } catch (e) { console.error("[rtc-token]", e); return res.status(500).json({ ok: false, error: "فشل إنشاء تصريح الصوت" }); }
 }
 /* GET: للضيوف أو لو فشل الـ POST — بدون تسجيل دخول يُعطى دور مستمع فقط */
-/* ⚡ قائمة غرف خفيفة: السيرفر ماسك نسخة في الذاكرة (بتتحدث لوحدها) عشان التطبيق يعرض الغرف فوراً */
+/* ⚡ قائمة غرف خفيفة: السيرفر ماسك نسخة في الذاكرة (بتتحدث لوحدها) لكي التطبيق يعرض الغرف فوراً */
 let roomsLive = null, roomsLiveReady = null;
 function watchRooms() {
   if (roomsLiveReady) return roomsLiveReady;
@@ -235,7 +235,7 @@ function watchRooms() {
   });
   return roomsLiveReady;
 }
-/* صور الغرف (base64) بتتبعت كرابط منفصل بيتكاش، عشان قائمة الغرف تبقى خفيفة وتظهر فوراً */
+/* صور الغرف (base64) بتتبعت كرابط منفصل بيتكاش، لكي قائمة الغرف تبقى خفيفة وتظهر فوراً */
 const photoVer = (p) => require("crypto").createHash("md5").update(p).digest("hex").slice(0, 10);
 app.get("/room-photo/:id", async (req, res) => {
   try {
@@ -283,7 +283,7 @@ app.post("/roomMember", auth, async (req, res) => {
     const now = Date.now();
     const added = await member.transaction((cur) => (cur === null ? now : undefined));
     await mine.child(rid).set(added.snapshot.val() || now);
-    /* رسالة "انضم إلى الغرفة" مرة واحدة كل 24 ساعة عشان الخروج والدخول ما يملاش الشات */
+    /* رسالة "انضم إلى الغرفة" مرة واحدة كل 24 ساعة لكي الخروج والدخول ما يملاش الشات */
     if (added.committed) {
       const said = await db.ref("roomJoinAnnounced/" + rid + "/" + uid).transaction((t) => (t && now - t < 86400000 ? undefined : now));
       if (said.committed) {
@@ -299,7 +299,7 @@ app.post("/roomMember", auth, async (req, res) => {
 });
 
 /* ---------- 🎙️ مهمة المضيف اليومية: ساعتين على المايك = 10,000 عملة ----------
-   التطبيق بيبعت نبضة كل دقيقة، والسيرفر بيتأكد إن المضيف قاعد على مايك فعلاً وبيحسب الوقت بساعته هو. */
+   التطبيق يرسل نبضة كل دقيقة، والسيرفر بيتأكد إن المضيف قاعد على مايك فعلاً وبيحسب الوقت بساعته هو. */
 const HOST_TASK_MAX_GAP = 150000;
 /* إعدادات المهام من لوحة التحكم: app_settings/hostTasks */
 const HOST_TASK_DEF = { daily: { on: true, hours: 2, coins: 10000 }, weekly: { on: true, hours: 3, coins: 30000 }, send: { on: true, amount: 5000, days: 3 } };
@@ -319,7 +319,7 @@ async function hostTaskAccess(uid) {
   const manual = ov.val();
   return { manual, member: mem.exists(), allowed: typeof manual === "boolean" ? manual : mem.exists() };
 }
-/* الأسبوعية: عدد ساعات كل يوم من الاثنين للأحد، وتتصرف من يوم الاثنين اللي بعده */
+/* الأسبوعية: عدد ساعات كل يوم من الاثنين للأحد، وتتصرف من يوم الاثنين الذي بعده */
 /* مهمة الإرسال: هدايا بمبلغ معين في اليوم = VIP1 تلقائي */
 async function hostSendTask(uid, today, cfg) {
   const sent = Number((await db.ref("rankings/wealth/" + rankKeys().d + "/" + uid).once("value")).val()) || 0;
@@ -383,12 +383,12 @@ app.post("/hostTask", auth, async (req, res) => {
       await db.ref("hostWeek/" + uid + "/" + day).set(t.ms);
     } else {
       t = (await ref.once("value")).val();
-      if (rid && t) await ref.child("last").set(0); /* المايك مقفول: الوقت ده ما يتحسبش */
+      if (rid && t) await ref.child("last").set(0); /* المايك مقفول: الوقت هذا ما يتحسبش */
     }
     if (!t || t.day !== day) t = { day, ms: 0, paid: false };
     let justPaid = false;
     if (cfg.daily.on && !t.paid && t.ms >= goalSec * 1000) {
-      /* بنحجز المكافأة الأول عشان طلبين في نفس الوقت ما يصرفوهاش مرتين */
+      /* بنحجز المكافأة الأول لكي طلبين في نفس الوقت ما يصرفوهاش مرتين */
       const lock = await ref.child("paid").transaction((p) => (p === true ? undefined : true));
       if (lock.committed) {
         try {
@@ -420,7 +420,7 @@ app.post("/admin/hostTasksSet", auth, adminOnly, async (req, res) => {
 app.post("/admin/hostTasksUser", auth, adminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const mode = String((req.body && req.body.mode) || "check");
     if (["add", "block", "auto"].includes(mode)) {
       await db.ref("hostTaskAccess/" + u.uid).set(mode === "add" ? true : mode === "block" ? false : null);
@@ -446,7 +446,7 @@ app.post("/gifts", auth, async (_req, res) => {
   catch (e) { res.status(500).json({ ok: false, error: "تعذر تحميل الهدايا" }); }
 });
 
-/* 🎁 هدية الترحيب: عملات مجانية مرة واحدة للمستخدم الجديد المسجّل (مش الزائر). الإعدادات من app_settings/welcomeGift = { enabled, coins, days } */
+/* 🎁 هدية الترحيب: عملات مجانية مرة واحدة للمستخدم الجديد المسجّل (ليس الزائر). الإعدادات من app_settings/welcomeGift = { enabled, coins, days } */
 app.post("/claimWelcome", auth, async (req, res) => {
   try {
     const cfg = (await getSetting("welcomeGift", null)) || {};
@@ -458,7 +458,7 @@ app.post("/claimWelcome", auth, async (req, res) => {
     const created = Date.parse(u.metadata && u.metadata.creationTime) || 0;
     if (!created || Date.now() - created > days * 86400000) return res.json({ ok: true, granted: 0 }); /* حساب قديم */
     const c = await db.ref("welcomeGift/" + req.uid).transaction((cur) => (cur === null ? { t: Date.now(), coins } : undefined));
-    if (!c.committed) return res.json({ ok: true, granted: 0 }); /* اتاخدت قبل كده */
+    if (!c.committed) return res.json({ ok: true, granted: 0 }); /* اتاخدت قبل هكذا */
     let wallet;
     try {
       const r = await db.ref("economy/wallets/" + req.uid).transaction((w) => patchWallet(w, { balance: readWallet(w).balance + coins }));
@@ -481,7 +481,7 @@ async function sidTaken(id, uid) {
   }
   return false;
 }
-/* بيحجز رقم جديد من العداد (transaction ذرّي) وبيتخطى أي رقم مستخدم قبل كده */
+/* بيحجز رقم جديد من العداد (transaction ذرّي) وبيتخطى أي رقم مستخدم قبل هكذا */
 async function allocNewId(uid, usedSet) {
   for (let tries = 0; tries < 50; tries++) {
     const r = await db.ref("system/userIdCounterV2/lastAssignedId").transaction((c) => {
@@ -498,7 +498,7 @@ async function allocNewId(uid, usedSet) {
   throw new Error("could not allocate id");
 }
 const _idBusy = new Map();
-/* يضمن إن المستخدم عنده ID (في users و publicProfiles)، ولو مفيش بيدّيه رقم جديد. آمن للاستدعاء أكتر من مرة. */
+/* يضمن إن المستخدم عنده ID (في users و publicProfiles)، ولو لا يوجد بيدّيه رقم جديد. آمن للاستدعاء أكتر من مرة. */
 function ensureUserId(uid) {
   if (_idBusy.has(uid)) return _idBusy.get(uid);
   const p = (async () => {
@@ -506,7 +506,7 @@ function ensureUserId(uid) {
     const own = okSid(a.val()), pub = okSid(b.val());
     let id = own || pub;
     if (id && await sidTaken(id, uid)) {
-      /* مكرر عند حد تاني: الأقدم يحتفظ بيه (نفس منطق fixDuplicateIds) — هنا بنقارن بالـ createdAt */
+      /* مكرر عند حد آخر: الأقدم يحتفظ بيه (نفس منطق fixDuplicateIds) — هنا بنقارن بالـ createdAt */
       const ca = Number((await db.ref("users/" + uid + "/createdAt").once("value")).val()) || Infinity;
       let older = false;
       for (const v of [id, Number(id)]) {
@@ -529,7 +529,7 @@ function ensureUserId(uid) {
 }
 app.post("/ensureId", auth, async (req, res) => {
   try { res.json({ ok: true, id: await ensureUserId(req.uid) }); }
-  catch (e) { console.error("[ensureId]", e); res.status(500).json({ ok: false, error: "تعذر تعيين الـ ID — حاول تاني" }); }
+  catch (e) { console.error("[ensureId]", e); res.status(500).json({ ok: false, error: "تعذر تعيين الـ ID — حاول مرة أخرى" }); }
 });
 
 app.post("/initWallet", auth, async (req, res) => {
@@ -577,7 +577,7 @@ async function payRoomCupReward(roomId) {
   if (!tier) return;
   const owner = (await db.ref("rooms/" + roomId + "/owner").once("value")).val();
   if (!owner || (await db.ref("hostAgencies/" + owner + "/active").once("value")).val() !== true) return;
-  /* الحجز الأول بـ transaction علشان هديتين في نفس اللحظة مايدفعوش مرتين */
+  /* الحجز الأول بـ transaction لكي هديتين في نفس اللحظة مايدفعوش مرتين */
   const claim = db.ref("roomCupRewards/" + week + "/" + owner);
   let prev = 0;
   const c = await claim.transaction((v) => { prev = Number(v) || 0; return prev >= tier.coins ? undefined : tier.coins; });
@@ -587,11 +587,11 @@ async function payRoomCupReward(roomId) {
     const w = await db.ref("economy/wallets/" + owner).transaction((x) => Object.assign({}, x, { balance: (Number(x && x.balance) || 0) + coins }));
     if (!w.committed) throw new Error("wallet not committed");
   } catch (e) {
-    await claim.set(prev || null); /* فشل الدفع: نفك الحجز علشان يتعاد مع الهدية الجاية */
+    await claim.set(prev || null); /* فشل الدفع: نفك الحجز لكي يتعاد مع الهدية الجاية */
     throw e;
   }
   const t = Date.now(), title = "مكافأة كاس روم 🏆";
-  const text = "غرفتك وصلت " + (tier.target / 1000000) + " مليون الأسبوع ده، ونزل في رصيدك " + coins.toLocaleString("en-US") + " عملة 🎉";
+  const text = "غرفتك وصلت " + (tier.target / 1000000) + " مليون الأسبوع هذا، ونزل في رصيدك " + coins.toLocaleString("en-US") + " عملة 🎉";
   await Promise.all([
     db.ref("economy/transactions").push({ type: "room_cup_reward", to: owner, roomId, amount: coins, week, t }),
     db.ref("systemMessages/" + owner).push({ from: "system", type: "topup", title, body: text, createdAt: t }),
@@ -636,7 +636,7 @@ app.post("/rankings", auth, async (req, res) => {
 });
 
 /* ---------- send normal gift ----------
-   - مسموح الإرسال لأي حد (ولنفسك كمان).
+   - مسموح الإرسال لأي حد (ولنفسك أيضاً).
    - المرسل بيتخصم منه السعر كامل.
    - المستلم بياخد "ماسات" بنسبة diamondPct من السعر (الافتراضي 50%) بدل العملات.
    - لو أي خطوة فشلت بعد الخصم بنرجّع الفلوس للمرسل. */
@@ -686,7 +686,7 @@ app.post("/sendGift", auth, async (req, res) => {
     await Promise.allSettled([
       db.ref("users/" + to + "/receivedGifts/" + giftId).transaction((c) => { const n = (c && typeof c === "object") ? Number(c.count || 0) : Number(c || 0); return n + qty; }),
       db.ref("users/" + to + "/charm").transaction((c) => (Number(c) || 0) + total),
-      /* نسخة عامة من حائط الهدايا والجاذبية: عشان باقي المستخدمين يشوفوها في ملف المستلم */
+      /* نسخة عامة من حائط الهدايا والجاذبية: لكي باقي المستخدمين يشوفوها في ملف المستلم */
       db.ref("publicProfiles/" + to + "/receivedGifts/" + giftId).transaction((c) => { const n = (c && typeof c === "object") ? Number(c.count || 0) : Number(c || 0); return n + qty; }),
       db.ref("publicProfiles/" + to + "/charm").transaction((c) => (Number(c) || 0) + total),
       /* قيمة الثروة للمرسل: 1 كوينز = 1 ثروة (هدايا الحظ كل 10 = 1) */
@@ -703,7 +703,7 @@ app.post("/sendGift", auth, async (req, res) => {
       if (price >= minP) {
         const [fp, tp] = await Promise.all([db.ref("publicProfiles/" + from).once("value"), db.ref("publicProfiles/" + to).once("value")]);
         const F = fp.val() || {}, T = tp.val() || {};
-        /* تنظيف شرائط الهدايا القديمة (لأن setTimeout مش مضمون على Vercel) */
+        /* تنظيف شرائط الهدايا القديمة (لأن setTimeout ليس مضمون على Vercel) */
         try {
           const oldSnap = await db.ref("giftBanners").orderByKey().limitToFirst(30).once("value");
           const cutoff = Date.now() - 60000, rm = [];
@@ -733,10 +733,10 @@ app.post("/sendGift", auth, async (req, res) => {
 /* =====================================================================
    🍀 هدايا الحظ — كل الحساب على السيرفر (المتصفح مالوش أي تأثير على النتيجة)
    الحماية:
-   1) رقم عشوائي مشفّر (crypto.randomInt) مش Math.random.
+   1) رقم عشوائي مشفّر (crypto.randomInt) ليس Math.random.
    2) رفض أي هدية RTP بتاعها أعلى من luckyMaxRtp (افتراضي 95%).
    3) سقف الجوائز من الإيراد الفعلي: مجموع الجوائز ≤ (الإيراد × luckyPoolCapPct%) + احتياطي البداية.
-      لو الجايزة أكبر من اللي في الصندوق بتتنزّل لأكبر جايزة تتغطّى (أو 0) — فالجوايز الكبيرة (×100 / ×1000) مستحيل تفلّس المنصة.
+      لو الجايزة أكبر من الذي في الصندوق بتتنزّل لأكبر جايزة تتغطّى (أو 0) — فالجوايز الكبيرة (×100 / ×1000) مستحيل تفلّس المنصة.
    4) سقف صافي ربح اللاعب يومياً (luckyDailyNetCap).
    5) txId لمنع التكرار، ورد الفلوس تلقائياً لو أي خطوة فشلت قبل الدفع.
    ===================================================================== */
@@ -755,16 +755,16 @@ function rollLuckMult(odds, tot) {
   return odds[odds.length - 1].mult;
 }
 /* =====================================================================
-   🎯 نظام الشرائح (Tiers) — عائد مستهدف (Target RTP) مش حد أقصى
+   🎯 نظام الشرائح (Tiers) — عائد مستهدف (Target RTP) ليس حد أقصى
    - المضاعفات (×0.2 … ×1000) من سعر الهدية، وجايزة الرمية = السعر × المضاعف بالكامل في المحفظة.
    - ضربات صغيرة كتير (المحفظة بتتحرك باستمرار) + ضربات كبيرة نادرة (×5 ×10 ×20 ×30 ×50 ×100 ×1000) بشريط.
    - احتمال الفوز W بيتحسب تلقائياً = (العائد المستهدف ÷ متوسط المضاعف عند الفوز) → العائد على المدى الطويل = الهدف بالظبط.
-   - ضابط تكيّفي: لو الدفع الفعلي أقل/أعلى من الهدف لهدية معينة، W بيتعدّل بنسبة بسيطة عشان يرجع للهدف.
+   - ضابط تكيّفي: لو الدفع الفعلي أقل/أعلى من الهدف لهدية معينة، W بيتعدّل بنسبة بسيطة لكي يرجع للهدف.
    - الإعدادات (app_settings): luckyMode ("tiers" افتراضي | "legacy" للنظام القديم)، luckyTargetRtp، luckyTiers، luckyBannerMinMult، luckyMaxWinChance
    ===================================================================== */
 const DEFAULT_LUCK_TIERS = [
   { m: 0.3, w: 22 }, { m: 0.5, w: 18 }, { m: 1, w: 14 }, { m: 1.5, w: 8 }, { m: 2, w: 6 }, { m: 3, w: 4 },
-  /* أوزان الضربات الكبيرة موزعة عشان كل المستويات (×5 … ×1000) تظهر — قبل كده ×5 كان بياخد ~80% من الضربات الكبيرة. العائد الكلي مضبوط تلقائياً في luckRollsTiered */
+  /* أوزان الضربات الكبيرة موزعة لكي كل المستويات (×5 … ×1000) تظهر — قبل هكذا ×5 كان بياخد ~80% من الضربات الكبيرة. العائد الكلي مضبوط تلقائياً في luckRollsTiered */
   { m: 5, w: 55 }, { m: 10, w: 25 }, { m: 20, w: 10 }, { m: 30, w: 5 }, { m: 50, w: 3 }, { m: 100, w: 1.2 }, { m: 200, w: 0.4 }, { m: 250, w: 0.3 }, { m: 1000, w: 0.07 }, { m: 2000, w: 0.03 },
 ];
 const LUCK_BADGES = [2000, 1000, 250, 200, 100, 50, 30, 20, 10, 5];
@@ -787,8 +787,8 @@ function luckWinChance(targetPct, em, st, price, maxW) {
 }
 /* 🎯 نتيجة الإرسال الكامل (مهما كانت الكمية/الكومبو) عشوائية: يا خسارة، يا مكسب صغير، يا ضربة كبيرة (×5 فما فوق).
    - الجايزة = إجمالي الهدية (السعر × الكمية) × المضاعف، بتدخل المحفظة كاملة وبتظهر في الشريط لو ضربة كبيرة.
-   - bigShare = نسبة العائد اللي بتيجي من الضربات الكبيرة (luckyBigShare، افتراضي 65%) والباقي من المكاسب الصغيرة.
-   - الاحتمالات محسوبة عشان العائد الكلي = العائد المستهدف بالظبط، وفيه ضابط تكيّفي خفيف. */
+   - bigShare = نسبة العائد الذي بتيجي من الضربات الكبيرة (luckyBigShare، افتراضي 65%) والباقي من المكاسب الصغيرة.
+   - الاحتمالات محسوبة لكي العائد الكلي = العائد المستهدف بالظبط، وفيه ضابط تكيّفي خفيف. */
 /* 🎯 تكرار الشرايط حسب سعر الهدية: هدية رخيصة (≤100) = ضربات ×5/×10/×20 كتير، هدية غالية (≥1000) = ضربات أقل وأكبر. العائد الكلي (RTP) ثابت. */
 function luckFreqK(price) { const lp = Math.log10(Math.max(1, Number(price) || 1)); return clamp(0.6 * (3 - lp), 0, 0.6); }
 function luckRollsTiered(tiers, T, st, price, qty, bigFrom, maxW, bigShare, seats, freqK) {
@@ -825,7 +825,7 @@ function luckRollsTiered(tiers, T, st, price, qty, bigFrom, maxW, bigShare, seat
   }
   const bigTot = c.bigTot, q = c.q;
   const ps = Es > 0 ? clamp(tf * (1 - c.shB) / Es * f, 0, Math.min(maxW, 1 - q)) : 0; /* احتمال مكسب صغير للإرسال */
-  /* 🪑 المقاعد: كل مقعد بيبعت طلب لوحده، فاحتمال الفوز لكل طلب بيتقسم على عدد المقاعد والجايزة بتتضرب فيه = المضاعف على إجمالي كل المقاعد.
+  /* 🪑 المقاعد: كل مقعد يرسل طلب لوحده، فاحتمال الفوز لكل طلب بيتقسم على عدد المقاعد والجايزة بتتضرب فيه = المضاعف على إجمالي كل المقاعد.
      العائد الكلي (RTP) بيفضل زي ما هو بالظبط (احتمال ÷ N × جايزة × N). */
   /* كل قطعة في الكمية ليها رمية مستقلة (الكومبو بيجمّع ضغطات في طلب واحد، فلازم كل ضغطة تاخد فرصتها) — الجايزة = المضاعف × المقاعد */
   const rolls = Array.from({ length: qty }, () => 0), bigOdds = big.map((o) => ({ mult: o.m, pct: o.w })), smallOdds = small.map((o) => ({ mult: o.m, pct: o.w }));
@@ -854,7 +854,7 @@ app.post("/admin/luckyUser", auth, adminOnly, async (req, res) => {
     const b = req.body || {};
     if (b.user) {
       const u = await findUserByAny(b.user);
-      if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+      if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
       const v = { normal: b.closeNormal === true, pro: b.closePro === true, id: String(b.user) };
       await db.ref("luckyBlock/" + u.uid).set(v.normal || v.pro ? v : null);
       audit({ action: "luckyUser", adminUid: req.uid, targetUid: u.uid, note: "normal:" + v.normal + " pro:" + v.pro });
@@ -881,7 +881,7 @@ app.post("/luckySend", auth, async (req, res) => {
     }
     claimed = true;
 
-    /* ⚡ كل القراءات المستقلة بتتبعت مع بعض من أول لحظة (قبل كده ~10 قراءات ورا بعض = تأخير في كل ضغطة كومبو) */
+    /* ⚡ كل القراءات المستقلة بتتبعت مع بعض من أول لحظة (قبل هكذا ~10 قراءات ورا بعض = تأخير في كل ضغطة كومبو) */
     const day = new Date().toISOString().slice(0, 10).replace(/-/g, "");
     const dayRef = db.ref("luckyDaily/" + from + "/" + day);
     const dayP = dayRef.once("value"), statsP = db.ref("luckyStats/" + giftId).once("value");
@@ -904,7 +904,7 @@ app.post("/luckySend", auth, async (req, res) => {
     const tiersMode = String(await getSetting("luckyMode", "tiers")) !== "legacy";
     if (!tiersMode && (!odds.length || Math.abs(tot - 100) > 0.01)) return bail(403, { ok: false, code: "FEATURE_DISABLED", error: "جدول الحظ لازم مجموعه 100%" });
     /* 🎛️ وضع التحكم الكامل: لو luckyTargetRtp > 0 الأدمن بيحدد بنفسه العائد الفعلي للاعب % ونسبة الفوز %، والسيرفر بيظبط حجم الجوائز تلقائياً من جدول المضاعفات */
-    const tgtRaw = Number(await getSetting("luckyTargetRtp", 95)) || 0; /* مش مكتوب = 95% (المحفظة بتاخد الجايزة كاملة). اكتب 0 صراحةً للنظام القديم */
+    const tgtRaw = Number(await getSetting("luckyTargetRtp", 95)) || 0; /* ليس مكتوب = 95% (المحفظة بتاخد الجايزة كاملة). اكتب 0 صراحةً للنظام القديم */
     const ctl = tgtRaw > 0;
     const posOdds = odds.filter((o) => o.mult > 0), posTot = posOdds.reduce((a, o) => a + o.pct, 0);
     if (!tiersMode && ctl && !posOdds.length) return bail(403, { ok: false, code: "FEATURE_DISABLED", error: "جدول الحظ ليس فيه أي جائزة" });
@@ -935,11 +935,11 @@ app.post("/luckySend", auth, async (req, res) => {
       const bigFrom = Math.max(1, Number(await getSetting("luckyBannerMinMult", 5)) || 5);
       const bigShare = clamp(Number(await getSetting("luckyBigShare", 0.85)) || 0.85, 0.05, 0.95); /* 0.95: أغلب العائد من ضربات ×5 فما فوق (أكتر تكرار لـ ×5 ×10 ×20 ×30 ×50 ×100 ×1000) */
       const seats = clamp(Math.floor(Number(b.seats) || 1), 1, 20);
-      /* 🎯 المضاعف على قيمة الضغطة كلها (السعر × كمية الضغطة) مش على القطعة الواحدة: ×100 من هدية 100 = رمية واحدة على 10000 */
+      /* 🎯 المضاعف على قيمة الضغطة كلها (السعر × كمية الضغطة) ليس على القطعة الواحدة: ×100 من هدية 100 = رمية واحدة على 10000 */
       const uqReq = String(g.category || g.cat || "") === "PRO" ? 1 : clamp(Math.floor(Number(b.uq)) || qty, 1, qty); /* 💎 Pro: كل ضربة ليها رمية مستقلة */
       unitQty = qty % uqReq === 0 ? uqReq : qty;
       stake = price * unitQty;
-      /* 🛡️ أقصى جايزة للضغطة (luckyMaxPrize): المستويات اللي تعديه بتتشال من الجدول قبل الرمي، فالشريط دايماً = اللي دخل المحفظة والعائد ثابت */
+      /* 🛡️ أقصى جايزة للضغطة (luckyMaxPrize): المستويات الذي تعديه بتتشال من الجدول قبل الرمي، فالشريط دايماً = الذي دخل المحفظة والعائد ثابت */
       const maxPrize = Number(await getSetting("luckyMaxPrize", 0)) || Infinity; /* 0 = المكسب مفتوح */
       const proX = String(g.category || g.cat || "") === "PRO" ? clamp(Number(((await getSetting("luckyPro", null)) || {}).mult) || 10, 1, 100) : 1;
       const allowed = ct.tiers.filter((o) => o.m >= bigFrom && o.m * stake * seats * proX <= maxPrize); /* المكسب من ضربات الشرايط بس (×5 فما فوق)، من غير مكاسب صغيرة */
@@ -964,7 +964,7 @@ app.post("/luckySend", auth, async (req, res) => {
     } else {
       const wantBoost = clamp(Number(await getSetting("luckyBoost", 1.1)) || 1.1, 1, 1.5);
       const boost = rtp > 0 ? Math.max(1, Math.min(wantBoost, 97 / rtp)) : 1;
-      /* 🎲 مش كل ضربة بتكسب (luckyHitChance) — والمحفظة بتاخد نسبة من الجايزة (luckyWalletShare) */
+      /* 🎲 ليس كل ضربة بتكسب (luckyHitChance) — والمحفظة بتاخد نسبة من الجايزة (luckyWalletShare) */
       const hit = clamp(Number(await getSetting("luckyHitChance", 0.6)) || 0.6, 0.05, 1);
       const share = clamp(Number(await getSetting("luckyWalletShare", 0.5)) || 0.5, 0.01, 1);
       grossOf = (m) => Math.floor(price * m * boost / hit);
@@ -986,7 +986,7 @@ app.post("/luckySend", auth, async (req, res) => {
     const tr = await db.ref("luckyStats/" + giftId).transaction((cur) => {
       const s = Object.assign({ in: 0, out: 0, plays: 0, wins: 0, maxWin: 0 }, cur || {});
       let net = dayNet0, payout = 0, back = 0, wins = 0, capped = false, wanted = 0, best = 0, gross = 0;
-      const sb = stakeBack ? stake : 0; /* سعر الهدية بيرجع مع كل فوز — وبيتحسب من سقف الصندوق عشان المنصة ما تفلّسش */
+      const sb = stakeBack ? stake : 0; /* سعر الهدية بيرجع مع كل فوز — وبيتحسب من سقف الصندوق لكي المنصة ما تفلّسش */
       for (const m of rolls) {
         s.in += stake; s.plays += unitQty; net -= stake;
         let prize = netOf(m); wanted += prize; let full = grossOf(m);
@@ -1019,7 +1019,7 @@ app.post("/luckySend", auth, async (req, res) => {
         return bail(500, { ok: false, error: "تعذر إضافة الجائزة — تم رد الرصيد" });
       }
     }
-    credited = true; /* من هنا الفلوس اتحركت — مفيش رد */
+    credited = true; /* من هنا الفلوس اتحركت — لا يوجد رد */
     /* الرصيد الحقيقي الحالي + ماس المستلم + اسم المرسل: بالتوازي بدل واحد ورا التاني (أسرع) */
     const [wSnap, hc, fromNameV] = await Promise.all([
       db.ref("economy/wallets/" + from).once("value").catch(() => null),
@@ -1200,7 +1200,7 @@ app.post("/buyEntrance", auth, async (req, res) => {
 });
 
 /* ---------- 📅 تسجيل الحضور اليومي (7 أيام) ----------
-   - اليوم بيتحسب بتوقيت CHECKIN_TZ (الافتراضي Africa/Cairo) عشان الكل يبدأ يومه في نفس الوقت.
+   - اليوم بيتحسب بتوقيت CHECKIN_TZ (الافتراضي Africa/Cairo) لكي الكل يبدأ يومه في نفس الوقت.
    - لو المستخدم فوّت يوم، السلسلة بترجع من اليوم الأول. بعد اليوم السابع الدورة بتبدأ من جديد.
    - المكافآت الافتراضية تحت، وتتعدل من app_settings/dailyCheckin/rewards (مصفوفة 7 عناصر) من غير تعديل كود.
    - الاستلام بيتم داخل transaction فمفيش طريقة يستلم نفس اليوم مرتين (حتى لو ضغط بسرعة/من جهازين). */
@@ -1276,11 +1276,11 @@ app.post("/dailyCheckin", auth, async (req, res) => {
     const tx = await ref.transaction((cur) => {
       claimed = false; prev = cur; day = 0;
       const c = checkinState(cur, today);
-      if (c.claimedToday) return; /* استلم النهارده — إلغاء */
+      if (c.claimedToday) return; /* استلم اليوم — إلغاء */
       day = c.streak + 1; claimed = true;
       return { streak: day, lastDay: today, lastAt: Date.now(), total: (Number(cur && cur.total) || 0) + 1 };
     });
-    if (!tx.committed || !claimed) return res.status(409).json({ ok: false, code: "ALREADY", error: "استلمت مكافأة النهارده بالفعل — ارجع بكرة 🌙" });
+    if (!tx.committed || !claimed) return res.status(409).json({ ok: false, code: "ALREADY", error: "استلمت مكافأة اليوم بالفعل — ارجع غداً 🌙" });
 
     const reward = rewards[day - 1] || DEFAULT_CHECKIN_REWARDS.map(normReward)[day - 1];
     try {
@@ -1301,7 +1301,7 @@ app.post("/dailyCheckin", auth, async (req, res) => {
         let exp = 0; /* 0 = دائم */
         if (add) {
           const oldExp = old && Number(old.expiresAt) > now ? Number(old.expiresAt) : now;
-          exp = oldExp + add; /* لو لسه عنده نفس العنصر، المدة بتتضاف عليه */
+          exp = oldExp + add; /* لو بعد عنده نفس العنصر، المدة بتتضاف عليه */
         }
         if (!Number.isFinite(exp)) exp = 0;
         const grant = { id: String(reward.id), name: String(reward.name || ""), imageUrl: String(reward.imageUrl || ""), expiresAt: exp, grantedAt: now, source: "daily_checkin", price: 0 };
@@ -1321,7 +1321,7 @@ app.post("/dailyCheckin", auth, async (req, res) => {
 
 /* ---------- 🖼️ خلفية الغرفة ----------
    - مالك الغرفة يرفع صورته (7000 عملة / 15 يوم) → بتروح «طلب مراجعة» والعملات بتتحجز.
-     الأدمن يوافق → بتظهر لكل اللي في الغرفة 15 يوم من وقت الموافقة. لو رفض → العملات بترجع.
+     الأدمن يوافق → بتظهر لكل الذي في الغرفة 15 يوم من وقت الموافقة. لو رفض → العملات بترجع.
    - معرض الخلفيات (roomBackgroundCatalog) خلفيات جاهزة من الأدمن: الشراء منها فوري من غير مراجعة.
    - الأدمن يقدر يحط/يغيّر/يمسح خلفية أي غرفة بالـ ID مجاناً.
    - السعر والمدة: app_settings/roomBackground/price و/days. الصورة الفعلية في roomBackgrounds/{roomId}. */
@@ -1362,7 +1362,7 @@ app.post("/buyRoomBackground", auth, async (req, res) => {
     if (!validBgImage(image)) return res.status(413).json({ ok: false, error: "حجم الصورة كبير — اختار صورة أصغر" });
     const o = await roomOwnedBy(roomId, uid); if (o.err) return res.status(o.err[0]).json({ ok: false, error: o.err[1] });
     const pend = (await db.ref("roomBgRequests").orderByChild("roomId").equalTo(roomId).once("value")).val() || {};
-    if (Object.values(pend).some((x) => x && x.status === "pending")) return res.status(409).json({ ok: false, error: "عندك طلب خلفية قيد المراجعة بالفعل — استنى رد الإدارة" });
+    if (Object.values(pend).some((x) => x && x.status === "pending")) return res.status(409).json({ ok: false, error: "لديك طلب خلفية قيد المراجعة بالفعل — انتظر رد الإدارة" });
     const { price, days } = await bgSettings();
     let wallet = null;
     if (price > 0) {
@@ -1403,7 +1403,7 @@ app.post("/roomBackgroundGallery", auth, async (req, res) => {
   } catch (e) { console.error("[roomBackgroundGallery]", e); res.status(500).json({ ok: false, error: "تعذر تحميل معرض الخلفيات" }); }
 });
 
-/* (3) شراء خلفية جاهزة من المعرض (فوري — الأدمن راجعها قبل كده) */
+/* (3) شراء خلفية جاهزة من المعرض (فوري — الأدمن راجعها قبل هكذا) */
 app.post("/buyRoomBackgroundCatalog", auth, async (req, res) => {
   let spent = null, done = false; const uid = req.uid;
   try {
@@ -1470,7 +1470,7 @@ async function decideRoomBg(req, res, approve) {
       rq = cur;
       return Object.assign({}, cur, { status: approve ? "approved" : "rejected", decidedBy: req.uid, decidedAt: Date.now(), reason: approve ? "" : reason });
     });
-    if (!tx.committed || !rq) return res.status(409).json({ ok: false, error: "الطلب اتحسم قبل كده أو غير موجود" });
+    if (!tx.committed || !rq) return res.status(409).json({ ok: false, error: "الطلب اتحسم قبل هكذا أو غير موجود" });
     if (approve) {
       const image = (await db.ref("roomBgShots/" + id).once("value")).val();
       if (!validBgImage(image)) { await db.ref("roomBgRequests/" + id).update({ status: "pending", decidedBy: null, decidedAt: null }); return res.status(500).json({ ok: false, error: "صورة الطلب مفقودة" }); }
@@ -1486,18 +1486,18 @@ async function decideRoomBg(req, res, approve) {
       const rn = String(rq.roomName || "غرفتك"), dd = rq.days || BG_DEFAULT_DAYS;
       const title = approve ? "تمت الموافقة على خلفية غرفتك 🖼️✅" : "تم رفض خلفية غرفتك ❌";
       const body = approve
-        ? "خلفية غرفة «" + rn + "» اتفعّلت وبتظهر لكل اللي في الغرفة لمدة " + dd + " يوم 🎉"
+        ? "خلفية غرفة «" + rn + "» اتفعّلت وبتظهر لكل الذي في الغرفة لمدة " + dd + " يوم 🎉"
         : "تم رفض صورة خلفية غرفة «" + rn + "»" + (reason ? " — السبب: " + reason : "") + ((rq.heldMain || 0) + (rq.heldBonus || 0) > 0 ? " وتم رجوع العملات لرصيدك." : ".");
       db.ref("systemMessages/" + rq.uid).push({ type: approve ? "roomBgApproved" : "alert", title, body, roomId: rq.roomId, createdAt: Date.now() }).catch(() => {});
       pushToUser(rq.uid, title, body).catch(() => {});
-    } catch (_) { /* الإشعار مش لازم يوقف الموافقة */ }
+    } catch (_) { /* الإشعار ليس لازم يوقف الموافقة */ }
     res.json({ ok: true });
   } catch (e) { console.error("[decideRoomBg]", e); res.status(500).json({ ok: false, error: "تعذر تنفيذ العملية" }); }
 }
 app.post("/admin/roomBgApprove", auth, adminOnly, (req, res) => decideRoomBg(req, res, true));
 app.post("/admin/roomBgReject", auth, adminOnly, (req, res) => decideRoomBg(req, res, false));
 
-/* يلاقي الغرفة من ID الغرفة نفسه أو من ID مالكها (اللي ظاهر في الغرفة) */
+/* يلاقي الغرفة من ID الغرفة نفسه أو من ID مالكها (الذي ظاهر في الغرفة) */
 async function findRoom(input) {
   input = String(input || "").trim(); if (!input) return null;
   const k = cleanKey(input);
@@ -1519,7 +1519,7 @@ async function findRoom(input) {
 app.post("/admin/roomBgSet", auth, adminOnly, async (req, res) => {
   try {
     const room = await findRoom(req.body && req.body.room);
-    if (!room) return res.status(404).json({ ok: false, error: "مفيش غرفة بالـ ID ده" });
+    if (!room) return res.status(404).json({ ok: false, error: "لا يوجد غرفة بالـ ID هذا" });
     const image = validBgImage(req.body && req.body.image);
     if (!image) return res.status(400).json({ ok: false, error: "الصورة غير صالحة (رابط https أو صورة أقل من 650KB)" });
     const days = Math.max(0, Math.floor(Number(req.body && req.body.days) || 0)) || BG_DEFAULT_DAYS;
@@ -1531,7 +1531,7 @@ app.post("/admin/roomBgSet", auth, adminOnly, async (req, res) => {
 app.post("/admin/roomBgClear", auth, adminOnly, async (req, res) => {
   try {
     const room = await findRoom(req.body && req.body.room);
-    if (!room) return res.status(404).json({ ok: false, error: "مفيش غرفة بالـ ID ده" });
+    if (!room) return res.status(404).json({ ok: false, error: "لا يوجد غرفة بالـ ID هذا" });
     await db.ref("roomBackgrounds/" + room.id).remove();
     audit({ action: "clearRoomBg", adminUid: req.uid, note: room.id });
     res.json({ ok: true, roomName: room.name });
@@ -1576,7 +1576,7 @@ app.post("/topupRequest", auth, async (req, res) => {
     if (!/^data:image\/(jpeg|png|webp);base64,/.test(shot) || shot.length > 750000) return res.status(400).json({ ok: false, error: "ارفع صورة التحويل (واضحة وبحجم أصغر)" });
     const mine = (await db.ref("userTopups/" + uid).once("value")).val() || {};
     const pending = Object.values(mine).filter((x) => x && x.status === "pending").length;
-    if (pending >= 3) return res.status(429).json({ ok: false, error: "عندك 3 طلبات قيد المراجعة — انتظر الرد عليها" });
+    if (pending >= 3) return res.status(429).json({ ok: false, error: "لديك 3 طلبات قيد المراجعة — انتظر الرد عليها" });
     const name = (await db.ref("publicProfiles/" + uid + "/name").once("value")).val() || "";
     const ref = db.ref("topups").push();
     const meta = { uid, name: String(name), packageId: pkg.id, coins: pkg.coins, price: pkg.price, status: "pending", createdAt: Date.now() };
@@ -1597,7 +1597,7 @@ async function decideTopup(req, res, approve) {
       if (t.status !== "pending") return;
       return Object.assign({}, t, { status: approve ? "approved" : "rejected", decidedBy: req.uid, decidedAt: Date.now() });
     });
-    if (!tr.committed) return res.status(409).json({ ok: false, error: "الطلب اتعالج قبل كده أو غير موجود" });
+    if (!tr.committed) return res.status(409).json({ ok: false, error: "الطلب اتعالج قبل هكذا أو غير موجود" });
     const t = tr.snapshot.val();
     if (approve) {
       try {
@@ -1624,7 +1624,7 @@ app.post("/admin/rejectTopup", auth, adminOnly, (req, res) => decideTopup(req, r
 
 /* ===================== وكلاء الشحن =====================
    agents/{uid} = { active, balance, totalIn, totalOut, createdAt }  (يكتبها السيرفر فقط)
-   الأدمن بيدّي الوكيل رصيد وكيل، والوكيل مايقدرش يبعت لأي مستخدم أكتر من رصيده. */
+   الأدمن بيدّي الوكيل رصيد وكيل، والوكيل مايقدرش يرسل لأي مستخدم أكتر من رصيده. */
 const AGENT_MAX = 1e12;
 const AGENT_BADGES = ["seller", "agent", "royal", "diamond", "legend"];
 async function findUserByAny(input) {
@@ -1638,7 +1638,7 @@ async function findUserByAny(input) {
   }
   return null;
 }
-/* رسالة نظام باسم العنصر اللي الإدارة بعتته */
+/* رسالة نظام باسم العنصر الذي الإدارة بعتته */
 function notifyItem(uid, kind, name, from) {
   db.ref("systemMessages/" + uid).push({ from: String(from || ""), type: "info", title: "وصلك " + kind + " جديد 🎁", body: "الإدارة بعتتلك " + kind + ": " + String(name || ""), createdAt: Date.now() })
     .catch((e) => console.error("[notifyItem]", e.message));
@@ -1652,7 +1652,7 @@ const amountOf = (v) => { const n = Math.floor(Number(v)); return Number.isFinit
 app.post("/admin/agentSet", auth, adminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const active = !(req.body && req.body.active === false);
     const old = (await db.ref("agents/" + u.uid + "/badge").once("value")).val();
     const badge = AGENT_BADGES.includes(req.body && req.body.badge) ? req.body.badge : (AGENT_BADGES.includes(old) ? old : "seller");
@@ -1667,7 +1667,7 @@ app.post("/admin/agentSet", auth, adminOnly, async (req, res) => {
 app.post("/admin/agentFund", auth, adminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const raw = Math.floor(Number(req.body && req.body.amount));
     const n = amountOf(Math.abs(raw)); if (!n) return res.status(400).json({ ok: false, error: "اكتب كمية صحيحة" });
     const add = raw > 0; let enough = true, isAgent = true;
@@ -1679,9 +1679,9 @@ app.post("/admin/agentFund", auth, adminOnly, async (req, res) => {
       if (!add && bal < n) { enough = false; return; }
       return Object.assign({}, a, { balance: add ? bal + n : bal - n, totalIn: (Number(a.totalIn) || 0) + (add ? n : 0) });
     });
-    if (!isAgent || !r.snapshot.exists()) return res.status(400).json({ ok: false, error: "المستخدم ده مش وكيل شحن مفعّل" });
+    if (!isAgent || !r.snapshot.exists()) return res.status(400).json({ ok: false, error: "المستخدم هذا ليس وكيل شحن مفعّل" });
     if (!enough) return res.status(400).json({ ok: false, error: "رصيد الوكيل أقل من الكمية" });
-    if (!r.committed) return res.status(409).json({ ok: false, error: "حاول تاني" });
+    if (!r.committed) return res.status(409).json({ ok: false, error: "حاول مرة أخرى" });
     db.ref("agentLogs/" + u.uid).push({ type: add ? "fund" : "take", amount: n, by: req.uid, t: Date.now() }).catch(() => {});
     audit({ action: add ? "agentFund" : "agentTake", adminUid: req.uid, targetUid: u.uid, delta: add ? n : -n });
     res.json({ ok: true, balance: Number(r.snapshot.val().balance) || 0 });
@@ -1722,14 +1722,14 @@ app.post("/admin/resetAllCoins", auth, adminOnly, async (req, res) => {
 });
 /* ---------- 🏅 مستويات الثروة والجاذبية + تصفير تارجت الوكالات (أدمن فقط) ----------
    نفس معادلة التطبيق: الثروة 50,000 × level² والجاذبية 40,000 × level² (مستوى 1 = 0، الحد الأقصى 100).
-   بنكتب users/{uid}/levelAdj (ختم وقت) عشان التطبيق يقبل القيمة الجديدة من السيرفر حتى لو أقل من القيمة المحفوظة على الجهاز. */
+   بنكتب users/{uid}/levelAdj (ختم وقت) لكي التطبيق يقبل القيمة الجديدة من السيرفر حتى لو أقل من القيمة المحفوظة على الجهاز. */
 const LV_STEP = { wealth: 50000, charm: 40000 };
 const lvThreshold = (kind, lvl) => (lvl <= 1 ? 0 : LV_STEP[kind] * lvl * lvl);
 const lvFrom = (kind, v) => { v = Math.max(0, Number(v) || 0); let lo = 1, hi = 100; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (lvThreshold(kind, mid) <= v) lo = mid; else hi = mid - 1; } return lo; };
 app.post("/admin/levelLookup", auth, adminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const [pu, pp] = await Promise.all([db.ref("users/" + u.uid).once("value"), db.ref("publicProfiles/" + u.uid).once("value")]);
     const a = pu.val() || {}, b = pp.val() || {};
     const xp = Math.max(Number(a.xp) || 0, Number(b.xp) || 0), charm = Math.max(Number(a.charm) || 0, Number(b.charm) || 0);
@@ -1740,18 +1740,18 @@ async function levelSetHandler(req, res) {
   try {
     const b = req.body || {};
     const u = await findUserByAny(b.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const pick = (v) => { if (v === undefined || v === null || v === "") return null; const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= 1 && n <= 100 ? n : NaN; };
     const w = pick(b.wealth), c = pick(b.charm);
     if (Number.isNaN(w) || Number.isNaN(c)) return res.status(400).json({ ok: false, error: "المستوى لازم يكون رقم من 1 إلى 100" });
     if (w === null && c === null) return res.status(400).json({ ok: false, error: "حدد مستوى الثروة أو الجاذبية" });
     const up = {}, uid = u.uid, now = Date.now(), out = {};
     if (req.gm) {
-      if (uid === req.uid) return res.status(403).json({ ok: false, error: "مينفعش تعدّل مستوى حسابك" });
+      if (uid === req.uid) return res.status(403).json({ ok: false, error: "لا يمكن تعدّل مستوى حسابك" });
       if ((w !== null && w > 30) || (c !== null && c > 30)) return res.status(403).json({ ok: false, error: "أقصى مستوى للمدير العام 30" });
       const [x1, x2] = await Promise.all([db.ref("users/" + uid).once("value"), db.ref("publicProfiles/" + uid).once("value")]);
       const top = (k) => Math.max(Number((x1.val() || {})[k]) || 0, Number((x2.val() || {})[k]) || 0);
-      if ((w !== null && lvThreshold("wealth", w) <= top("xp")) || (c !== null && lvThreshold("charm", c) <= top("charm"))) return res.status(400).json({ ok: false, error: "المستخدم وصل للمستوى ده أو أعلى" });
+      if ((w !== null && lvThreshold("wealth", w) <= top("xp")) || (c !== null && lvThreshold("charm", c) <= top("charm"))) return res.status(400).json({ ok: false, error: "المستخدم وصل للمستوى هذا أو أعلى" });
     }
     if (w !== null) { const x = lvThreshold("wealth", w); up["users/" + uid + "/xp"] = x; up["publicProfiles/" + uid + "/xp"] = x; up["publicProfiles/" + uid + "/level"] = w; out.wealthLevel = w; out.xp = x; }
     if (c !== null) { const x = lvThreshold("charm", c); up["users/" + uid + "/charm"] = x; up["publicProfiles/" + uid + "/charm"] = x; up["publicProfiles/" + uid + "/charmLevel"] = c; out.charmLevel = c; out.charm = x; }
@@ -1784,7 +1784,7 @@ app.post("/admin/levelsResetAll", auth, adminOnly, async (req, res) => {
     res.json({ ok: true, dryRun: dry, kind, users, wealthUsers, charmUsers });
   } catch (e) { console.error("[levelsResetAll]", e); res.status(500).json({ ok: false, error: "تعذر تصفير المستويات" }); }
 });
-/* تصفير الماسات اللي داخل تارجت الوكالات (hostTarget + عدّاد المضيف في hostAgencyHosts).
+/* تصفير الماسات الذي داخل تارجت الوكالات (hostTarget + عدّاد المضيف في hostAgencyHosts).
    body: { dryRun?: bool, confirm: "تصفير", scope?: "month"|"all" (افتراضي month = الشهر الحالي بس), includePaid?: bool (افتراضي false) } */
 app.post("/admin/resetHostTargets", auth, adminOnly, async (req, res) => {
   try {
@@ -1793,11 +1793,11 @@ app.post("/admin/resetHostTargets", auth, adminOnly, async (req, res) => {
     const month = haMonth();
     const [tg, hh] = await Promise.all([db.ref("hostTarget").once("value"), db.ref("hostAgencyHosts").once("value")]);
     const tv = tg.val() || {}, hv = hh.val() || {}, up = {}, hosts = new Set();
-    /* اختياري: user = ID مضيف أو وكالة → يتصفّر تارجته هو بس (ولو وكالة: كل مضيفيها كمان) */
+    /* اختياري: user = ID مضيف أو وكالة → يتصفّر تارجته هو بس (ولو وكالة: كل مضيفيها أيضاً) */
     let only = null;
     if (b.user !== undefined && b.user !== null && String(b.user).trim() !== "") {
       const t = await findUserByAny(b.user);
-      if (!t) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+      if (!t) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
       only = new Set([t.uid].concat(Object.keys(hv[t.uid] || {})));
       for (const k of Object.keys(tv)) if (!only.has(k)) delete tv[k];
       for (const ag of Object.keys(hv)) { if (ag === t.uid) continue; const keep = {}; if (hv[ag] && hv[ag][t.uid]) keep[t.uid] = hv[ag][t.uid]; hv[ag] = keep; }
@@ -1836,7 +1836,7 @@ app.post("/admin/resetHostTargets", auth, adminOnly, async (req, res) => {
     res.json({ ok: true, dryRun: dry, scope, month, single: !!only, hosts: hosts.size, targetRows: rows, totalDiamonds });
   } catch (e) { console.error("[resetHostTargets]", e); res.status(500).json({ ok: false, error: "تعذر تصفير التارجت" + (e && e.message ? " — " + String(e.message).slice(0, 160) : "") }); }
 });
-/* 🏆 تصفير كاس الغرفة (الرقم اللي فوق صورة الغرفة + قائمة المساهمات) — أدمن بس.
+/* 🏆 تصفير كاس الغرفة (الرقم الذي فوق صورة الغرفة + قائمة المساهمات) — أدمن بس.
    room = ID الغرفة أو ID صاحبها (فاضي = كل الغرف). scope: "day" = اليومي بس | "all" = كل الفترات + كاس الهدايا (giftTotal/giftSenders). dryRun=true للمعاينة */
 async function allRoomIds() {
   try {
@@ -1859,10 +1859,10 @@ app.post("/admin/resetRoomCup", auth, adminOnly, async (req, res) => {
       if ((await db.ref("rooms/" + q + "/owner").once("value")).exists()) ids = [q];
       else {
         const u = await findUserByAny(q);
-        if (!u) return res.status(404).json({ ok: false, error: "مفيش غرفة ولا مستخدم بالـ ID ده" });
+        if (!u) return res.status(404).json({ ok: false, error: "لا يوجد غرفة ولا مستخدم بالـ ID هذا" });
         const rs = (await db.ref("rooms").orderByChild("owner").equalTo(u.uid).once("value")).val() || {};
         ids = Object.keys(rs);
-        if (!ids.length) return res.status(404).json({ ok: false, error: "المستخدم ده معندوش غرفة" });
+        if (!ids.length) return res.status(404).json({ ok: false, error: "المستخدم هذا معندوش غرفة" });
         ownerName = (await userBrief(u.uid)).name || "";
       }
     }
@@ -1901,7 +1901,7 @@ app.post("/admin/agentList", auth, adminOnly, async (_req, res) => {
 app.post("/agent/me", auth, async (req, res) => {
   try {
     const a = (await db.ref("agents/" + req.uid).once("value")).val();
-    if (!a || !a.active) return res.status(403).json({ ok: false, error: "حسابك مش وكيل شحن" });
+    if (!a || !a.active) return res.status(403).json({ ok: false, error: "حسابك ليس وكيل شحن" });
     const lg = (await db.ref("agentLogs/" + req.uid).orderByChild("t").limitToLast(30).once("value")).val() || {};
     res.json({ ok: true, balance: Number(a.balance) || 0, totalIn: Number(a.totalIn) || 0, totalOut: Number(a.totalOut) || 0,
       logs: Object.values(lg).sort((x, y) => y.t - x.t) });
@@ -1911,9 +1911,9 @@ app.post("/agent/me", auth, async (req, res) => {
 app.post("/agent/lookup", auth, async (req, res) => {
   try {
     const a = (await db.ref("agents/" + req.uid).once("value")).val();
-    if (!a || !a.active) return res.status(403).json({ ok: false, error: "حسابك مش وكيل شحن" });
+    if (!a || !a.active) return res.status(403).json({ ok: false, error: "حسابك ليس وكيل شحن" });
     const u = await findUserByAny(req.body && req.body.to);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     res.json({ ok: true, user: await userBrief(u.uid) });
   } catch (e) { res.status(500).json({ ok: false, error: "تعذر البحث" }); }
 });
@@ -1942,7 +1942,7 @@ async function rechargeAdd(uid, coins) {
       /* مانقللش VIP موجود: لا مستوى أعلى ولا نفس المستوى بمدة أطول */
       if (cur && (!until || until > Date.now()) && (cur > n || (cur === n && (!until || until > exp)))) continue;
       await db.ref().update(await vipUpdates(uid, n, exp));
-      await db.ref("systemMessages/" + uid).push({ type: "info", title: "مبروك! وصلك VIP" + n + " 👑", body: "من عرش الشحن لمدة " + days + " يوم 🎉", createdAt: Date.now() });
+      await db.ref("systemMessages/" + uid).push({ type: "info", title: "تهانينا! وصلك VIP" + n + " 👑", body: "من عرش الشحن لمدة " + days + " يوم 🎉", createdAt: Date.now() });
       continue;
     }
     const id = "recharge_" + type + n, ent = type === "entrance";
@@ -1953,7 +1953,7 @@ async function rechargeAdd(uid, coins) {
     if (ent) Object.assign(item, { soundUrl: "", durationSec: 15 });
     const act = Object.assign({ expiresAt }, item), field = ent ? "activeEntrance" : "activeProfileFrame";
     await db.ref().update({ ["users/" + uid + (ent ? "/entrances/" : "/profileFrames/") + id]: Object.assign({ grantedAt: Date.now(), source: "recharge" }, act), ["users/" + uid + "/" + field]: act, ["publicProfiles/" + uid + "/" + field]: act });
-    await db.ref("systemMessages/" + uid).push({ type: "info", title: "مبروك! 👑 " + item.name, body: "وصلك من عرش الشحن لمدة " + days + " يوم 🎉", createdAt: Date.now() });
+    await db.ref("systemMessages/" + uid).push({ type: "info", title: "تهانينا! 👑 " + item.name, body: "وصلك من عرش الشحن لمدة " + days + " يوم 🎉", createdAt: Date.now() });
   }
 }
 app.post("/recharge/me", auth, async (req, res) => {
@@ -1981,8 +1981,8 @@ app.post("/agent/send", auth, async (req, res) => {
     const n = amountOf(req.body && req.body.amount);
     if (!n) return res.status(400).json({ ok: false, error: "اكتب كمية صحيحة" });
     const u = await findUserByAny(req.body && req.body.to);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
-    if (u.uid === req.uid) return res.status(400).json({ ok: false, error: "مينفعش تبعت لنفسك" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
+    if (u.uid === req.uid) return res.status(400).json({ ok: false, error: "لا يمكن ترسل لنفسك" });
     let state = "ok";
     const r = await db.ref("agents/" + req.uid).transaction((a) => {
       state = "ok";
@@ -1992,9 +1992,9 @@ app.post("/agent/send", auth, async (req, res) => {
       if (bal < n) { state = "low"; return; }
       return Object.assign({}, a, { balance: bal - n, totalOut: (Number(a.totalOut) || 0) + n });
     });
-    if (state === "off" || !r.snapshot.exists()) return res.status(403).json({ ok: false, error: "حسابك مش وكيل شحن" });
-    if (state === "low") return res.status(400).json({ ok: false, error: "رصيد الوكالة مش كفاية — اطلب شحن من الإدارة" });
-    if (!r.committed) return res.status(409).json({ ok: false, error: "حاول تاني" });
+    if (state === "off" || !r.snapshot.exists()) return res.status(403).json({ ok: false, error: "حسابك ليس وكيل شحن" });
+    if (state === "low") return res.status(400).json({ ok: false, error: "رصيد الوكالة غير كافٍ — اطلب شحن من الإدارة" });
+    if (!r.committed) return res.status(409).json({ ok: false, error: "حاول مرة أخرى" });
     deducted = n;
     try {
       await db.ref("economy/wallets/" + u.uid).transaction((w) => patchWallet(w, { balance: readWallet(w).balance + n }));
@@ -2026,7 +2026,7 @@ app.post("/agent/send", auth, async (req, res) => {
 /* ===================== 🏢 وكالات المضيفين =====================
    hostAgencies/{uid}      = { active, name, balance($), totalIn, totalOut, pending, payout:{method:{account,holder}}, createdAt }
    hostMembers/{hostUid}   = { agency, joinedAt }          (مضيف واحد = وكالة واحدة)
-   hostAgencyHosts/{a}/{h} = { joinedAt, diamonds }        (diamonds = تارجت المضيف: بتزيد من الهدايا اللي بيستلمها بنسبة عادية/حظ، و m_YYYY-MM = نفس العدّاد شهرياً)
+   hostAgencyHosts/{a}/{h} = { joinedAt, diamonds }        (diamonds = تارجت المضيف: بتزيد من الهدايا الذي بيستلمها بنسبة عادية/حظ، و m_YYYY-MM = نفس العدّاد شهرياً)
    hostInvites/{h}/{a}     = { t }                         (دعوة بانتظار موافقة المضيف)
    hostAgencyLogs/{a}/*    = { type: join|exit, host, state, t }
    hostAgencyLedger/{a}/*  = { type, amount, after, note, t }
@@ -2092,11 +2092,11 @@ async function haCredit(to, total, kind, from) {
   return { d, pct };
 }
 const usd2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
-/* ---- تارجت الشهر: hostTarget/{uid}/{YYYY-MM} = { d: إجمالي المتحقق, paid: الدولارات اللي اتحولت, used: التارجت اللي اتخصم بالتحويل } ----
-   المتبقي = d - used. مبنقللش d نفسه علشان عدّاد الوكالة (m_YYYY-MM) ميرجّعش التارجت المخصوم تاني. */
+/* ---- تارجت الشهر: hostTarget/{uid}/{YYYY-MM} = { d: إجمالي المتحقق, paid: الدولارات الذي اتحولت, used: التارجت الذي خُصم بالتحويل } ----
+   المتبقي = d - used. مبنقللش d نفسه لكي عدّاد الوكالة (m_YYYY-MM) ميرجّعش التارجت المخصوم آخر. */
 const haMonth = (back) => { const x = new Date(); x.setUTCDate(1); x.setUTCMonth(x.getUTCMonth() - (back || 0)); return x.toISOString().slice(0, 7); };
 const haMaxUsd = (cfg) => cfg.salary.reduce((max, s) => Math.max(max, s.usd), 0); /* أقصى راتب في الشهر */
-/* تحويلات اتعملت قبل التحديث (من غير used): بنخصم تارجت المستوى اللي اتدفع */
+/* تحويلات اتعملت قبل التحديث (من غير used): بنخصم تارجت المستوى الذي اتدفع */
 function haUsedOf(cfg, paid, used) {
   if (used != null) return Math.max(0, Number(used) || 0);
   if (!(paid > 0)) return 0;
@@ -2109,7 +2109,7 @@ function haCalc(cfg, d, paid, used) {
   const u = haUsedOf(cfg, paid, used), left = Math.max(0, d - u), n = Math.floor(left / HA_UNIT_TARGET);
   return { used: u, left, due: n * HA_UNIT_USD, take: n * HA_UNIT_TARGET, capped: false };
 }
-/* بيزود تارجت الشهر وبيرجّع عدد الملايين الجديدة اللي اتقفلت بالإضافة دي */
+/* بيزود تارجت الشهر وبيرجّع عدد الملايين الجديدة الذي اتقفلت بالإضافة هذه */
 const haTargetAdd = async (uid, add, floor) => {
   const old = (await db.ref("hostTarget/" + uid).once("value")).val() || {};
   let before = 0;
@@ -2120,7 +2120,7 @@ const haTargetAdd = async (uid, add, floor) => {
   });
   if (!r.committed) return 0;
   const gained = Math.max(0, (Number(r.snapshot.val().d) || 0) - before);
-  /* اللي ماكمّلش مليون بيترحّل 3 شهور علشان عمولة الوكيل ماتتحرقش */
+  /* الذي ماكمّلش مليون بيترحّل 3 شهور لكي عمولة الوكيل ماتتحرقش */
   const seed = [haMonth(2), haMonth(1), haMonth()].reduce((t, m, i) => t + (i === 2 ? before : Number(old[m] && old[m].d) || 0) % HA_UNIT_TARGET, 0) % HA_UNIT_TARGET;
   let millions = 0;
   const c = await db.ref("hostCarry/" + uid).transaction((v) => {
@@ -2151,7 +2151,7 @@ async function haTargetOf(uid, cfg) {
   const all = tg.val() || {}, ag = (mem.val() || {}).agency;
   /* ماس الشهر الحالي المتسجل في الوكالة قبل التحديث */
   const floor = ag ? Number((await db.ref("hostAgencyHosts/" + ag + "/" + uid + "/m_" + haMonth()).once("value")).val()) || 0 : 0;
-  /* 🗓️ التارجت بيفضل 3 شهور (الشهر الحالي + الشهرين اللي قبله) وبيتجمع على بعضه */
+  /* 🗓️ التارجت بيفضل 3 شهور (الشهر الحالي + الشهرين الذي قبله) وبيتجمع على بعضه */
   const months = [haMonth(2), haMonth(1), haMonth()].map((m, i) => {
     const v = all[m] || {}, d = Math.max(Number(v.d) || 0, i === 2 ? floor : 0);
     const c = haCalc(cfg, d, v.paid, v.used);
@@ -2163,9 +2163,9 @@ async function haTargetOf(uid, cfg) {
 const usdOf = (v) => { const n = usd2(v); return Number.isFinite(n) && n > 0 && n <= 1e7 ? n : 0; };
 /* 🏅 شارات الأدوار (Super Admin / Agency / Host) + رسالة تهنئة تلقائية أول ما الشارة تتفعّل */
 const ROLE_CONGRATS = {
-  sa: { title: "🎉 مبروك! بقيت Super Admin 🛡️", body: "تم تعيينك سوبر أدمن، وظهرت شارة Super Admin على بروفايلك. بالتوفيق!" },
-  ag: { title: "🎉 مبروك! بقيت Agency 🏢", body: "تم تفعيل وكالتك، وظهرت شارة Agency على بروفايلك. اقبل مضيفين وابدأ شغلك!" },
-  host: { title: "🎉 مبروك! بقيت Host 🎙️", body: "تم قبولك مضيف في وكالة، وظهرت شارة Host على بروفايلك. بالتوفيق!" }
+  sa: { title: "🎉 تهانينا! بقيت Super Admin 🛡️", body: "تم تعيينك سوبر أدمن، وظهرت شارة Super Admin على بروفايلك. بالتوفيق!" },
+  ag: { title: "🎉 تهانينا! بقيت Agency 🏢", body: "تم تفعيل وكالتك، وظهرت شارة Agency على بروفايلك. اقبل مضيفين وابدأ شغلك!" },
+  host: { title: "🎉 تهانينا! بقيت Host 🎙️", body: "تم قبولك مضيف في وكالة، وظهرت شارة Host على بروفايلك. بالتوفيق!" }
 };
 async function syncRoleBadges(uid) {
   try {
@@ -2199,7 +2199,7 @@ async function haCard(uid) {
 }
 async function haOwner(req, res) {
   const a = (await db.ref("hostAgencies/" + req.uid).once("value")).val();
-  if (!a || a.active !== true) { res.status(403).json({ ok: false, error: "حسابك مش وكالة مضيفين مفعّلة" }); return null; }
+  if (!a || a.active !== true) { res.status(403).json({ ok: false, error: "حسابك ليس وكالة مضيفين مفعّلة" }); return null; }
   return a;
 }
 const haLedger = (uid, type, amount, after, note) => db.ref("hostAgencyLedger/" + uid).push({ type, amount: usd2(amount), after: usd2(after), note: note || "", t: Date.now() }).catch(() => {});
@@ -2207,7 +2207,7 @@ const haLedger = (uid, type, amount, after, note) => db.ref("hostAgencyLedger/" 
 app.post("/admin/hostAgencySet", auth, adminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const active = !(req.body && req.body.active === false);
     const name = String((req.body && req.body.name) || "").trim().slice(0, 40);
     const brief = await userBrief(u.uid);
@@ -2224,7 +2224,7 @@ app.post("/admin/hostAgencySet", auth, adminOnly, async (req, res) => {
 app.post("/admin/hostAgencyFund", auth, adminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const raw = Number(req.body && req.body.amount), n = usdOf(Math.abs(raw)); if (!n) return res.status(400).json({ ok: false, error: "اكتب مبلغ صحيح" });
     const add = raw > 0; let state = "ok";
     const r = await db.ref("hostAgencies/" + u.uid).transaction((a) => {
@@ -2234,9 +2234,9 @@ app.post("/admin/hostAgencyFund", auth, adminOnly, async (req, res) => {
       if (!add && bal < n) { state = "low"; return; }
       return Object.assign({}, a, { balance: usd2(add ? bal + n : bal - n), totalIn: usd2((Number(a.totalIn) || 0) + (add ? n : 0)) });
     });
-    if (state === "off" || !r.snapshot.exists()) return res.status(400).json({ ok: false, error: "المستخدم ده مش وكالة مضيفين مفعّلة" });
+    if (state === "off" || !r.snapshot.exists()) return res.status(400).json({ ok: false, error: "المستخدم هذا ليس وكالة مضيفين مفعّلة" });
     if (state === "low") return res.status(400).json({ ok: false, error: "رصيد الوكالة أقل من المبلغ" });
-    if (!r.committed) return res.status(409).json({ ok: false, error: "حاول تاني" });
+    if (!r.committed) return res.status(409).json({ ok: false, error: "حاول مرة أخرى" });
     const after = r.snapshot.val().balance;
     haLedger(u.uid, add ? "income" : "deduct", add ? n : -n, after, add ? "إضافة من الإدارة" : "خصم من الإدارة");
     audit({ action: add ? "hostAgencyFund" : "hostAgencyTake", adminUid: req.uid, targetUid: u.uid, note: "usd=" + n });
@@ -2261,7 +2261,7 @@ app.post("/admin/hostWithdrawSet", auth, adminOnly, async (req, res) => {
     if (!id || !["done", "rejected"].includes(status)) return res.status(400).json({ ok: false, error: "طلب غير صالح" });
     let w = null;
     const r = await db.ref("hostWithdrawals/" + id).transaction((x) => { if (x === null) return null; if (x.status !== "pending") return; w = x; return Object.assign({}, x, { status, doneAt: Date.now(), by: req.uid }); });
-    if (!r.committed || !w) return res.status(409).json({ ok: false, error: "الطلب ده اتعالج قبل كده" });
+    if (!r.committed || !w) return res.status(409).json({ ok: false, error: "الطلب هذا اتعالج قبل هكذا" });
     const amt = usd2(w.amount); let after = 0;
     const ar = await db.ref("hostAgencies/" + w.agency).transaction((a) => {
       if (!a) return a; const pend = Math.max(0, usd2((Number(a.pending) || 0) - amt));
@@ -2318,7 +2318,7 @@ app.post("/hostAgency/lookup", auth, async (req, res) => {
   try {
     if (!(await haOwner(req, res))) return;
     const u = await findUserByAny(req.body && req.body.to);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     res.json({ ok: true, user: await userBrief(u.uid) });
   } catch (e) { res.status(500).json({ ok: false, error: "تعذر البحث" }); }
 });
@@ -2327,10 +2327,10 @@ app.post("/hostAgency/invite", auth, async (req, res) => {
     const a = await haOwner(req, res); if (!a) return;
     const cfg = await haConfig();
     const u = await findUserByAny(req.body && req.body.to);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
-    if (u.uid === req.uid) return res.status(400).json({ ok: false, error: "مينفعش تدعو نفسك" });
-    if ((await db.ref("hostMembers/" + u.uid).once("value")).exists()) return res.status(400).json({ ok: false, error: "المضيف ده مرتبط بوكالة تانية بالفعل" });
-    if ((await db.ref("hostAgencies/" + u.uid + "/active").once("value")).val() === true) return res.status(400).json({ ok: false, error: "المستخدم ده وكالة مضيفين" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
+    if (u.uid === req.uid) return res.status(400).json({ ok: false, error: "لا يمكن تدعو نفسك" });
+    if ((await db.ref("hostMembers/" + u.uid).once("value")).exists()) return res.status(400).json({ ok: false, error: "المضيف هذا مرتبط بوكالة تانية بالفعل" });
+    if ((await db.ref("hostAgencies/" + u.uid + "/active").once("value")).val() === true) return res.status(400).json({ ok: false, error: "المستخدم هذا وكالة مضيفين" });
     const cnt = Object.keys((await db.ref("hostAgencyHosts/" + req.uid).once("value")).val() || {}).length + Object.keys((await db.ref("hostAgencyReq/" + req.uid).once("value")).val() || {}).length;
     if (cnt >= cfg.maxHosts) return res.status(400).json({ ok: false, error: "وصلت للحد الأقصى للمضيفين (" + cfg.maxHosts + ")" });
     const t = Date.now();
@@ -2363,7 +2363,7 @@ app.post("/hostAgency/cancelInvite", auth, async (req, res) => {
 });
 /* انضمام مضيف لوكالة (مشترك بين قبول الدعوة وموافقة الوكيل على الطلب) */
 async function haJoin(ag, host) {
-  if ((await db.ref("hostAgencies/" + host + "/active").once("value")).val() === true) return "حساب المضيف ده وكالة مضيفين";
+  if ((await db.ref("hostAgencies/" + host + "/active").once("value")).val() === true) return "حساب المضيف هذا وكالة مضيفين";
   const cfg = await haConfig();
   if (Object.keys((await db.ref("hostAgencyHosts/" + ag).once("value")).val() || {}).length >= cfg.maxHosts) return "الوكالة وصلت للحد الأقصى للمضيفين";
   let taken = false; const t = Date.now();
@@ -2383,7 +2383,7 @@ async function haJoin(ag, host) {
 app.post("/hostAgency/respond", auth, async (req, res) => {
   try {
     const ag = cleanKey(req.body && req.body.agency), accept = !!(req.body && req.body.accept);
-    if (!(await db.ref("hostInvites/" + req.uid + "/" + ag).once("value")).exists()) return res.status(404).json({ ok: false, error: "الدعوة دي مش موجودة" });
+    if (!(await db.ref("hostInvites/" + req.uid + "/" + ag).once("value")).exists()) return res.status(404).json({ ok: false, error: "الدعوة هذه ليس موجودة" });
     if (!accept) { await haClean(ag, req.uid, "rejected"); return res.json({ ok: true }); }
     const err = await haJoin(ag, req.uid);
     if (err) return res.status(400).json({ ok: false, error: err });
@@ -2396,7 +2396,7 @@ app.post("/hostAgency/approve", auth, async (req, res) => {
   try {
     if (!(await haOwner(req, res))) return;
     const h = cleanKey(req.body && req.body.host);
-    if (!(await db.ref("hostAgencyReq/" + req.uid + "/" + h).once("value")).exists()) return res.status(404).json({ ok: false, error: "الطلب ده مش موجود" });
+    if (!(await db.ref("hostAgencyReq/" + req.uid + "/" + h).once("value")).exists()) return res.status(404).json({ ok: false, error: "الطلب هذا غير موجود" });
     const err = await haJoin(req.uid, h);
     if (err) return res.status(400).json({ ok: false, error: err });
     pushToUser(h, "تمت الموافقة 🎉", "الوكالة وافقت على طلب انضمامك كمضيف.");
@@ -2466,7 +2466,7 @@ async function agList(filter) {
   list.sort((x, y) => y.targetMonth - x.targetMonth);
   return list;
 }
-/* ===== عدّاد الوكالات: كل وكالة عليها openedBy (اللي فتحها). السوبر أدمن مسؤول عن اللي فتحها هو + فريق الـ BD بتاعه ===== */
+/* ===== عدّاد الوكالات: كل وكالة عليها openedBy (الذي فتحها). السوبر أدمن مسؤول عن الذي فتحها هو + فريق الـ BD الخاص به ===== */
 const AG_Z = { active: 0, all: 0 };
 async function agOpenedCounts() {
   const all = (await db.ref("hostAgencies").once("value")).val() || {}, c = {};
@@ -2477,7 +2477,7 @@ async function agOpenedCounts() {
   });
   return c;
 }
-/* فريق السوبر أدمن = كل BD تابع له (حتى لو شارة الـ BD خلصت، الوكالات اللي فتحها تفضل عليه) */
+/* فريق السوبر أدمن = كل BD تابع له (حتى لو شارة الـ BD خلصت، الوكالات الذي فتحها تفضل عليه) */
 async function saTeamIds(sa) { return Object.keys((await db.ref("bdOwners").orderByChild("sa").equalTo(sa).once("value")).val() || {}); }
 async function saStats(sa, counts) {
   counts = counts || await agOpenedCounts();
@@ -2521,25 +2521,25 @@ app.post("/superadmin/agencyDetail", auth, superAdminOnly, async (req, res) => {
   try {
     const uid = cleanKey(req.body && req.body.uid);
     const ag = uid ? (await db.ref("hostAgencies/" + uid).once("value")).val() : null;
-    if (!ag) return res.status(404).json({ ok: false, error: "الوكالة مش موجودة" });
-    if (!(ag.openedBy === req.uid || (await saTeamIds(req.uid)).includes(ag.openedBy))) return res.status(403).json({ ok: false, error: "الوكالة دي مش من وكالاتك ولا من فريق الـ BD بتاعك" });
+    if (!ag) return res.status(404).json({ ok: false, error: "الوكالة ليس موجودة" });
+    if (!(ag.openedBy === req.uid || (await saTeamIds(req.uid)).includes(ag.openedBy))) return res.status(403).json({ ok: false, error: "الوكالة هذه ليس من وكالاتك ولا من فريق الـ BD الخاص بك" });
     res.json(Object.assign({ ok: true }, await agDetail(uid)));
   } catch (e) { console.error("[saAgencyDetail]", e); res.status(500).json({ ok: false, error: "تعذر التحميل" }); }
 });
 app.post("/superadmin/agencyOpen", auth, superAdminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const active = !(req.body && req.body.active === false), name = String((req.body && req.body.name) || "").trim().slice(0, 40);
     const was = (await db.ref("hostAgencies/" + u.uid + "/active").once("value")).val() === true;
     let agencyId = 0;
     const prev = (await db.ref("hostAgencies/" + u.uid).once("value")).val() || null, mine = new Set([req.uid].concat(await saTeamIds(req.uid)));
-    if (!active && prev && !mine.has(prev.openedBy)) return res.status(403).json({ ok: false, error: "الوكالة دي مش من وكالاتك ولا من فريق الـ BD بتاعك" });
+    if (!active && prev && !mine.has(prev.openedBy)) return res.status(403).json({ ok: false, error: "الوكالة هذه ليس من وكالاتك ولا من فريق الـ BD الخاص بك" });
     if (active) {
-      if (was) return res.status(400).json({ ok: false, error: "الوكالة مفعّلة بالفعل للمستخدم ده" });
-      if ((await db.ref("hostMembers/" + u.uid).once("value")).exists()) return res.status(400).json({ ok: false, error: "المستخدم ده مضيف في وكالة تانية" });
-      if (u.uid === req.uid) return res.status(400).json({ ok: false, error: "مينفعش تدعو نفسك" });
-      if (await haOwnerInviteExists(u.uid, req.uid)) return res.status(400).json({ ok: false, error: "الدعوة اتبعتت للمستخدم ده قبل كده وبانتظار رده" });
+      if (was) return res.status(400).json({ ok: false, error: "الوكالة مفعّلة بالفعل للمستخدم هذا" });
+      if ((await db.ref("hostMembers/" + u.uid).once("value")).exists()) return res.status(400).json({ ok: false, error: "المستخدم هذا مضيف في وكالة تانية" });
+      if (u.uid === req.uid) return res.status(400).json({ ok: false, error: "لا يمكن تدعو نفسك" });
+      if (await haOwnerInviteExists(u.uid, req.uid)) return res.status(400).json({ ok: false, error: "الدعوة اتبعتت للمستخدم هذا قبل هكذا وبانتظار رده" });
       const keep = prev && prev.openedBy && prev.openedBy !== req.uid && mine.has(prev.openedBy); /* إعادة تفعيل وكالة BD في فريقه: النسبة تفضل للـ BD */
       await haSendOwnerInvite(req.uid, "sa", u.uid, { name, credit: keep ? prev.openedBy : "", creditRole: keep ? (prev.openedByRole || "bd") : "" });
       audit({ action: "saAgencyInvite", adminUid: req.uid, targetUid: u.uid });
@@ -2563,18 +2563,18 @@ app.post("/bd/agencies", auth, bdOnly, async (req, res) => {
 app.post("/bd/agencyDetail", auth, bdOnly, async (req, res) => {
   try {
     const uid = cleanKey(req.body && req.body.uid);
-    if (!uid || (await db.ref("hostAgencies/" + uid + "/openedBy").once("value")).val() !== req.uid) return res.status(404).json({ ok: false, error: "الوكالة دي مش من وكالاتك" });
+    if (!uid || (await db.ref("hostAgencies/" + uid + "/openedBy").once("value")).val() !== req.uid) return res.status(404).json({ ok: false, error: "الوكالة هذه ليس من وكالاتك" });
     res.json(Object.assign({ ok: true }, await agDetail(uid)));
   } catch (e) { console.error("[bdAgencyDetail]", e); res.status(500).json({ ok: false, error: "تعذر التحميل" }); }
 });
 app.post("/bd/agencyInvite", auth, bdOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
-    if (u.uid === req.uid) return res.status(400).json({ ok: false, error: "مينفعش تدعو نفسك" });
-    if ((await db.ref("hostAgencies/" + u.uid + "/active").once("value")).val() === true) return res.status(400).json({ ok: false, error: "المستخدم ده عنده وكالة بالفعل" });
-    if ((await db.ref("hostMembers/" + u.uid).once("value")).exists()) return res.status(400).json({ ok: false, error: "المستخدم ده مضيف في وكالة" });
-    if (await haOwnerInviteExists(u.uid, req.uid)) return res.status(400).json({ ok: false, error: "الدعوة اتبعتت للمستخدم ده قبل كده وبانتظار رده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
+    if (u.uid === req.uid) return res.status(400).json({ ok: false, error: "لا يمكن تدعو نفسك" });
+    if ((await db.ref("hostAgencies/" + u.uid + "/active").once("value")).val() === true) return res.status(400).json({ ok: false, error: "المستخدم هذا عنده وكالة بالفعل" });
+    if ((await db.ref("hostMembers/" + u.uid).once("value")).exists()) return res.status(400).json({ ok: false, error: "المستخدم هذا مضيف في وكالة" });
+    if (await haOwnerInviteExists(u.uid, req.uid)) return res.status(400).json({ ok: false, error: "الدعوة اتبعتت للمستخدم هذا قبل هكذا وبانتظار رده" });
     await haSendOwnerInvite(req.uid, "bd", u.uid);
     audit({ action: "bdAgencyInvite", adminUid: req.uid, targetUid: u.uid });
     res.json({ ok: true, to: await userBrief(u.uid) });
@@ -2585,7 +2585,7 @@ app.post("/hostAgency/respondOwner", auth, async (req, res) => {
   try {
     const from = cleanKey(req.body && req.body.from), accept = !!(req.body && req.body.accept);
     const inv = from ? (await db.ref("hostOwnerInvites/" + req.uid + "/" + from).once("value")).val() : null;
-    if (!inv) return res.status(404).json({ ok: false, error: "الدعوة مش موجودة" });
+    if (!inv) return res.status(404).json({ ok: false, error: "الدعوة ليس موجودة" });
     const role = OWNER_ROLE_LABEL[inv.role] ? inv.role : "bd";
     const closeMsg = (f, state) => db.ref("systemMessages/" + req.uid + "/haOwn_" + f).once("value").then((m) => m.exists() ? m.ref.update({ done: state }) : null).catch(() => {});
     const clear = async () => {
@@ -2600,7 +2600,7 @@ app.post("/hostAgency/respondOwner", auth, async (req, res) => {
       pushToUser(from, "تم رفض دعوتك", "المستخدم رفض دعوة فتح الوكالة.");
       return res.json({ ok: true });
     }
-    if ((await db.ref("hostMembers/" + req.uid).once("value")).exists()) return res.status(400).json({ ok: false, error: "إنت مضيف في وكالة — اخرج منها الأول" });
+    if ((await db.ref("hostMembers/" + req.uid).once("value")).exists()) return res.status(400).json({ ok: false, error: "أنت مضيف في وكالة — اخرج منها الأول" });
     if (!(await haOwnerInviteValid(from, role))) { await clear(); await closeMsg(from, "closed"); return res.status(400).json({ ok: false, error: "الدعوة لم تعد صالحة" }); }
     if ((await db.ref("hostAgencies/" + req.uid + "/active").once("value")).val() !== true) await haOpenOwner(req.uid, inv.name || "", inv.credit || from, inv.credit ? (inv.creditRole || "bd") : role);
     await closeMsg(from, "accepted");
@@ -2626,14 +2626,14 @@ app.post("/admin/hostAgencyOverview", auth, adminOnly, async (_req, res) => {
 app.post("/admin/hostAgencyDetail", auth, adminOnly, async (req, res) => {
   try {
     const uid = cleanKey(req.body && req.body.uid);
-    if (!uid || !(await db.ref("hostAgencies/" + uid).once("value")).exists()) return res.status(404).json({ ok: false, error: "الوكالة مش موجودة" });
+    if (!uid || !(await db.ref("hostAgencies/" + uid).once("value")).exists()) return res.status(404).json({ ok: false, error: "الوكالة ليس موجودة" });
     res.json(Object.assign({ ok: true }, await agDetail(uid)));
   } catch (e) { console.error("[haDetail]", e); res.status(500).json({ ok: false, error: "تعذر التحميل" }); }
 });
 app.post("/admin/hostLeaveSet", auth, adminOnly, async (req, res) => {
   try {
     const h = cleanKey(req.body && req.body.host), approve = !!(req.body && req.body.approve);
-    if (!(await db.ref("hostLeaveReq/" + h).once("value")).exists()) return res.status(404).json({ ok: false, error: "مفيش طلب خروج للمضيف ده" });
+    if (!(await db.ref("hostLeaveReq/" + h).once("value")).exists()) return res.status(404).json({ ok: false, error: "لا يوجد طلب خروج للمضيف هذا" });
     if (approve) {
       const m = (await db.ref("hostMembers/" + h).once("value")).val();
       if (m && m.agency) await haExit(m.agency, h, "خروج بموافقة الإدارة");
@@ -2650,9 +2650,9 @@ app.post("/admin/hostLeaveSet", auth, adminOnly, async (req, res) => {
 app.post("/admin/hostKick", auth, adminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.host);
-    if (!u) return res.status(404).json({ ok: false, error: "المضيف مش موجود" });
+    if (!u) return res.status(404).json({ ok: false, error: "المضيف غير موجود" });
     const m = (await db.ref("hostMembers/" + u.uid).once("value")).val();
-    if (!m || !m.agency) return res.status(400).json({ ok: false, error: "المستخدم ده مش مضيف في وكالة" });
+    if (!m || !m.agency) return res.status(400).json({ ok: false, error: "المستخدم هذا ليس مضيف في وكالة" });
     await haExit(m.agency, u.uid, "إزالة من الإدارة");
     pushToUser(u.uid, "تمت إزالتك من الوكالة", "الإدارة أزالتك من قائمة المضيفين.");
     audit({ action: "hostKick", adminUid: req.uid, targetUid: u.uid, note: "agency=" + m.agency });
@@ -2685,7 +2685,7 @@ async function haByPublicId(v) {
 app.post("/hostAgency/find", auth, async (req, res) => {
   try {
     const c = await haByPublicId(req.body && req.body.id);
-    if (!c) return res.status(404).json({ ok: false, error: "مفيش وكالة بالـ ID ده" });
+    if (!c) return res.status(404).json({ ok: false, error: "لا يوجد وكالة بالـ ID هذا" });
     const pend = (await db.ref("hostApply/" + req.uid + "/" + c.uid).once("value")).exists();
     res.json({ ok: true, agency: c, applied: pend });
   } catch (e) { res.status(500).json({ ok: false, error: "تعذر البحث" }); }
@@ -2693,10 +2693,10 @@ app.post("/hostAgency/find", auth, async (req, res) => {
 app.post("/hostAgency/apply", auth, async (req, res) => {
   try {
     const c = await haByPublicId(req.body && req.body.id);
-    if (!c) return res.status(404).json({ ok: false, error: "مفيش وكالة بالـ ID ده" });
-    if (c.uid === req.uid) return res.status(400).json({ ok: false, error: "دي وكالتك" });
+    if (!c) return res.status(404).json({ ok: false, error: "لا يوجد وكالة بالـ ID هذا" });
+    if (c.uid === req.uid) return res.status(400).json({ ok: false, error: "هذه وكالتك" });
     if ((await db.ref("hostAgencies/" + req.uid + "/active").once("value")).val() === true) return res.status(400).json({ ok: false, error: "حسابك وكالة مضيفين" });
-    if ((await db.ref("hostMembers/" + req.uid).once("value")).exists()) return res.status(400).json({ ok: false, error: "إنت مرتبط بوكالة بالفعل" });
+    if ((await db.ref("hostMembers/" + req.uid).once("value")).exists()) return res.status(400).json({ ok: false, error: "أنت مرتبط بوكالة بالفعل" });
     const cfg = await haConfig();
     if (c.hosts >= cfg.maxHosts) return res.status(400).json({ ok: false, error: "الوكالة وصلت للحد الأقصى للمضيفين" });
     const t = Date.now();
@@ -2704,7 +2704,7 @@ app.post("/hostAgency/apply", auth, async (req, res) => {
     await db.ref().update({ ["hostApply/" + req.uid + "/" + c.uid]: { t }, ["hostAgencyReq/" + c.uid + "/" + req.uid]: { t, dir: "apply" } });
     if (!already) {
       const me = await userBrief(req.uid);
-      await db.ref("systemMessages/" + c.uid + "/haApp_" + req.uid).set({ type: "hostApply", host: req.uid, title: "طلب انضمام لوكالتك 🏢", body: (me.name || "مستخدم") + " (ID: " + (me.specialId || "") + ") عايز ينضم لوكالتك.", createdAt: t });
+      await db.ref("systemMessages/" + c.uid + "/haApp_" + req.uid).set({ type: "hostApply", host: req.uid, title: "طلب انضمام لوكالتك 🏢", body: (me.name || "مستخدم") + " (ID: " + (me.specialId || "") + ") تريد ينضم لوكالتك.", createdAt: t });
     }
     if (!already) pushToUser(c.uid, "طلب انضمام جديد 🏢", "مضيف بيطلب الانضمام لوكالتك — راجع (مراجعة الطلبات).");
     res.json({ ok: true });
@@ -2723,7 +2723,7 @@ app.post("/hostAgency/removeHost", auth, async (req, res) => {
   try {
     if (!(await haOwner(req, res))) return;
     const h = cleanKey(req.body && req.body.host);
-    if (!(await db.ref("hostAgencyHosts/" + req.uid + "/" + h).once("value")).exists()) return res.status(404).json({ ok: false, error: "المضيف ده مش في وكالتك" });
+    if (!(await db.ref("hostAgencyHosts/" + req.uid + "/" + h).once("value")).exists()) return res.status(404).json({ ok: false, error: "المضيف هذا ليس في وكالتك" });
     await haExit(req.uid, h, "إزالة من الوكالة");
     pushToUser(h, "تمت إزالتك من الوكالة", "الوكالة أزالتك من قائمة المضيفين.");
     res.json({ ok: true });
@@ -2732,7 +2732,7 @@ app.post("/hostAgency/removeHost", auth, async (req, res) => {
 app.post("/hostAgency/leave", auth, async (req, res) => {
   try {
     const m = (await db.ref("hostMembers/" + req.uid).once("value")).val();
-    if (!m) return res.status(400).json({ ok: false, error: "مش مرتبط بوكالة" });
+    if (!m) return res.status(400).json({ ok: false, error: "ليس مرتبط بوكالة" });
     await db.ref("hostLeaveReq/" + req.uid).set({ agency: m.agency, t: Date.now() });
     pushToUser(m.agency, "طلب خروج مضيف", "مضيف في وكالتك طلب الخروج، والطلب بانتظار موافقة الإدارة.");
     res.json({ ok: true, pending: true });
@@ -2759,9 +2759,9 @@ async function haTake(uid, n) {
     const bal = usd2(a.balance); if (bal < n) { state = "low"; return; }
     return Object.assign({}, a, { balance: usd2(bal - n) });
   });
-  if (state === "off" || !r.snapshot.exists()) return { err: "حسابك مش وكالة مضيفين مفعّلة" };
-  if (state === "low") return { err: "رصيد الوكالة مش كفاية" };
-  if (!r.committed) return { err: "حاول تاني" };
+  if (state === "off" || !r.snapshot.exists()) return { err: "حسابك ليس وكالة مضيفين مفعّلة" };
+  if (state === "low") return { err: "رصيد الوكالة غير كافٍ" };
+  if (!r.committed) return { err: "حاول مرة أخرى" };
   return { ok: true, after: usd2(r.snapshot.val().balance) };
 }
 const haGive = (uid, n) => db.ref("hostAgencies/" + uid).transaction((a) => a ? Object.assign({}, a, { balance: usd2((Number(a.balance) || 0) + n) }) : a).catch(() => {});
@@ -2795,9 +2795,9 @@ app.post("/hostAgency/agents", auth, async (_req, res) => {
 app.post("/hostAgency/cashout", auth, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.agent);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const agRef = db.ref("agents/" + u.uid);
-    if (((await agRef.once("value")).val() || {}).active !== true) return res.status(400).json({ ok: false, error: "المستخدم ده مش وكيل شحن مفعّل" });
+    if (((await agRef.once("value")).val() || {}).active !== true) return res.status(400).json({ ok: false, error: "المستخدم هذا ليس وكيل شحن مفعّل" });
     const cfg = await haConfig(), t = await haTargetOf(req.uid, cfg);
     const taken = [];
     const goal = Math.floor(t.breakable / HA_UNIT_TARGET) * HA_UNIT_TARGET, usdAt = (n) => usd2(n * HA_UNIT_USD / HA_UNIT_TARGET);
@@ -2817,16 +2817,16 @@ app.post("/hostAgency/cashout", auth, async (req, res) => {
       if (r.committed && take > 0) { taken.push({ ref, amt, take }); need -= take; }
     }
     const undoAll = () => Promise.all(taken.map((x) => x.ref.transaction((c) => c ? Object.assign({}, c, { paid: usd2(Math.max(0, (Number(c.paid) || 0) - x.amt)), used: Math.max(0, (Number(c.used) || 0) - x.take) }) : c)));
-    if (need > 0) { await undoAll(); return res.status(409).json({ ok: false, error: "التارجت اتغير، حاول تاني" }); }
+    if (need > 0) { await undoAll(); return res.status(409).json({ ok: false, error: "التارجت اتغير، حاول مرة أخرى" }); }
     const usd = usd2(taken.reduce((s, x) => s + x.amt, 0)), coins = Math.floor(usd * cfg.rate);
     const undo = undoAll;
-    if (!(usd > 0) || coins < 1) { await undo(); return res.status(400).json({ ok: false, error: "لسه مفيش مبلغ متاح — اقفل التارجت الأول" }); }
+    if (!(usd > 0) || coins < 1) { await undo(); return res.status(400).json({ ok: false, error: "بعد لا يوجد مبلغ متاح — أغلق التارجت الأول" }); }
     let credited = false;
     try {
       const r = await agRef.transaction((a) => a === null ? null : (a.active ? Object.assign({}, a, { balance: (Number(a.balance) || 0) + coins, totalIn: (Number(a.totalIn) || 0) + coins }) : undefined));
       credited = r.committed && r.snapshot.exists();
     } finally { if (!credited) await undo(); }
-    if (!credited) return res.status(409).json({ ok: false, error: "تعذر التحويل، حاول تاني" });
+    if (!credited) return res.status(409).json({ ok: false, error: "تعذر التحويل، حاول مرة أخرى" });
     const me = await userBrief(req.uid), now = Date.now();
     const wa = String((req.body && req.body.whatsapp) || "").replace(/[^0-9+]/g, "").slice(0, 20);
     const body = (me.name || "مستخدم") + " (ID: " + (me.specialId || "") + ") حوّلك " + nf(coins) + " عملة على رصيد وكالتك. ابعتله $" + usd + (wa ? " على واتساب: " + wa : "") + ".";
@@ -2868,10 +2868,10 @@ app.post("/hostAgency/breakTarget", auth, async (req, res) => {
       });
       if (r.committed && take > 0) { taken.push({ ref, take }); need -= take; }
     }
-    if (need > 0) { await undo(); return res.status(409).json({ ok: false, error: "التارجت اتغير، حاول تاني" }); }
+    if (need > 0) { await undo(); return res.status(409).json({ ok: false, error: "التارجت اتغير، حاول مرة أخرى" }); }
     const coins = Math.floor(want * HA_BREAK_PCT / 100);
     const w = await db.ref("economy/wallets/" + req.uid).transaction((x) => patchWallet(x, { balance: readWallet(x).balance + coins }));
-    if (!w.committed) { await undo(); return res.status(409).json({ ok: false, error: "تعذر الفك، حاول تاني" }); }
+    if (!w.committed) { await undo(); return res.status(409).json({ ok: false, error: "تعذر الفك، حاول مرة أخرى" }); }
     db.ref("economy/transactions").push({ type: "target_break", uid: req.uid, target: want, coins, t: Date.now() }).catch(() => {});
     res.json({ ok: true, target: want, coins });
   } catch (e) {
@@ -2886,11 +2886,11 @@ app.post("/hostAgency/toAgent", auth, async (req, res) => {
     let to = req.uid;
     if (req.body && req.body.agent) {
       const u = await findUserByAny(req.body.agent);
-      if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+      if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
       to = u.uid;
     }
     const agRef = db.ref("agents/" + to);
-    if (((await agRef.once("value")).val() || {}).active !== true) return res.status(400).json({ ok: false, error: to === req.uid ? "حسابك مش وكيل شحن مفعّل" : "المستخدم ده مش وكيل شحن مفعّل" });
+    if (((await agRef.once("value")).val() || {}).active !== true) return res.status(400).json({ ok: false, error: to === req.uid ? "حسابك ليس وكيل شحن مفعّل" : "المستخدم هذا ليس وكيل شحن مفعّل" });
     const cfg = await haConfig(), n = usdOf(req.body && req.body.usd), coins = Math.floor(n * cfg.rate);
     if (!n || coins < 1) return res.status(400).json({ ok: false, error: "اكتب مبلغ صحيح" });
     const t = await haTake(req.uid, n); if (!t.ok) return res.status(400).json({ ok: false, error: t.err });
@@ -2899,7 +2899,7 @@ app.post("/hostAgency/toAgent", auth, async (req, res) => {
       const r = await agRef.transaction((a) => a === null ? null : (a.active ? Object.assign({}, a, { balance: (Number(a.balance) || 0) + coins, totalIn: (Number(a.totalIn) || 0) + coins }) : undefined));
       credited = r.committed && r.snapshot.exists();
     } finally { if (!credited) await haGive(req.uid, n); }
-    if (!credited) return res.status(409).json({ ok: false, error: "تعذر التحويل، حاول تاني" });
+    if (!credited) return res.status(409).json({ ok: false, error: "تعذر التحويل، حاول مرة أخرى" });
     const now = Date.now(), me = await userBrief(req.uid).catch(() => ({}));
     haLedger(req.uid, "toAgent", -n, t.after, "تحويل لوكيل شحن (" + nf(coins) + " عملة)");
     db.ref("agentLogs/" + to).push({ type: "fund", amount: coins, by: "hostAgency", from: req.uid, fromName: me.name || "", fromSid: me.specialId || "", usd: n, t: now }).catch(() => {});
@@ -2938,10 +2938,10 @@ app.post("/hostAgency/withdraw", auth, async (req, res) => {
 /* ===================== 🛡️ السوبر أدمن + فريق BD =====================
    superAdmins/{uid}=true + users/{uid}/isSuperAdmin      (الأدمن بيعيّنه)
    superAdminStock/{sa}/frames|entrances/{id} = عنصر + days  (الأدمن بيبعته لرصيد السوبر أدمن ويحدد مدة الصلاحية بالأيام، 0 = دائم)
-   superAdminGrants/{id} = سجل كل إرسال من سوبر أدمن لمستخدم (عشان الأدمن يسحبه)
+   superAdminGrants/{id} = سجل كل إرسال من سوبر أدمن لمستخدم (لكي الأدمن يسحبه)
    bdBadges/{uid}=true + users/{uid}/isBD + bdOwners/{uid}={sa,t}   (BD تابع لسوبر أدمن واحد)
    كله بيكتبه السيرفر فقط. */
-/* صاحب المتجر: سوبر أدمن أو BD شارته لسه شغالة */
+/* صاحب المتجر: سوبر أدمن أو BD شارته بعد شغالة */
 async function canStore(uid) { return (await isSuperAdminUid(uid)) || bdActive((await db.ref("bdBadges/" + uid).once("value")).val()); }
 function storeOnly(req, res, next) {
   canStore(req.uid).then((ok) => ok ? next() : res.status(403).json({ ok: false, error: "للسوبر أدمن و BD فقط" }))
@@ -2979,7 +2979,7 @@ async function revokeBdFrame(uid) {
   if ((await ref.once("value")).exists()) await ref.update({ revoked: true, revokedAt: Date.now() });
 }
 async function isSuperAdminUid(uid) { return (await db.ref("superAdmins/" + uid).once("value")).val() === true; }
-/* يسحب عنصر منحه سوبر أدمن من حساب المستخدم (فقط لو لسه مصدره السوبر أدمن) */
+/* يسحب عنصر منحه سوبر أدمن من حساب المستخدم (فقط لو بعد مصدره السوبر أدمن) */
 async function revokeGrantFromUser(g) {
   const k = SA_KIND[g.type]; if (!k) return false;
   const ref = db.ref("users/" + g.to + k.own + g.itemId);
@@ -2994,7 +2994,7 @@ async function revokeGrantFromUser(g) {
 app.post("/admin/superAdminSet", auth, adminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const active = !(req.body && req.body.active === false);
     await db.ref("superAdmins/" + u.uid).set(active ? true : null);
     await db.ref("users/" + u.uid + "/isSuperAdmin").set(active);
@@ -3023,7 +3023,7 @@ app.post("/admin/superAdminList", auth, adminOnly, async (_req, res) => {
 app.post("/admin/superAdminDetail", auth, adminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u || !(await canStore(u.uid))) return res.status(404).json({ ok: false, error: "ده مش سوبر أدمن ولا BD" });
+    if (!u || !(await canStore(u.uid))) return res.status(404).json({ ok: false, error: "هذا ليس سوبر أدمن ولا BD" });
     const st = await storeOf(u.uid);
     const own = await activeBdOwners((await db.ref("bdOwners").orderByChild("sa").equalTo(u.uid).once("value")).val());
     const cnt = await agOpenedCounts();
@@ -3033,7 +3033,7 @@ app.post("/admin/superAdminDetail", auth, adminOnly, async (req, res) => {
     res.json({ ok: true, agStats: await saStats(u.uid, cnt), sa: await userBrief(u.uid), frames: stockList(st.frames).map((x) => x.shared ? Object.assign(x, { name: x.name + " 🌐" }) : x), entrances: stockList(st.entrances).map((x) => x.shared ? Object.assign(x, { name: x.name + " 🌐" }) : x), team, grants });
   } catch (e) { console.error("[superAdminDetail]", e); res.status(500).json({ ok: false, error: "تعذر التحميل" }); }
 });
-/* الأدمن يبعت إطار/دخولية لرصيد السوبر أدمن ويحدد مدة الصلاحية (أيام، 0 = دائم) */
+/* الأدمن يرسل إطار/دخولية لرصيد السوبر أدمن ويحدد مدة الصلاحية (أيام، 0 = دائم) */
 app.post("/admin/superAdminStockSet", auth, adminOnly, async (req, res) => {
   try {
     /* all = لكل السوبر أدمن المتعينين */
@@ -3043,7 +3043,7 @@ app.post("/admin/superAdminStockSet", auth, adminOnly, async (req, res) => {
       targets = [SHARED];
     } else {
       u = await findUserByAny(req.body && req.body.user);
-      if (!u || !(await canStore(u.uid))) return res.status(404).json({ ok: false, error: "ده مش سوبر أدمن ولا BD" });
+      if (!u || !(await canStore(u.uid))) return res.status(404).json({ ok: false, error: "هذا ليس سوبر أدمن ولا BD" });
       targets = [u.uid];
     }
     const k = SA_KIND[String(req.body && req.body.type)]; if (!k) return res.status(400).json({ ok: false, error: "النوع غير صحيح" });
@@ -3053,7 +3053,7 @@ app.post("/admin/superAdminStockSet", auth, adminOnly, async (req, res) => {
     /* من رابط مباشر: نفس الرابط = نفس العنصر */
     const itemId = link ? "lk_" + crypto.createHash("sha1").update(link).digest("hex").slice(0, 16) : cleanKey(String(b.itemId || ""));
     const c = link ? { name: String(b.name || "").trim().slice(0, 40), imageUrl: link, soundUrl } : (itemId ? (await db.ref(k.catalog + itemId).once("value")).val() : null);
-    if (!c || !c.imageUrl) return res.status(404).json({ ok: false, error: "العنصر مش موجود في المكتبة" });
+    if (!c || !c.imageUrl) return res.status(404).json({ ok: false, error: "العنصر غير موجود في المكتبة" });
     const item = { id: itemId, name: String(c.name || k.label), imageUrl: String(c.imageUrl), days: saDays(req.body && req.body.days), addedAt: Date.now() };
     if (k.stock === "entrances") { item.soundUrl = String(c.soundUrl || ""); item.durationSec = Math.min(10, Math.max(3, Math.round(Number(c.durationSec) || 5))); }
     await Promise.all(targets.map((id) => db.ref("superAdminStock/" + id + "/" + k.stock + "/" + itemId).set(item)));
@@ -3065,7 +3065,7 @@ app.post("/admin/superAdminStockSet", auth, adminOnly, async (req, res) => {
 app.post("/admin/superAdminStockRemove", auth, adminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const k = SA_KIND[String(req.body && req.body.type)]; if (!k) return res.status(400).json({ ok: false, error: "النوع غير صحيح" });
     const itemId = cleanKey(String((req.body && req.body.itemId) || ""));
     await db.ref("superAdminStock/" + u.uid + "/" + k.stock + "/" + itemId).remove();
@@ -3074,7 +3074,7 @@ app.post("/admin/superAdminStockRemove", auth, adminOnly, async (req, res) => {
     res.json({ ok: true });
   } catch (e) { console.error("[saStockRemove]", e); res.status(500).json({ ok: false, error: "تعذر التنفيذ" }); }
 });
-/* ينقل اللي في متاجر السوبر أدمن الحاليين للمتجر الموحد */
+/* ينقل الذي في متاجر السوبر أدمن الحاليين للمتجر الموحد */
 app.post("/admin/superAdminStockMerge", auth, adminOnly, async (req, res) => {
   try {
     let count = 0;
@@ -3094,7 +3094,7 @@ app.post("/admin/superAdminStockMerge", auth, adminOnly, async (req, res) => {
     res.json({ ok: true, count });
   } catch (e) { console.error("[saStockMerge]", e); res.status(500).json({ ok: false, error: "تعذر التنفيذ" }); }
 });
-/* كل الإطارات/الدخوليات اللي اتبعتت من لوحة (gm مدير عام | sa سوبر أدمن | bd موظف BD) — الأدمن يسحبها من المستخدم */
+/* كل الإطارات/الدخوليات الذي اتبعتت من لوحة (gm مدير عام | sa سوبر أدمن | bd موظف BD) — الأدمن يسحبها من المستخدم */
 app.post("/admin/staffGrants", auth, adminOnly, async (req, res) => {
   try {
     const role = ["gm", "sa", "bd"].includes(req.body && req.body.role) ? req.body.role : "sa";
@@ -3110,8 +3110,8 @@ app.post("/admin/superAdminRevoke", auth, adminOnly, async (req, res) => {
   try {
     const id = cleanKey(String((req.body && req.body.grantId) || ""));
     const ref = db.ref("superAdminGrants/" + id), g = id ? (await ref.once("value")).val() : null;
-    if (!g) return res.status(404).json({ ok: false, error: "السجل مش موجود" });
-    if (g.revoked) return res.status(409).json({ ok: false, error: "اتسحب قبل كده" });
+    if (!g) return res.status(404).json({ ok: false, error: "السجل غير موجود" });
+    if (g.revoked) return res.status(409).json({ ok: false, error: "اتسحب قبل هكذا" });
     const removed = await revokeGrantFromUser(g);
     await ref.update({ revoked: true, revokedAt: Date.now() });
     audit({ action: "superAdminRevoke", adminUid: req.uid, targetUid: g.to, note: g.name });
@@ -3130,7 +3130,7 @@ app.post("/admin/bdList", auth, adminOnly, async (_req, res) => {
 app.post("/admin/bdRemove", auth, adminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     await db.ref("bdBadges/" + u.uid).set(null); await db.ref("bdOwners/" + u.uid).set(null); await db.ref("users/" + u.uid + "/isBD").set(false);
     await revokeBdFrame(u.uid);
     audit({ action: "bdRemove", adminUid: req.uid, targetUid: u.uid });
@@ -3138,7 +3138,7 @@ app.post("/admin/bdRemove", auth, adminOnly, async (req, res) => {
   } catch (e) { console.error("[bdRemove]", e); res.status(500).json({ ok: false, error: "تعذر التنفيذ" }); }
 });
 
-/* ---- جانب السوبر أدمن: يبعت من رصيده بس ---- */
+/* ---- جانب السوبر أدمن: يرسل من رصيده بس ---- */
 app.post("/superadmin/me", auth, storeOnly, async (req, res) => {
   try {
     const st = await storeOf(req.uid);
@@ -3151,7 +3151,7 @@ app.post("/superadmin/me", auth, storeOnly, async (req, res) => {
 app.post("/superadmin/lookup", auth, storeOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.to);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const bd = bdActive((await db.ref("bdBadges/" + u.uid).once("value")).val());
     res.json({ ok: true, user: Object.assign(await userBrief(u.uid), { bd }) });
   } catch (e) { res.status(500).json({ ok: false, error: "تعذر البحث" }); }
@@ -3160,10 +3160,10 @@ async function superSend(req, res, type) {
   try {
     const k = SA_KIND[type];
     const u = await findUserByAny(req.body && req.body.to);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const itemId = cleanKey(String((req.body && (req.body.itemId || req.body.frameId || req.body.entranceId)) || ""));
     const it = itemId ? ((await storeOf(req.uid))[k.stock] || {})[itemId] : null;
-    if (!it || !it.imageUrl) return res.status(404).json({ ok: false, error: "العنصر ده مش في رصيدك" });
+    if (!it || !it.imageUrl) return res.status(404).json({ ok: false, error: "العنصر هذا ليس في رصيدك" });
     const expiresAt = saExpiry(it.days), now = Date.now();
     const item = { id: itemId, name: String(it.name || k.label), imageUrl: String(it.imageUrl) };
     if (type === "entrance") { item.soundUrl = String(it.soundUrl || ""); item.durationSec = Number(it.durationSec) || 5; }
@@ -3179,14 +3179,14 @@ async function superSend(req, res, type) {
 }
 app.post("/superadmin/sendFrame", auth, storeOnly, (req, res) => superSend(req, res, "frame"));
 app.post("/superadmin/sendEntrance", auth, storeOnly, (req, res) => superSend(req, res, "entrance"));
-/* تفعيل / إلغاء BD — الـ BD بيتبع السوبر أدمن اللي فعّله (فريقه) */
+/* تفعيل / إلغاء BD — الـ BD بيتبع السوبر أدمن الذي فعّله (فريقه) */
 app.post("/superadmin/setBD", auth, superAdminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.to);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const active = !(req.body && req.body.active === false);
     const owner = (await db.ref("bdOwners/" + u.uid).once("value")).val();
-    if (owner && owner.sa !== req.uid && bdActive((await db.ref("bdBadges/" + u.uid).once("value")).val())) return res.status(403).json({ ok: false, error: "ده BD تابع لسوبر أدمن تاني" });
+    if (owner && owner.sa !== req.uid && bdActive((await db.ref("bdBadges/" + u.uid).once("value")).val())) return res.status(403).json({ ok: false, error: "هذا BD تابع لسوبر أدمن آخر" });
     if (active) {
       const now = Date.now(), expiresAt = saExpiry(BD_DAYS), k = SA_KIND.frame;
       await db.ref("bdOwners/" + u.uid).set({ sa: req.uid, t: now });
@@ -3212,9 +3212,9 @@ app.post("/superadmin/setBD", auth, superAdminOnly, async (req, res) => {
    generalManagers/{uid}=true + users/{uid}/isGM + gmBadges/{uid}=true   (المالك بيعيّنه من لوحة التحكم ← 🏛️ المدير العام)
    gmRequests/{id} = { kind: "agent"|"hostAgency", target, badge?, name?, by, status: pending|approved|rejected|cancelled, t, decidedAt?, decidedBy?, coins?, reason? }
    gmPending/{kind}_{target} = id   (يمنع طلبين معلّقين لنفس المستخدم)    gmUserRequests/{gm}/{id} = t
-   - المدير العام: يبعت إطار/دخولية من مكتبة التطبيق بالـ ID (بمدة اختيارية)، ويطلب فتح وكالة مضيفين أو وكالة شحن.
-   - الطلب مبيتنفذش إلا لما المالك يوافق عليه من لوحة التحكم، والمالك هو اللي بينزّل العملات للوكيل وقت الموافقة.
-   - المالك كمان بيعيّن سوبر أدمن (admin/superAdminSet) وBD تحت أي سوبر أدمن (admin/bdSet).
+   - المدير العام: يرسل إطار/دخولية من مكتبة التطبيق بالـ ID (بمدة اختيارية)، ويطلب فتح وكالة مضيفين أو وكالة شحن.
+   - الطلب مبيتنفذش إلا لما المالك يوافق عليه من لوحة التحكم، والمالك هو الذي بينزّل العملات للوكيل وقت الموافقة.
+   - المالك أيضاً بيعيّن سوبر أدمن (admin/superAdminSet) وBD تحت أي سوبر أدمن (admin/bdSet).
    ===================================================================== */
 async function isGmUid(uid) { return (await db.ref("generalManagers/" + uid).once("value")).val() === true; }
 function gmOnly(req, res, next) {
@@ -3227,7 +3227,7 @@ const gmClean = (s, n) => String(s == null ? "" : s).trim().slice(0, n);
 app.post("/admin/gmSet", auth, adminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const active = !(req.body && req.body.active === false);
     await db.ref().update({ ["generalManagers/" + u.uid]: active ? true : null, ["users/" + u.uid + "/isGM"]: active, ["gmBadges/" + u.uid]: active ? true : null });
     if (active) pushToUser(u.uid, "تم تعيينك مدير عام 🏛️", "افتح حسابك ← لوحة المدير العام.");
@@ -3264,7 +3264,7 @@ app.post("/admin/gmDecide", auth, adminOnly, async (req, res) => {
   const ref = db.ref("gmRequests/" + id);
   try {
     const tr = await ref.transaction((cur) => (!cur || cur.status !== "pending") ? undefined : Object.assign({}, cur, { status: "processing" }));
-    if (!tr.committed) return res.status(409).json({ ok: false, error: "الطلب مش موجود أو اتراجع عليه قبل كده" });
+    if (!tr.committed) return res.status(409).json({ ok: false, error: "الطلب غير موجود أو اتراجع عليه قبل هكذا" });
     const r = tr.snapshot.val(), now = Date.now(), label = GM_KINDS[r.kind] || "وكالة";
     const release = () => db.ref("gmPending/" + r.kind + "_" + r.target).remove().catch(() => {});
     if (!approve) {
@@ -3286,10 +3286,10 @@ app.post("/admin/gmDecide", auth, adminOnly, async (req, res) => {
           await db.ref("agents/" + r.target).transaction((a) => a === null ? null : Object.assign({}, a, { balance: Math.max(0, Number(a.balance) || 0) + coins, totalIn: (Number(a.totalIn) || 0) + coins }));
           db.ref("agentLogs/" + r.target).push({ type: "fund", amount: coins, by: req.uid, via: "gm", t: now }).catch(() => {});
         }
-        pushToUser(r.target, "تم تفعيلك وكيل شحن 💳", coins ? "اتضاف لرصيد الوكالة " + coins + " عملة." : "افتح حسابك ← وكيل الشحن.");
+        pushToUser(r.target, "تم تفعيلك وكيل شحن 💳", coins ? "أُضيف لرصيد الوكالة " + coins + " عملة." : "افتح حسابك ← وكيل الشحن.");
       } else if (r.kind === "hostAgency") {
-        if ((await db.ref("hostMembers/" + r.target).once("value")).exists()) { await ref.update({ status: "pending" }); return res.status(400).json({ ok: false, error: "المستخدم ده مضيف في وكالة تانية" }); }
-        if ((await db.ref("hostAgencies/" + r.target + "/active").once("value")).val() === true) { await ref.update({ status: "pending" }); return res.status(400).json({ ok: false, error: "المستخدم ده عنده وكالة مضيفين بالفعل" }); }
+        if ((await db.ref("hostMembers/" + r.target).once("value")).exists()) { await ref.update({ status: "pending" }); return res.status(400).json({ ok: false, error: "المستخدم هذا مضيف في وكالة تانية" }); }
+        if ((await db.ref("hostAgencies/" + r.target + "/active").once("value")).val() === true) { await ref.update({ status: "pending" }); return res.status(400).json({ ok: false, error: "المستخدم هذا عنده وكالة مضيفين بالفعل" }); }
         /* بعد موافقة المالك: بتتبعت دعوة للمستخدم في رسائل النظام، والوكالة بتتفتح لما يقبلها */
         await haSendOwnerInvite(r.by, "gm", r.target, { name: r.name || "" });
       } else { await ref.update({ status: "pending" }); return res.status(400).json({ ok: false, error: "نوع الطلب غير معروف" }); }
@@ -3323,13 +3323,13 @@ async function bdApply(uid, saUid, active) {
 app.post("/admin/bdSet", auth, adminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const active = !(req.body && req.body.active === false);
     let sa = null;
     if (active) {
       sa = await findUserByAny(req.body && req.body.sa);
-      if (!sa || !(await isSuperAdminUid(sa.uid))) return res.status(400).json({ ok: false, error: "اكتب ID سوبر أدمن معيّن عشان الـ BD يتبعه" });
-      if (sa.uid === u.uid) return res.status(400).json({ ok: false, error: "السوبر أدمن مينفعش يكون BD لنفسه" });
+      if (!sa || !(await isSuperAdminUid(sa.uid))) return res.status(400).json({ ok: false, error: "اكتب ID سوبر أدمن معيّن لكي الـ BD يتبعه" });
+      if (sa.uid === u.uid) return res.status(400).json({ ok: false, error: "السوبر أدمن لا يمكن يكون BD لنفسه" });
     }
     await bdApply(u.uid, sa ? sa.uid : "", active);
     audit({ action: active ? "adminBdOn" : "adminBdOff", adminUid: req.uid, targetUid: u.uid, note: sa ? "sa=" + sa.uid : "" });
@@ -3374,12 +3374,12 @@ app.post("/admin/orgReport", auth, adminOnly, async (_req, res) => {
 app.post("/admin/specialIdSet", auth, adminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user), nid = String((req.body && req.body.newId) || "").trim();
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     if (!/^\d{3,10}$/.test(nid)) return res.status(400).json({ ok: false, error: "الـ ID لازم يكون أرقام بس (من 3 لـ 10 أرقام)" });
     for (const node of ["users", "publicProfiles"]) for (const v of [nid, Number(nid)]) {
       const hit = (await db.ref(node).orderByChild("specialId").equalTo(v).limitToFirst(3).once("value")).val() || {};
       const other = Object.keys(hit).find((k) => k !== u.uid);
-      if (other) return res.status(400).json({ ok: false, error: "الـ ID ده مستخدم عند: " + ((hit[other] && hit[other].name) || other) });
+      if (other) return res.status(400).json({ ok: false, error: "الـ ID هذا مستخدم عند: " + ((hit[other] && hit[other].name) || other) });
     }
     const old = (await userBrief(u.uid)).specialId;
     await db.ref().update({ ["users/" + u.uid + "/specialId"]: nid, ["publicProfiles/" + u.uid + "/specialId"]: nid });
@@ -3422,7 +3422,7 @@ app.post("/admin/fixDuplicateIds", auth, adminOnly, async (req, res) => {
   } catch (e) { console.error("[fixDuplicateIds]", e); res.status(500).json({ ok: false, error: "تعذر تنفيذ العملية" }); }
 });
 /* 🗑️ حذف الحساب نهائياً (من الإعدادات ← الحساب). بيمسح بيانات المستخدم وبيحذف حساب الدخول.
-   بيسيب: الحظر (bans / الأجهزة) عشان محدش يهرب من حظر بحذف حسابه. */
+   بيسيب: الحظر (bans / الأجهزة) لكي محدش يهرب من حظر بحذف حسابه. */
 app.post("/deleteAccount", auth, async (req, res) => {
   const uid = req.uid;
   try {
@@ -3432,7 +3432,7 @@ app.post("/deleteAccount", auth, async (req, res) => {
     const ag = (await db.ref("agents/" + uid).once("value")).val();
     if (u.isAgent === true || (ag && ag.active === true)) return res.status(403).json({ ok: false, error: "حسابك وكيل شحن — اطلب من الإدارة إلغاء الوكالة الأول" });
     const up = {};
-    /* الغرف اللي يملكها + خلفياتها */
+    /* الغرف الذي يملكها + خلفياتها */
     const rooms = (await db.ref("rooms").orderByChild("owner").equalTo(uid).once("value")).val() || {};
     Object.keys(rooms).forEach((rid) => { up["rooms/" + rid] = null; up["roomBackgrounds/" + rid] = null; });
     /* طلبات خلفية معلّقة */
@@ -3448,12 +3448,12 @@ app.post("/deleteAccount", auth, async (req, res) => {
     try { await admin.auth().deleteUser(uid); } catch (e) { if (!e || e.code !== "auth/user-not-found") throw e; }
     audit({ action: "deleteAccount", adminUid: uid, targetUid: uid, note: String(u.name || "") });
     res.json({ ok: true });
-  } catch (e) { console.error("[deleteAccount]", e); res.status(500).json({ ok: false, error: "تعذر حذف الحساب — حاول تاني" }); }
+  } catch (e) { console.error("[deleteAccount]", e); res.status(500).json({ ok: false, error: "تعذر حذف الحساب — حاول مرة أخرى" }); }
 });
-/* 🆔 تعبئة الـ IDs الناقصة: بيصلّح المستخدمين اللي ظاهرلهم «—» (ID مش موجود في publicProfiles أو مش متسجّل خالص).
-   - عنده ID في users بس مش في publicProfiles → ينسخه
-   - عنده ID في publicProfiles بس مش في users → ينسخه
-   - مفيش ID خالص → ياخد رقم جديد من العداد
+/* 🆔 تعبئة الـ IDs الناقصة: بيصلّح المستخدمين الذي ظاهرلهم «—» (ID غير موجود في publicProfiles أو ليس متسجّل خالص).
+   - عنده ID في users بس ليس في publicProfiles → ينسخه
+   - عنده ID في publicProfiles بس ليس في users → ينسخه
+   - لا يوجد ID خالص → ياخد رقم جديد من العداد
    dryRun=true (الافتراضي) للمعاينة بس */
 app.post("/admin/fillMissingIds", auth, adminOnly, async (req, res) => {
   try {
@@ -3494,11 +3494,11 @@ app.post("/admin/fillMissingIds", auth, adminOnly, async (req, res) => {
     res.json({ ok: true, fixed: out.length, summary, items: out.slice(0, 60) });
   } catch (e) { console.error("[fillMissingIds]", e); res.status(500).json({ ok: false, error: "تعذر تنفيذ العملية" }); }
 });
-/* 🏅 الأدمن يبعت / يشيل شارة (Super Admin | Agency | Host) يدوي لأي مستخدم — بتفضل حتى لو الدور الفعلي اتغيّر */
+/* 🏅 الأدمن يرسل / يشيل شارة (Super Admin | Agency | Host) يدوي لأي مستخدم — بتفضل حتى لو الدور الفعلي اتغيّر */
 app.post("/admin/roleBadgeSet", auth, adminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user), k = String((req.body && req.body.key) || "");
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     if (!ROLE_CONGRATS[k]) return res.status(400).json({ ok: false, error: "نوع الشارة غلط" });
     const active = !(req.body && req.body.active === false);
     await db.ref("roleBadgeGrants/" + u.uid + "/" + k).set(active ? true : null);
@@ -3518,17 +3518,17 @@ app.post("/admin/syncRoleBadges", auth, adminOnly, async (_req, res) => {
     res.json({ ok: true, count: Object.keys(upd).length });
   } catch (e) { console.error("[syncRoleBadges]", e); res.status(500).json({ ok: false, error: "تعذر التنفيذ" }); }
 });
-/* وكالات اللي فتحها شخص معيّن (BD / سوبر أدمن / مدير عام) */
+/* وكالات الذي فتحها شخص معيّن (BD / سوبر أدمن / مدير عام) */
 app.post("/admin/orgAgencies", auth, adminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const d = await orgData(), list = (d.by[u.uid] || []).slice().sort((a, b) => Number(b.active) - Number(a.active) || b.month - a.month);
     const out = await Promise.all(list.map(async (a) => Object.assign({}, await userBrief(a.uid), a)));
     res.json({ ok: true, owner: await userBrief(u.uid), stats: d.stat(list), agencies: out });
   } catch (e) { console.error("[orgAgencies]", e); res.status(500).json({ ok: false, error: "تعذر التحميل" }); }
 });
-/* الهيكل الإداري: مدير عام ← سوبر أدمن ← BD ← الوكالات اللي فتحها كل واحد */
+/* الهيكل الإداري: مدير عام ← سوبر أدمن ← BD ← الوكالات الذي فتحها كل واحد */
 app.post("/admin/staffTree", auth, adminOnly, async (_req, res) => {
   try {
     const gmAll = (await db.ref("generalManagers").once("value")).val() || {};
@@ -3571,7 +3571,7 @@ app.post("/gm/me", auth, gmOnly, async (req, res) => {
 app.post("/gm/lookup", auth, gmOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.to);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const [ag, ha, hm] = await Promise.all([db.ref("agents/" + u.uid + "/active").once("value"), db.ref("hostAgencies/" + u.uid + "/active").once("value"), db.ref("hostMembers/" + u.uid).once("value")]);
     res.json({ ok: true, user: Object.assign(await userBrief(u.uid), { isAgent: ag.val() === true, hasAgency: ha.val() === true, isHost: hm.exists(), isSuperAdmin: await isSuperAdminUid(u.uid), isBD: bdActive((await db.ref("bdBadges/" + u.uid).once("value")).val()) }) });
   } catch (e) { res.status(500).json({ ok: false, error: "تعذر البحث" }); }
@@ -3580,10 +3580,10 @@ async function gmSend(req, res, type) {
   try {
     const k = SA_KIND[type];
     const u = await findUserByAny(req.body && req.body.to);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const itemId = cleanKey(String((req.body && req.body.itemId) || ""));
     const c = itemId ? (await db.ref(k.catalog + itemId).once("value")).val() : null;
-    if (!c || !c.imageUrl || c.active === false) return res.status(404).json({ ok: false, error: "العنصر مش موجود في المكتبة" });
+    if (!c || !c.imageUrl || c.active === false) return res.status(404).json({ ok: false, error: "العنصر غير موجود في المكتبة" });
     const days = Math.min(365, saDays(req.body && req.body.days)), expiresAt = saExpiry(days), now = Date.now();
     const item = { id: itemId, name: String(c.name || k.label), imageUrl: String(c.imageUrl) };
     if (type === "entrance") { item.soundUrl = String(c.soundUrl || ""); item.durationSec = Math.min(10, Math.max(3, Math.round(Number(c.durationSec) || 5))); }
@@ -3602,7 +3602,7 @@ app.post("/gm/sendEntrance", auth, gmOnly, (req, res) => gmSend(req, res, "entra
 async function gmMakeRequest(req, res, kind, target, extra) {
   const id = db.ref("gmRequests").push().key, now = Date.now(), lockRef = db.ref("gmPending/" + kind + "_" + target);
   const lock = await lockRef.transaction((c) => c ? undefined : id);
-  if (!lock.committed) return res.status(409).json({ ok: false, error: "فيه طلب معلّق بالفعل للمستخدم ده" });
+  if (!lock.committed) return res.status(409).json({ ok: false, error: "فيه طلب معلّق بالفعل للمستخدم هذا" });
   try {
     await db.ref("gmRequests/" + id).set(Object.assign({ kind, target, by: req.uid, status: "pending", t: now }, extra));
     await db.ref("gmUserRequests/" + req.uid + "/" + id).set(now);
@@ -3613,8 +3613,8 @@ async function gmMakeRequest(req, res, kind, target, extra) {
 app.post("/gm/requestAgent", auth, gmOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
-    if ((await db.ref("agents/" + u.uid + "/active").once("value")).val() === true) return res.status(400).json({ ok: false, error: "المستخدم ده وكيل شحن بالفعل" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
+    if ((await db.ref("agents/" + u.uid + "/active").once("value")).val() === true) return res.status(400).json({ ok: false, error: "المستخدم هذا وكيل شحن بالفعل" });
     const badge = AGENT_BADGES.includes(req.body && req.body.badge) ? req.body.badge : "seller";
     await gmMakeRequest(req, res, "agent", u.uid, { badge });
   } catch (e) { console.error("[gmRequestAgent]", e); if (!res.headersSent) res.status(500).json({ ok: false, error: "تعذر إرسال الطلب" }); }
@@ -3624,9 +3624,9 @@ app.post("/gm/vipSet", auth, gmOnly, (req, res) => { req.gm = true; return vipSe
 app.post("/gm/requestHostAgency", auth, gmOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
-    if ((await db.ref("hostAgencies/" + u.uid + "/active").once("value")).val() === true) return res.status(400).json({ ok: false, error: "المستخدم ده عنده وكالة مضيفين بالفعل" });
-    if ((await db.ref("hostMembers/" + u.uid).once("value")).exists()) return res.status(400).json({ ok: false, error: "المستخدم ده مضيف في وكالة تانية" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
+    if ((await db.ref("hostAgencies/" + u.uid + "/active").once("value")).val() === true) return res.status(400).json({ ok: false, error: "المستخدم هذا عنده وكالة مضيفين بالفعل" });
+    if ((await db.ref("hostMembers/" + u.uid).once("value")).exists()) return res.status(400).json({ ok: false, error: "المستخدم هذا مضيف في وكالة تانية" });
     /* من غير موافقة المالك: الدعوة بتتبعت للمستخدم على طول */
     await haSendOwnerInvite(req.uid, "gm", u.uid, { name: gmClean(req.body && req.body.name, 40) });
     audit({ action: "gmHostAgency", adminUid: req.uid, targetUid: u.uid, note: GM_KINDS.hostAgency });
@@ -3637,13 +3637,13 @@ app.post("/gm/requestHostAgency", auth, gmOnly, async (req, res) => {
 app.post("/gm/setSuperAdmin", auth, gmOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
-    if (u.uid === req.uid) return res.status(400).json({ ok: false, error: "مينفعش تعيّن نفسك" });
-    if (await isGmUid(u.uid)) return res.status(400).json({ ok: false, error: "المستخدم ده مدير عام" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
+    if (u.uid === req.uid) return res.status(400).json({ ok: false, error: "لا يمكن تعيّن نفسك" });
+    if (await isGmUid(u.uid)) return res.status(400).json({ ok: false, error: "المستخدم هذا مدير عام" });
     const active = !(req.body && req.body.active === false);
-    if (active && bdActive((await db.ref("bdBadges/" + u.uid).once("value")).val())) return res.status(400).json({ ok: false, error: "المستخدم ده موظف BD — شيل الـ BD الأول" });
+    if (active && bdActive((await db.ref("bdBadges/" + u.uid).once("value")).val())) return res.status(400).json({ ok: false, error: "المستخدم هذا موظف BD — شيل الـ BD الأول" });
     await db.ref("superAdmins/" + u.uid).set(active ? true : null);
-    await db.ref("superAdminBy/" + u.uid).set(active ? req.uid : null); /* مين المدير العام اللي عيّنه — بيتستخدم في تقرير الهيكل */
+    await db.ref("superAdminBy/" + u.uid).set(active ? req.uid : null); /* مين المدير العام الذي عيّنه — بيتستخدم في تقرير الهيكل */
     await db.ref("users/" + u.uid + "/isSuperAdmin").set(active);
     await syncRoleBadges(u.uid);
     if (active) pushToUser(u.uid, "تم تعيينك سوبر أدمن 🛡️", "افتح حسابك ← لوحة السوبر أدمن.");
@@ -3654,15 +3654,15 @@ app.post("/gm/setSuperAdmin", auth, gmOnly, async (req, res) => {
 app.post("/gm/setBD", auth, gmOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
-    if (u.uid === req.uid) return res.status(400).json({ ok: false, error: "مينفعش تعيّن نفسك" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
+    if (u.uid === req.uid) return res.status(400).json({ ok: false, error: "لا يمكن تعيّن نفسك" });
     const active = !(req.body && req.body.active === false);
     let sa = null;
     if (active) {
       sa = await findUserByAny(req.body && req.body.sa);
-      if (!sa || !(await isSuperAdminUid(sa.uid))) return res.status(400).json({ ok: false, error: "اكتب ID سوبر أدمن معيّن عشان الـ BD يتبعه" });
-      if (sa.uid === u.uid) return res.status(400).json({ ok: false, error: "السوبر أدمن مينفعش يكون BD لنفسه" });
-      if (await isSuperAdminUid(u.uid) || (await isGmUid(u.uid))) return res.status(400).json({ ok: false, error: "المستخدم ده سوبر أدمن أو مدير عام" });
+      if (!sa || !(await isSuperAdminUid(sa.uid))) return res.status(400).json({ ok: false, error: "اكتب ID سوبر أدمن معيّن لكي الـ BD يتبعه" });
+      if (sa.uid === u.uid) return res.status(400).json({ ok: false, error: "السوبر أدمن لا يمكن يكون BD لنفسه" });
+      if (await isSuperAdminUid(u.uid) || (await isGmUid(u.uid))) return res.status(400).json({ ok: false, error: "المستخدم هذا سوبر أدمن أو مدير عام" });
     }
     await bdApply(u.uid, sa ? sa.uid : "", active);
     if (active) pushToUser(u.uid, "تم تعيينك موظف BD 👤", "افتح حسابك ← لوحة BD.");
@@ -3674,7 +3674,7 @@ app.post("/gm/cancelRequest", auth, gmOnly, async (req, res) => {
   try {
     const id = cleanKey(req.body && req.body.id), ref = db.ref("gmRequests/" + id);
     const tr = await ref.transaction((r) => (!r || r.status !== "pending" || r.by !== req.uid) ? undefined : Object.assign({}, r, { status: "cancelled", decidedAt: Date.now() }));
-    if (!tr.committed) return res.status(409).json({ ok: false, error: "الطلب مش معلّق أو مش بتاعك" });
+    if (!tr.committed) return res.status(409).json({ ok: false, error: "الطلب ليس معلّق أو ليس الخاص بك" });
     const r = tr.snapshot.val(); await db.ref("gmPending/" + r.kind + "_" + r.target).remove().catch(() => {});
     res.json({ ok: true });
   } catch (e) { console.error("[gmCancel]", e); res.status(500).json({ ok: false, error: "تعذر الإلغاء" }); }
@@ -3700,7 +3700,7 @@ const GDL_DEF = {
   weights: { strawberry: 90, chicken: 10, octopus: 18, fish: 30, meat: 45, grapes: 90, salad: 90, corn: 90 },
   minBet: 1, maxBet: 1000000, maxRound: 2000000, chips: [10000, 50000, 100000, 1000000],
 };
-/* رهان بلا حدود: مفيش حد أقصى للرهان ولا للجولة — الرصيد هو الحد الوحيد (spend بيرفض لو الرصيد مش كفاية) */
+/* رهان بلا حدود: لا يوجد حد أقصى للرهان ولا للجولة — الرصيد هو الحد الوحيد (spend بيرفض لو الرصيد غير كافٍ) */
 const GDL_UNL = Number.MAX_SAFE_INTEGER;
 const GDL_SECRET = process.env.GREEDYLION_SECRET || crypto.createHash("sha256").update("greedylion|" + String(process.env.FIREBASE_SERVICE_ACCOUNT || process.env.FIREBASE_PRIVATE_KEY || "rv")).digest("hex");
 const gdlId = (t) => Math.floor(t / GDL.ROUND);
@@ -4040,7 +4040,7 @@ app.post("/greedylion/myHistory", auth, async(req,res)=>{
 
 /* ---------- 🎰 LUCKY 77 — لعبة عجلة الحظ (السيرفر هو المرجع الوحيد للنتيجة والرصيد) ----------
    - الجولة = 30 ثانية ثابتة: أول 20ث رهان، بعدها العجلة بتلف، والنتيجة بتتعلن عند الثانية 27.5.
-   - النتيجة بتتحسب من HMAC سري + رقم الجولة (مفيش حد يقدر يتوقعها) وبتتخزن مرة واحدة في lucky77/rounds/{id}/res.
+   - النتيجة بتتحسب من HMAC سري + رقم الجولة (لا يوجد حد يقدر يتوقعها) وبتتخزن مرة واحدة في lucky77/rounds/{id}/res.
    - الرهان بيتخصم فوراً (نفس spend بتاعة الهدايا)، والجوائز بتتدفع مرة واحدة بس لكل لاعب (علامة paid بترانزاكشن).
    - الإعدادات من app_settings/games/lucky77 (بتتعدل من لوحة التحكم ← 🎮 الألعاب). */
 const L77 = { ROUND: 30000, BET: 20000, REVEAL: 27500 };
@@ -4051,7 +4051,7 @@ const L77_INNER = [1, 1.2, 1, 1.5, 1, 2, 1, 1.2]; /* 8 قطاعات × 45° */
 const L77_IKEY = { x1: 1, x12: 1.2, x15: 1.5, x2: 2 };
 const L77_DEF = {
   name: "LUCKY 77",
-  /* من غير الجرس: كرز/بطيخ 44.4% ، سبعة 11.1% — العجلة الداخلية اتظبطت عشان نسبة الرجوع للاعب ≈ 95% */
+  /* من غير الجرس: كرز/بطيخ 44.4% ، سبعة 11.1% — العجلة الداخلية اتظبطت لكي نسبة الرجوع للاعب ≈ 95% */
   weights: { cherry: 36, watermelon: 36, seven: 9 },
   mult: { cherry: 2, watermelon: 2, seven: 8 },
   inner: { x1: 84, x12: 9, x15: 4, x2: 3 },
@@ -4204,11 +4204,11 @@ app.post("/lucky77/bet", auth, async (req, res) => {
     if (L77_BOX.indexOf(box) < 0) return res.status(400).json({ ok: false, error: "اختيار غير صالح" });
     if (cfg.chips.indexOf(amount) < 0) return res.status(400).json({ ok: false, error: "قيمة الرهان غير صالحة" });
     const t0 = Date.now(), id = l77Id(t0);
-    if (t0 - id * L77.ROUND >= L77.BET - 700) return res.status(409).json({ ok: false, code: "CLOSED", error: "انتهى وقت الرهان — استنى الجولة الجاية ⏳" });
+    if (t0 - id * L77.ROUND >= L77.BET - 700) return res.status(409).json({ ok: false, code: "CLOSED", error: "انتهى وقت الرهان — انتظر الجولة الجاية ⏳" });
     const sp = await spend(uid, total);
-    if (!sp.ok) return res.status(402).json({ ok: false, code: "LOW", error: "رصيدك مش كفاية 🪙" });
+    if (!sp.ok) return res.status(402).json({ ok: false, code: "LOW", error: "رصيدك غير كافٍ 🪙" });
     parts = { main: sp.main, bonus: sp.bonus };
-    if (Date.now() - id * L77.ROUND >= L77.BET) { await refund(uid, parts); parts = null; return res.status(409).json({ ok: false, code: "CLOSED", error: "انتهى وقت الرهان — استنى الجولة الجاية ⏳" }); }
+    if (Date.now() - id * L77.ROUND >= L77.BET) { await refund(uid, parts); parts = null; return res.status(409).json({ ok: false, code: "CLOSED", error: "انتهى وقت الرهان — انتظر الجولة الجاية ⏳" }); }
     const brief = await userBrief(uid).catch(() => ({ name: "", photo: "" }));
     let over = "";
     const r = await db.ref("lucky77/rounds/" + id + "/bets/" + uid).transaction((b) => {
@@ -4222,7 +4222,7 @@ app.post("/lucky77/bet", auth, async (req, res) => {
     if (!r.committed || over) {
       await refund(uid, parts); parts = null;
       if (over === "TWO") return res.status(409).json({ ok: false, code: "TWO", error: "تقدر تراهن على خانتين بس في الجولة 🎯" });
-      return res.status(409).json({ ok: false, code: "MAX", error: "وصلت للحد الأقصى للرهان على الخانة دي" });
+      return res.status(409).json({ ok: false, code: "MAX", error: "وصلت للحد الأقصى للرهان على الخانة هذه" });
     }
     parts = null;
     res.json({ ok: true, id, my: l77My(r.snapshot.val()), balance: sp.wallet.balance });
@@ -4337,7 +4337,7 @@ app.post("/roulette/bet", auth, async (req,res) => {
     const box=String(req.body&&req.body.box||""), amount=Math.floor(Number(req.body&&req.body.amount));
     if(!ROULETTE.BOXES.includes(box)||!cfg.chips.includes(amount)||amount<cfg.minBet)return res.status(400).json({ok:false,error:"اختيار الرهان غير صالح"});
     const now=Date.now(),id=rouletteId(now),el=now-id*ROULETTE.ROUND;
-    if(el>=ROULETTE.BET-500)return res.status(409).json({ok:false,error:"انتهى وقت الرهان — استنى الجولة القادمة"});
+    if(el>=ROULETTE.BET-500)return res.status(409).json({ok:false,error:"انتهى وقت الرهان — انتظر الجولة القادمة"});
     const sp=await spend(req.uid,amount);if(!sp.ok)return res.status(402).json({ok:false,error:"رصيدك غير كافٍ"});parts={main:sp.main,bonus:sp.bonus};
     if(Date.now()-id*ROULETTE.ROUND>=ROULETTE.BET){await refund(req.uid,parts);parts=null;return res.status(409).json({ok:false,error:"انتهى وقت الرهان"});}
     const brief=await userBrief(req.uid).catch(()=>({name:"لاعب",photo:""}));
@@ -4357,7 +4357,7 @@ app.post("/roulette/myHistory", auth, async(req,res)=>{try{const s=await db.ref(
 /* ---------- 🃏 TEEN PATTI — 3 خانات، كل خانة ورقة واحدة (السيرفر هو المرجع الوحيد) ----------
    - الجولة 30ث: 20ث رهان، بعدها توزيع الأوراق، والنتيجة بتتعلن عند 27.5ث.
    - كل خانة بتاخد ورقة واحدة بس من كوتشينة 52 ورقة مخلوطة عشوائياً (HMAC سري + رقم الجولة).
-   - الفايز: صاحب أكبر ورقة (A هي الأكبر ثم K Q J 10 … 2). لو نفس الرقم: الأقوى شكلاً ♠ > ♥ > ♦ > ♣. مفيش تعادل.
+   - الفايز: صاحب أكبر ورقة (A هي الأكبر ثم K Q J 10 … 2). لو نفس الرقم: الأقوى شكلاً ♠ > ♥ > ♦ > ♣. لا يوجد تعادل.
    - الجائزة = الرهان × 3 (رهان 10K يكسب 30K وتدخل المحفظة). */
 const TP = { ROUND: 30000, BET: 20000, REVEAL: 27500 };
 const TP_DEF = { name: "TEEN PATTI", mult: 3, chips: [50, 500, 2000, 10000], maxBox: 5000000 };
@@ -4371,7 +4371,7 @@ async function tpCfg() {
   return { enabled: raw.enabled !== false, name: String(raw.name || TP_DEF.name).slice(0, 40), mult: 3, chips, maxBox: Math.floor(nz(raw.maxBox, TP_DEF.maxBox, 1000, 1000000000)) };
 }
 function tpRoll(id, i) { return crypto.createHmac("sha256", L77_SECRET).update("tp:" + id + ":" + i).digest().readUInt32BE(0) / 4294967296; }
-/* قوة الورقة: A=14 أعلى من K=13 … 2=2 — وبعدين الشكل (♠ أقوى ثم ♥ ♦ ♣) عشان مفيش تعادل */
+/* قوة الورقة: A=14 أعلى من K=13 … 2=2 — وبعدين الشكل (♠ أقوى ثم ♥ ♦ ♣) لكي لا يوجد تعادل */
 const tpRank = (x) => { const r = x % 13; return r === 0 ? 14 : r + 1; };
 const tpPower = (x) => tpRank(x) * 4 + (3 - Math.floor(x / 13));
 function tpCompute(id, cfg) {
@@ -4484,11 +4484,11 @@ app.post("/teenpatti/bet", auth, async (req, res) => {
     if (!(slot >= 0 && slot <= 2)) return res.status(400).json({ ok: false, error: "اختيار غير صالح" });
     if (cfg.chips.indexOf(amount) < 0) return res.status(400).json({ ok: false, error: "قيمة الرهان غير صالحة" });
     const t0 = Date.now(), id = tpId(t0);
-    if (t0 - id * TP.ROUND >= TP.BET - 700) return res.status(409).json({ ok: false, code: "CLOSED", error: "انتهى وقت الاختيار — استنى الجولة الجاية ⏳" });
+    if (t0 - id * TP.ROUND >= TP.BET - 700) return res.status(409).json({ ok: false, code: "CLOSED", error: "انتهى وقت الاختيار — انتظر الجولة الجاية ⏳" });
     const sp = await spend(uid, amount);
-    if (!sp.ok) return res.status(402).json({ ok: false, code: "LOW", error: "رصيدك مش كفاية 🪙" });
+    if (!sp.ok) return res.status(402).json({ ok: false, code: "LOW", error: "رصيدك غير كافٍ 🪙" });
     parts = { main: sp.main, bonus: sp.bonus };
-    if (Date.now() - id * TP.ROUND >= TP.BET) { await refund(uid, parts); parts = null; return res.status(409).json({ ok: false, code: "CLOSED", error: "انتهى وقت الاختيار — استنى الجولة الجاية ⏳" }); }
+    if (Date.now() - id * TP.ROUND >= TP.BET) { await refund(uid, parts); parts = null; return res.status(409).json({ ok: false, code: "CLOSED", error: "انتهى وقت الاختيار — انتظر الجولة الجاية ⏳" }); }
     const brief = await userBrief(uid).catch(() => ({ name: "", photo: "" }));
     let over = false; const key = "s" + slot;
     const r = await db.ref("teenpatti/rounds/" + id + "/bets/" + uid).transaction((b) => {
@@ -4496,7 +4496,7 @@ app.post("/teenpatti/bet", auth, async (req, res) => {
       if (b.paid || (Number(b[key]) || 0) + amount > cfg.maxBox) { over = true; return; }
       b[key] = (Number(b[key]) || 0) + amount; b.name = brief.name; b.photo = brief.photo; return b;
     });
-    if (!r.committed || over) { await refund(uid, parts); parts = null; return res.status(409).json({ ok: false, code: "MAX", error: "وصلت للحد الأقصى للرهان على الخانة دي" }); }
+    if (!r.committed || over) { await refund(uid, parts); parts = null; return res.status(409).json({ ok: false, code: "MAX", error: "وصلت للحد الأقصى للرهان على الخانة هذه" }); }
     parts = null;
     db.ref("teenpatti/rounds/" + id + "/pots/" + key).transaction((v) => (Number(v) || 0) + amount).catch(() => {});
     db.ref("teenpatti/rounds/" + id + "/who/" + uid).set({ name: brief.name, photo: brief.photo }).catch(() => {});
@@ -4560,7 +4560,7 @@ app.post("/notifyDm", auth, async (req, res) => {
     res.json({ ok: true });
   } catch (e) { console.error("[notifyDm]", e.message); res.status(500).json({ ok: false }); }
 });
-/* يبعت إشعار جوال لمستخدم واحد (لا يوقف العملية الأساسية لو فشل) */
+/* يرسل إشعار جوال لمستخدم واحد (لا يوقف العملية الأساسية لو فشل) */
 async function pushToUser(uid, title, body) {
   try {
     const snap = await db.ref("pushTokens/" + uid).once("value");
@@ -4584,10 +4584,10 @@ app.post("/admin/pushSend", auth, adminOnly, async (req, res) => {
       return res.json({ ok: true, sent: "all" });
     }
     const uid = String(b.uid || "").trim();
-    if (!uid) return res.status(400).json({ ok: false, error: "مفيش مستخدم" });
+    if (!uid) return res.status(400).json({ ok: false, error: "لا يوجد مستخدم" });
     const snap = await db.ref("pushTokens/" + uid).once("value");
     const rows = []; snap.forEach((c) => { const v = c.val(); if (v && v.token) rows.push({ k: c.key, t: v.token }); });
-    if (!rows.length) return res.json({ ok: true, sent: 0, note: "المستخدم ما فتحش التطبيق بالنسخة الجديدة / مش مفعّل الإشعارات" });
+    if (!rows.length) return res.json({ ok: true, sent: 0, note: "المستخدم ما فتحش التطبيق بالنسخة الجديدة / ليس مفعّل الإشعارات" });
     const r = await admin.messaging().sendEachForMulticast(Object.assign({ tokens: rows.map((x) => x.t) }, pushPayload(title, body)));
     const dead = [];
     r.responses.forEach((x, i) => { if (!x.success && x.error && /registration-token-not-registered|invalid-argument|invalid-registration-token/.test(x.error.code || "")) dead.push(rows[i].k); });
@@ -4600,7 +4600,7 @@ app.post("/admin/pushSend", auth, adminOnly, async (req, res) => {
 /* ---------- 🎁 تذكير الحضور اليومي من السيرفر (FCM) — بيوصل حتى لو التطبيق مقفول ----------
    - Vercel Cron بينده GET /cron/checkinReminder كل يوم (vercel.json) ومعاه Authorization: Bearer CRON_SECRET.
    - لازم تضيف متغير CRON_SECRET (أي نص عشوائي طويل) في Vercel ← Settings ← Environment Variables.
-   - بيبعت بس للي لسه ماسجّلش حضور النهارده وعنده توكن إشعارات. تجربة يدوية: افتح الرابط مع ?key=CRON_SECRET */
+   - يرسل بس للي بعد ماسجّلش حضور اليوم وعنده توكن إشعارات. تجربة يدوية: افتح الرابط مع ?key=CRON_SECRET */
 async function sendCheckinReminders() {
   if (!(await checkinEnabled())) return { ok: true, skipped: "disabled" };
   const today = dayKey(Date.now());
@@ -4626,7 +4626,7 @@ async function sendCheckinReminders() {
 app.get("/cron/checkinReminder", async (req, res) => {
   try {
     const secret = String(process.env.CRON_SECRET || "");
-    if (!secret) return res.status(503).json({ ok: false, error: "CRON_SECRET مش متضاف في متغيرات Vercel" });
+    if (!secret) return res.status(503).json({ ok: false, error: "CRON_SECRET ليس متضاف في متغيرات Vercel" });
     const given = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "") || String(req.query.key || "");
     if (given !== secret) return res.status(401).json({ ok: false, error: "غير مصرح" });
     res.json(await sendCheckinReminders());
@@ -4639,7 +4639,7 @@ app.get("/cron/checkinReminder", async (req, res) => {
 app.post("/admin/badgeSet", auth, adminOnly, async (req, res) => {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const t = Math.floor(Number(req.body && req.body.type));
     if (!(t >= 0 && t <= 5)) return res.status(400).json({ ok: false, error: "نوع الشارة لازم يكون 0 لـ 5" });
     /* الأدمن بيدّي الشارة: بتتضاف للحقيبة وتتركّب فوراً. 0 = بيشيل الشارة المركّبة ويمسح الحقيبة */
@@ -4672,22 +4672,22 @@ async function vipUpdates(uid, level, expiresAt) {
 async function vipSetHandler(req, res) {
   try {
     const u = await findUserByAny(req.body && req.body.user);
-    if (!u) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!u) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const level = Math.floor(Number(req.body && req.body.level));
     if (!(level >= 0 && level <= VIP_MAX)) return res.status(400).json({ ok: false, error: "المستوى المتاح من 0 لـ 8" });
     if (req.gm) {
-      if (u.uid === req.uid) return res.status(403).json({ ok: false, error: "مينفعش تبعت VIP لحسابك" });
-      if (level < 1 || level > 7) return res.status(403).json({ ok: false, error: "المدير العام يبعت من VIP1 لـ VIP7" });
+      if (u.uid === req.uid) return res.status(403).json({ ok: false, error: "لا يمكن ترسل VIP لحسابك" });
+      if (level < 1 || level > 7) return res.status(403).json({ ok: false, error: "المدير العام يرسل من VIP1 لـ VIP7" });
       const p = (await db.ref("publicProfiles/" + u.uid).once("value")).val() || {};
       if (Number(p.vip) > level && (!p.vipExpiresAt || p.vipExpiresAt > Date.now())) return res.status(400).json({ ok: false, error: "المستخدم عنده VIP أعلى" });
       req.body.days = 30;
     }
     if (req.sa) {
       const d = Number(req.body && req.body.days);
-      if (u.uid === req.uid) return res.status(403).json({ ok: false, error: "مينفعش تبعت VIP لحسابك" });
-      if (!(level >= 1 && level <= 4)) return res.status(403).json({ ok: false, error: "السوبر أدمن يبعت من VIP1 لـ VIP4" });
+      if (u.uid === req.uid) return res.status(403).json({ ok: false, error: "لا يمكن ترسل VIP لحسابك" });
+      if (!(level >= 1 && level <= 4)) return res.status(403).json({ ok: false, error: "السوبر أدمن يرسل من VIP1 لـ VIP4" });
       if (!(Number.isInteger(d) && d >= 1 && d <= 7)) return res.status(400).json({ ok: false, error: "المدة من يوم لـ 7 أيام" });
-      /* مينفعش الإرسال يقلل VIP موجود: لا مستوى أعلى ولا نفس المستوى بمدة أطول */
+      /* لا يمكن الإرسال يقلل VIP موجود: لا مستوى أعلى ولا نفس المستوى بمدة أطول */
       const p = (await db.ref("publicProfiles/" + u.uid).once("value")).val() || {};
       const cur = Number(p.vip) || 0, until = Number(p.vipExpiresAt) || 0;
       if (cur && (!until || until > Date.now())) {
@@ -4703,7 +4703,7 @@ async function vipSetHandler(req, res) {
       const perks = ["إطار VIP" + level, "شارة VIP" + level, "موجة صوت ملونة على المايك"];
       if (level >= 5) perks.push("فقاعة دردشة خاصة داخل الغرف");
       const body = "تم إرسال إطار VIP" + level + " لك مع مميزاته:\n• " + perks.join("\n• ") + "\nالمدة: " + (days ? days + " يوم" : "دائمة") + " 🎉";
-      await db.ref("systemMessages/" + u.uid).push({ type: "info", title: "مبروك! وصلك VIP" + level + " 👑", body, createdAt: Date.now() }).catch((e) => console.error("[vipSet] msg", e));
+      await db.ref("systemMessages/" + u.uid).push({ type: "info", title: "تهانينا! وصلك VIP" + level + " 👑", body, createdAt: Date.now() }).catch((e) => console.error("[vipSet] msg", e));
     }
     audit({ action: req.sa ? "superAdminSendVip" : level ? "vipSet" : "vipRemove", adminUid: req.uid, targetUid: u.uid, note: "VIP" + level + " — " + (days ? days + " يوم" : "دائم") });
     res.json({ ok: true, uid: u.uid, level });
@@ -4725,8 +4725,8 @@ app.post("/buyVip", auth, async (req, res) => {
     const price = VIP_PRICES[level];
     const p = (await db.ref("publicProfiles/" + uid).once("value")).val() || {};
     const cur = Number(p.vip) || 0, until = Number(p.vipExpiresAt) || 0, active = cur > 0 && (!until || until > Date.now());
-    if (active && cur > level) return res.status(409).json({ ok: false, error: "عندك VIP أعلى بالفعل" });
-    if (active && cur === level && !until) return res.status(409).json({ ok: false, error: "عندك المستوى ده بشكل دائم" });
+    if (active && cur > level) return res.status(409).json({ ok: false, error: "لديك VIP أعلى بالفعل" });
+    if (active && cur === level && !until) return res.status(409).json({ ok: false, error: "لديك المستوى هذا بشكل دائم" });
     spent = await spend(uid, price);
     if (!spent.ok) return res.status(402).json({ ok: false, code: "INSUFFICIENT", error: "رصيدك غير كافٍ لشراء VIP" + level });
     const expiresAt = (active && cur === level ? until : Date.now()) + VIP_BUY_DAYS * 86400000; /* نفس المستوى = تجديد فوق الباقي */
@@ -4746,7 +4746,7 @@ app.post("/superadmin/sendVip", auth, superAdminOnly, (req, res) => { req.sa = t
 
 /* ---------- 💞 نظام CB: ارتباط بين شخصين (لشخص واحد بس) ----------
    - المرسل بيدفع 5000 عملة قبل ما الطلب يتبعت. الرفض بيرجّع الـ 5000، والقبول بيربطهم.
-   - الطلب بيتبعت كرسالة خاصة في dms (نفس مكان الرسايل)، وكل البيانات دي للسيرفر بس (الرولز مقفولة). */
+   - الطلب بيتبعت كرسالة خاصة في dms (نفس مكان الرسايل)، وكل البيانات هذه للسيرفر بس (الرولز مقفولة). */
 const CB_PRICE = 5000;
 async function cbPartner(uid) { return (await db.ref("cbPairs/" + uid).once("value")).val() || null; }
 app.post("/cb/request", auth, async (req, res) => {
@@ -4754,14 +4754,14 @@ app.post("/cb/request", auth, async (req, res) => {
   try {
     const me = req.uid;
     const target = await findUserByAny(req.body && req.body.user);
-    if (!target) return res.status(404).json({ ok: false, error: "مفيش مستخدم بالـ ID ده" });
+    if (!target) return res.status(404).json({ ok: false, error: "لا يوجد مستخدم بالـ ID هذا" });
     const to = target.uid;
-    if (to === me) return res.status(400).json({ ok: false, error: "مينفعش ترتبط بنفسك" });
+    if (to === me) return res.status(400).json({ ok: false, error: "لا يمكن ترتبط بنفسك" });
     if ((await cbPartner(me)) || (await cbPartner(to))) return res.status(409).json({ ok: false, error: "أحد الطرفين مرتبط بالفعل" });
-    if ((await db.ref("cbOut/" + me).once("value")).exists()) return res.status(409).json({ ok: false, error: "عندك طلب مستني رد" });
-    if ((await db.ref("cbIn/" + to).once("value")).exists()) return res.status(409).json({ ok: false, error: "الشخص ده عنده طلب مستني رد" });
+    if ((await db.ref("cbOut/" + me).once("value")).exists()) return res.status(409).json({ ok: false, error: "لديك طلب مستني رد" });
+    if ((await db.ref("cbIn/" + to).once("value")).exists()) return res.status(409).json({ ok: false, error: "الشخص هذا عنده طلب مستني رد" });
     const sp = await spend(me, CB_PRICE);
-    if (!sp.ok) return res.status(402).json({ ok: false, code: "LOW", error: "رصيدك مش كفاية (5000 عملة)" });
+    if (!sp.ok) return res.status(402).json({ ok: false, code: "LOW", error: "رصيدك غير كافٍ (5000 عملة)" });
     parts = { main: sp.main, bonus: sp.bonus };
     const reqRef = db.ref("cbReq").push();
     const rid = reqRef.key;
@@ -4770,9 +4770,9 @@ app.post("/cb/request", auth, async (req, res) => {
     await db.ref("cbIn/" + to).set(rid);
     const tid = [me, to].sort().join("__");
     const key = db.ref("dms/" + tid).push().key;
-    await db.ref("dms/" + tid + "/" + key).set({ from: me, to, text: "💞 طلب ارتباط CB — افتح صفحة CB عشان توافق أو ترفض", cbReq: rid, t: Date.now() });
+    await db.ref("dms/" + tid + "/" + key).set({ from: me, to, text: "💞 طلب ارتباط CB — افتح صفحة CB لكي توافق أو ترفض", cbReq: rid, t: Date.now() });
     const who = (await userBrief(me).catch(() => ({ name: "" }))).name || "حد";
-    pushToUser(to, "💞 طلب ارتباط CB", who + " عايز يرتبط بيك").catch(() => {});
+    pushToUser(to, "💞 طلب ارتباط CB", who + " تريد يرتبط بيك").catch(() => {});
     res.json({ ok: true, reqId: rid, balance: sp.wallet.balance });
   } catch (e) {
     console.error("[cb/request]", e);
@@ -4785,7 +4785,7 @@ app.post("/cb/respond", auth, async (req, res) => {
     const me = req.uid, rid = String((req.body && req.body.reqId) || ""), accept = !!(req.body && req.body.accept);
     if (!rid) return res.status(400).json({ ok: false, error: "طلب غير صالح" });
     const r = (await db.ref("cbReq/" + rid).once("value")).val();
-    if (!r || r.status !== "pending" || r.to !== me) return res.status(404).json({ ok: false, error: "الطلب ده مش موجود أو اتعالج" });
+    if (!r || r.status !== "pending" || r.to !== me) return res.status(404).json({ ok: false, error: "الطلب هذا غير موجود أو اتعالج" });
     const brief = await userBrief(me).catch(() => ({ name: "" }));
     if (accept) {
       if ((await cbPartner(me)) || (await cbPartner(r.from))) return res.status(409).json({ ok: false, error: "أحد الطرفين مرتبط بالفعل" });
@@ -4808,7 +4808,7 @@ app.post("/cb/cancel", auth, async (req, res) => {
   try {
     const me = req.uid;
     const rid = (await db.ref("cbOut/" + me).once("value")).val();
-    if (!rid) return res.status(404).json({ ok: false, error: "مفيش طلب مستني" });
+    if (!rid) return res.status(404).json({ ok: false, error: "لا يوجد طلب مستني" });
     const r = (await db.ref("cbReq/" + rid).once("value")).val();
     if (!r || r.status !== "pending") return res.status(409).json({ ok: false, error: "الطلب اتعالج بالفعل" });
     await db.ref("cbReq/" + rid + "/status").set("cancelled");
@@ -4821,7 +4821,7 @@ app.post("/cb/cancel", auth, async (req, res) => {
 app.post("/cb/unlink", auth, async (req, res) => {
   try {
     const me = req.uid, p = await cbPartner(me);
-    if (!p) return res.status(404).json({ ok: false, error: "مش مرتبط بحد" });
+    if (!p) return res.status(404).json({ ok: false, error: "ليس مرتبط بحد" });
     await db.ref("cbLive/" + me).remove(); await db.ref("cbLive/" + p).remove();
     await db.ref("cbPairs/" + me).remove();
     await db.ref("cbPairs/" + p).remove();
@@ -4958,7 +4958,7 @@ require("./photos-cdn")(db, app, admin);
 require("./device-lock")(db, app, admin, express);
 app.use((req, res) => res.status(404).json({ ok: false, error: "المسار غير موجود: " + req.method + " " + req.path }));
 
-/* Vercel: بيستورد الـ app كـ serverless function (مفيش listen). Railway/محلي: بيشتغل عادي. */
+/* Vercel: بيستورد الـ app كـ serverless function (لا يوجد listen). Railway/محلي: بيشتغل عادي. */
 if (!process.env.VERCEL) {
   const PORT = process.env.PORT || 3000;
   app.listen(PORT, "0.0.0.0", () => { console.log("REAL VOICE server on :" + PORT); watchRooms().catch(e => console.error("[rooms-lite] warm", e)); });

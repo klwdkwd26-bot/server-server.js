@@ -45,12 +45,12 @@
     clearInterval(timer); clock(); timer = setInterval(clock, 1000);
     bar();
   }
-  /* الشريط اللي تحت: صورة المستخدم واسمه وشحنه النهارده */
+  /* الشريط الذي تحت: صورة المستخدم واسمه وشحنه اليوم */
   function bar() {
     var b = sheet.querySelector("[data-bar]");
     b.style.display = "flex";
     b.querySelector("[data-nm]").innerHTML = esc(me.name || "أنا") + "<br>" + idTag(data && data.myId);
-    b.querySelector("[data-today]").textContent = "شحنت النهارده: " + fmt(data ? data.tot.d : 0) + " عملة";
+    b.querySelector("[data-today]").textContent = "شحنت اليوم: " + fmt(data ? data.tot.d : 0) + " عملة";
     var im = b.querySelector("[data-me]"), ph = me.photoURL || me.photo || me.avatar || "";
     if (ph) { im.src = ph; im.style.visibility = "visible"; }
   }
@@ -71,13 +71,15 @@
     firebase.auth().currentUser.getIdToken().then(function (tk) {
       return fetch(API + "/recharge/me", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tk }, body: "{}" });
     }).then(function (r) { return r.json(); }).then(function (r) { if (!r.ok) throw 0; data = r; paint(); })
-      .catch(function () { sheet.firstChild.textContent = "تعذر التحميل، اقفل وحاول تاني"; });
+      .catch(function () { sheet.firstChild.textContent = "تعذر التحميل، أغلق وحاول مرة أخرى"; });
   }
   setInterval(function () {
     var dock = document.getElementById("room-games-dock"), r = dock && dock.getBoundingClientRect();
-    var show = !!(window.RV && window.RV.roomId()) && r && r.width > 0;
+    var show = !!(window.RV && window.RV.roomId()) && !!r && r.width > 0;
+    /* يظهر بس لو شريط الغرفة نفسه هو الذي قدّام المستخدم (لا يوجد شات أو بروفايل أو نافذة فوقه) */
+    if (show) { var hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); show = !!hit && dock.contains(hit); }
     if (!show) { if (btn) btn.style.display = "none"; return; }
     if (!btn) { btn = el("button", "position:fixed;width:64px;height:64px;z-index:900;border-radius:14px;border:2px solid #ffd56a;background:#4a1670;padding:0;overflow:hidden", '<img src="./assets/recharge/banner.webp" alt="عرش الشحن" style="width:100%;height:100%;object-fit:cover;display:block">'); btn.type = "button"; btn.onclick = open; document.body.appendChild(btn); }
     btn.style.display = "block"; btn.style.left = Math.max(4, Math.min(innerWidth - 68, r.left + r.width / 2 - 32)) + "px"; btn.style.top = (r.top - 72) + "px";
-  }, 800);
+  }, 300);
 })();

@@ -26,7 +26,7 @@ module.exports = function photosCdn(db, app, admin) {
     done.set(key, url);
     return url;
   }
-  /* نستبدل بس لو القيمة لسه هي نفسها (المستخدم ما غيّرش صورته في النص) */
+  /* نستبدل بس لو القيمة بعد هي نفسها (المستخدم ما غيّرش صورته في النص) */
   const swap = (path, data, url) => db.ref(path).transaction((cur) => (cur === null || cur === data) ? (cur === null ? null : url) : undefined);
 
   function check(snap) {
@@ -38,7 +38,7 @@ module.exports = function photosCdn(db, app, admin) {
       if (typeof data !== "string" || !data.startsWith("data:image/") || queued.has(id)) continue;
       queued.add(id);
       chain = chain.then(async () => {
-        /* المتحركة لـ VIP6+ بس، غير كده أول لقطة ثابتة */
+        /* المتحركة لـ VIP6+ بس، غير هكذا أول لقطة ثابتة */
         const still = field === "photo" && data.startsWith("data:image/gif") && !(Number(v.vip) >= 6 && (!v.vipExpiresAt || v.vipExpiresAt > Date.now()));
         const url = await upload(data, SIZE[field], still);
         await swap("publicProfiles/" + id, data, url);
@@ -57,7 +57,7 @@ module.exports = function photosCdn(db, app, admin) {
   app.get("/profiles-lite", async (req, res) => {
     try { await admin.auth().verifyIdToken(String(req.headers.authorization || "").replace(/^Bearer /, "")); }
     catch (e) { return res.status(401).json({ ok: false }); }
-    /* السيرفر لسه صاحي: نستنى التحميل بدل ما التطبيق ينزّل كل البروفايلات بنفسه */
+    /* السيرفر بعد صاحي: نستنى التحميل بدل ما التطبيق ينزّل كل البروفايلات بنفسه */
     if (!ready) await Promise.race([loaded.catch(() => {}), new Promise((ok) => setTimeout(ok, 20000))]);
     if (!ready) return res.status(503).json({ ok: false });
     const [b, n] = String(req.query.since || "").split("-");

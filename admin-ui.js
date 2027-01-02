@@ -236,7 +236,7 @@
       if (it.user) return '<button class="ci' + (i ? "" : " sel") + '" type="button" data-i="' + i + '" style="--g:#60a5fa">' + ic("users") + "<span>" + it.label + "</span><small>المستخدمون</small></button>";
       var g = groupOf[it.k];
       return '<button class="ci' + (i ? "" : " sel") + '" type="button" data-i="' + i + '" style="--g:' + g.h + '">' + ic(SEC[it.k][1]) + "<span>" + SEC[it.k][0] + "</span><small>" + g.t + "</small></button>";
-    }).join("") : '<div class="cmd-empty">مفيش نتيجة</div>';
+    }).join("") : '<div class="cmd-empty">لا يوجد نتيجة</div>';
   }
   function cmdPick(i) {
     var it = cmdItems[i]; if (!it) return;

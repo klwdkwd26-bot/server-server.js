@@ -1,15 +1,15 @@
 const crypto = require("crypto");
 module.exports = ({ app, db, auth, adminOnly, readWallet, patchWallet }) => {
   const DEF = { enabled: true, who: "all", min: 1000, max: 1000000, minCount: 1, maxCount: 50, minShare: 10, maxShare: 1000000, delay: 50, duration: 12, jackpot: 10, royalMin: 100000, rooms: "" };
-  const GRACE = 3000; /* مهلة للضغطات اللي اتأخرت في الشبكة */
+  const GRACE = 3000; /* مهلة للضغطات الذي اتأخرت في الشبكة */
   const val = async (p) => (await db.ref(p).once("value")).val();
   const settings = async () => Object.assign({}, DEF, await val("envelopeSettings"));
   const fail = (m) => { throw Object.assign(new Error(m), { user: true }); };
   const route = (path, mws, fn) => app.post(path, ...mws, async (req, res) => {
     try { res.json(Object.assign({ ok: true }, await fn(req.body || {}, req.uid))); }
-    catch (e) { if (!e.user) console.error("[envelope]", e); res.status(e.user ? 400 : 500).json({ ok: false, error: e.user ? e.message : "حصل خطأ، حاول تاني" }); }
+    catch (e) { if (!e.user) console.error("[envelope]", e); res.status(e.user ? 400 : 500).json({ ok: false, error: e.user ? e.message : "حصل خطأ، حاول مرة أخرى" }); }
   });
-  /* علامة كل حركة في مكان السيرفر بس اللي يكتب فيه، فالمستخدم ما يقدرش يمسحها ويقبض تاني */
+  /* علامة كل حركة في مكان السيرفر بس الذي يكتب فيه، فالمستخدم ما يقدرش يمسحها ويقبض آخر */
   const mark = (key, uid) => db.ref("envelopeTransactions/" + key + "_" + uid);
   async function move(uid, amount, key) {
     const m = mark(key, uid);
@@ -49,7 +49,7 @@ module.exports = ({ app, db, auth, adminOnly, readWallet, patchWallet }) => {
     const [room, user] = await Promise.all([val("rooms/" + roomId), val("users/" + uid)]);
     const allowed = String(s.rooms).split(",").map((x) => x.trim()).filter(Boolean);
     if (!s.enabled) fail("المغلفات متوقفة حالياً");
-    if (!room || (allowed.length && !allowed.includes(roomId))) fail("المغلفات غير متاحة في الغرفة دي");
+    if (!room || (allowed.length && !allowed.includes(roomId))) fail("المغلفات غير متاحة في الغرفة هذه");
     const isAdmin = user && user.isAdmin === true;
     const isMod = room.owner === uid || Object.values(room.mods || {}).includes(uid);
     if (Object.values(room.bans || {}).includes(uid) || (s.who === "admins" && !isAdmin) || (s.who === "mods" && !isMod && !isAdmin)) fail("غير مسموح لك بإرسال مغلف");
@@ -76,7 +76,7 @@ module.exports = ({ app, db, auth, adminOnly, readWallet, patchWallet }) => {
       if (!x) return x;
       const claims = x.claims || {}, n = Object.keys(claims).length;
       if (x.closed || Date.now() > x.meta.endAt + GRACE) why = "انتهى المغلف";
-      else if (Date.now() < x.meta.openAt) why = "استنى العد التنازلي";
+      else if (Date.now() < x.meta.openAt) why = "انتظر العد التنازلي";
       else if (claims[uid] == null && n >= x.shares.length) why = "المغلفات خلصت";
       if (why) return;
       if (claims[uid] == null) x.claims = Object.assign(claims, { [uid]: x.shares[n] });
@@ -111,7 +111,7 @@ module.exports = ({ app, db, auth, adminOnly, readWallet, patchWallet }) => {
     catch (e) { console.error("[envelope sweep]", e.message); }
   }, 10000);
 
-  /* المغلفات الشغالة في كل الغرف (للشريط العلوي). كاش 3 ثواني عشان كثرة المستخدمين ما تضغطش على القاعدة */
+  /* المغلفات الشغالة في كل الغرف (للشريط العلوي). كاش 3 ثواني لكي كثرة المستخدمين ما تضغطش على القاعدة */
   let cache = { at: 0, list: [] };
   async function liveList() {
     if (Date.now() - cache.at < 3000) return cache.list;

@@ -7,7 +7,7 @@
 /* شاشة أمان بدل البياض: لو التطبيق ما فتحش، نوضّح السبب ونعرض إعادة المحاولة */
 (function(){var err="";window.addEventListener("error",function(e){if(!err&&e&&e.message)err=e.message+" @"+String(e.filename||"").split("/").pop()+":"+e.lineno;});
 setTimeout(function(){if(window.RV)return;var d=document.createElement("div");d.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#14082b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font:16px RVFancy,sans-serif;direction:rtl";
-d.innerHTML="<p>التطبيق بياخد وقت في التحميل. تأكد من النت وحاول تاني.</p><button style='padding:12px 28px;border:0;border-radius:24px;background:#8b3dff;color:#fff;font-size:16px'>إعادة المحاولة</button><small style='margin-top:18px;opacity:.6;direction:ltr;word-break:break-all'></small>";
+d.innerHTML="<p>التطبيق بياخد وقت في التحميل. تأكد من النت وحاول مرة أخرى.</p><button style='padding:12px 28px;border:0;border-radius:24px;background:#8b3dff;color:#fff;font-size:16px'>إعادة المحاولة</button><small style='margin-top:18px;opacity:.6;direction:ltr;word-break:break-all'></small>";
 d.querySelector("button").onclick=function(){location.reload()};d.querySelector("small").textContent=(err||"")+" | "+((navigator.userAgent.match(/Chrome\/\d+/)||[""])[0]);
 (document.body||document.documentElement).appendChild(d);var t=setInterval(function(){if(window.RV){d.remove();clearInterval(t)}},1000);},25000);})();
 </script>
@@ -19,7 +19,7 @@ d.querySelector("button").onclick=function(){location.reload()};d.querySelector(
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="REAL VOICE" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="preload" as="script" href="./script.js?v=312" />
+  <link rel="preload" as="script" href="./script.js?v=313" />
   <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 
@@ -1348,7 +1348,7 @@ d.querySelector("button").onclick=function(){location.reload()};d.querySelector(
       bottom: calc(84px + var(--safe-bot));
       left: 50%;
       transform: translateX(-50%) translateY(20px);
-      z-index: 350;
+      z-index: 100001;
       padding: 9px 16px;
       border-radius: 999px;
       background: #0f172a;
@@ -1928,7 +1928,7 @@ html,body{overscroll-behavior-y:auto}
         if (syntaxBroken) { clearInterval(iv); if (!healAndReload()) fail(false); return; }
         if (el > 10 && !hinted) {
           hinted = true; var sp = splash();
-          if (sp && !window.__RV_BOOTED) { var h = document.createElement("div"); h.style.cssText = "position:absolute;left:0;right:0;bottom:12%;text-align:center;color:#cbd5e1;font-size:13px;padding:0 24px"; h.textContent = "جاري التحميل… أول مرة بياخد وقت أطول شوية"; sp.appendChild(h); }
+          if (sp && !window.__RV_BOOTED) { var h = document.createElement("div"); h.style.cssText = "position:absolute;left:0;right:0;bottom:12%;text-align:center;color:#cbd5e1;font-size:13px;padding:0 24px"; h.textContent = "جاري التحميل… أول مرة بياخد وقت أطول قليلاً"; sp.appendChild(h); }
         }
         if (el > 60) { clearInterval(iv); if (!healAndReload()) fail(true); }
       }, 1000);
@@ -2476,7 +2476,7 @@ html,body{overscroll-behavior-y:auto}
  background:radial-gradient(circle at 50% 20%,rgba(120,80,230,.5),rgba(30,14,90,.8))!important;border:1.5px solid var(--rv-line)!important;box-shadow:0 0 10px rgba(139,92,246,.5)!important;
  background-repeat:no-repeat!important;background-position:center!important;background-size:52%!important;position:relative}
 #room-view #room-grid-btn{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23f3e8ff'/%3E%3Cstop offset='1' stop-color='%23b794f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='url(%23g)'%3E%3Crect x='3' y='3' width='8' height='8' rx='2.4'/%3E%3Crect x='13' y='3' width='8' height='8' rx='2.4'/%3E%3Crect x='3' y='13' width='8' height='8' rx='2.4'/%3E%3Crect x='13' y='13' width='8' height='8' rx='2.4'/%3E%3C/g%3E%3C/svg%3E")!important}
-/* زر الموشن في الشريط السفلي + تصغير الأزرار عشان تتسع كلها */
+/* زر الموشن في الشريط السفلي + تصغير الأزرار لكي تتسع كلها */
 #room-view .room-bar .dock-ic:not(#mic-btn){flex:1 1 0!important;min-width:32px!important;max-width:50px!important}
 #room-view .room-bar #mic-btn{flex:0 0 auto!important}
 #room-view #room-emo-btn{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff2b0'/%3E%3Cstop offset='1' stop-color='%23ffb42e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='12' cy='12' r='10' fill='url(%23g)'/%3E%3Ccircle cx='8.4' cy='10' r='1.5' fill='%234a2a00'/%3E%3Ccircle cx='15.6' cy='10' r='1.5' fill='%234a2a00'/%3E%3Cpath d='M7 14.2c1.2 2.6 3 3.6 5 3.6s3.8-1 5-3.6' fill='none' stroke='%234a2a00' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E")!important;background-size:56%!important}
@@ -2601,15 +2601,15 @@ html,body{overscroll-behavior-y:auto}
 @media (prefers-reduced-motion:reduce){.ck-slot.st-today,.ck-claim.ready,.pf2-tile.has-dot::after{animation:none}}
 </style>
 <style id="rv-transparent-room">
-/* لما الروم عليها خلفية: كل أطر/خلفيات التصميم البنفسجي شفافة تماماً، والأزرار فقط هي اللي تفضل */
+/* لما الروم عليها خلفية: كل أطر/خلفيات التصميم البنفسجي شفافة تماماً، والأزرار فقط هي الذي تفضل */
 #room-view.has-bg .room-top,#room-view.has-bg .room-top .rt-main,#room-view.has-bg .rv-chips,#room-view.has-bg .rv-tabs,#room-view.has-bg .room-chat,#room-view.has-bg .room-bar,#room-view.has-bg .voice-bar{background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #room-view.has-bg .room-chat{border:0!important}
 #room-view.has-bg #room-bg-layer::after{background:linear-gradient(180deg,rgba(8,5,28,.12),rgba(8,5,28,0) 45%,rgba(8,5,28,.25))!important}
-/* إطار البروفايل على المقعد: أصغر عشان ما يغطيش المقاعد اللي جنبه وتحته */
+/* إطار البروفايل على المقعد: أصغر لكي ما يغطيش المقاعد الذي جنبه وتحته */
 #room-view .seat-orb.has-profile-frame > .profile-frame-overlay,#room-view .seat-orb .profile-frame-overlay{left:-13%!important;top:-13%!important;width:126%!important;height:126%!important;object-fit:contain!important}
 </style>
 <style id="rv-native-feel">
-/* شكل تطبيق حقيقي (مش متصفح): منع تحديد النص وقايمة النسخ/البحث، ومنع السحب والتكبير والتمرير الزايد */
+/* شكل تطبيق حقيقي (ليس متصفح): منع تحديد النص وقايمة النسخ/البحث، ومنع السحب والتكبير والتمرير الزايد */
 *,*::before,*::after{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input,textarea,[contenteditable="true"],.selectable,.selectable *,#pf-id,.pf2-id,.pf2-id *,#room-id-chip,#room-id-chip *,#room-right-id,.rt-id,.pv-id,.idf-tx,.ri-b.id,.pr-info small{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 *:not(input):not(textarea):not([contenteditable="true"])::selection{background:transparent;color:inherit}
@@ -2830,7 +2830,7 @@ img.pf2-wi{width:46px;height:46px;object-fit:contain;flex:0 0 46px;filter:drop-s
     <div class="splash-spinner"></div>
   </div>
 
-  <script src="./welcome-ad.js?v=2"></script>
+  <script src="./welcome-ad.js?v=3"></script>
 
   <div id="maintenance-banner" class="hidden"></div>
 
@@ -3036,14 +3036,14 @@ img.pf2-wi{width:46px;height:46px;object-fit:contain;flex:0 0 46px;filter:drop-s
         </div>
         <div class="sec-head"><h3 class="sec-title">🛍️ متجر الإطارات</h3></div>
         <div class="glass" style="padding:12px;margin-bottom:12px">
-          <div id="pf-store-list" class="list"><div class="meta">المتجر فاضي حالياً — هتظهر الإطارات هنا قريباً 🛍️</div></div>
+          <div id="pf-store-list" class="list"><div class="meta">المتجر فاضي حالياً — ستظهر الإطارات هنا قريباً 🛍️</div></div>
         </div>
       </div>
         </div>
         <div id="pgx-entry-wrap" class="hidden">
           <div class="sec-head"><h3 class="sec-title">🚗 متجر الدخوليات</h3></div>
           <div class="glass" style="padding:12px;margin-bottom:12px">
-            <div id="pf-entry-store-list" class="list"><div class="meta">لا توجد دخوليات في المتجر حالياً — هتظهر هنا قريباً 🚗</div></div>
+            <div id="pf-entry-store-list" class="list"><div class="meta">لا توجد دخوليات في المتجر حالياً — ستظهر هنا قريباً 🚗</div></div>
           </div>
         </div>
         <div id="pgx-empty" class="pgx-emptybox hidden"><i>🛍️</i><b id="pgx-empty-name"></b><p>لا توجد عناصر متاحة حالياً</p></div>
@@ -3425,7 +3425,7 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
 .rpf-actions{padding:10px 14px calc(12px + var(--safe-bot,0px))!important}
 .rpf-follow{height:42px!important;font-size:14px!important}
 .rpf-circ{width:50px!important}.rpf-circ i{width:42px!important;height:42px!important;font-size:19px!important}.rpf-circ span{font-size:10.5px!important}
-/* 4) أيقونة الميوت على المقعد (برّه الدايرة عشان ما تتقصّش ولا يغطيها الإطار) */
+/* 4) أيقونة الميوت على المقعد (برّه الدايرة لكي ما تتقصّش ولا يغطيها الإطار) */
 #room-view #room-seats .seat,#room-view .seat{position:relative}
 .seat-mutebadge{position:absolute;z-index:12;right:4px;top:calc(var(--A,64px) - 16px);width:15px;height:15px;border-radius:50%;background:rgba(22,10,52,.88) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z'/%3E%3Cpath d='M4 4l16 16' stroke='%23ff4d5e' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") center/9px 9px no-repeat;border:1px solid rgba(255,255,255,.3);pointer-events:none}
 </style>
@@ -3626,7 +3626,7 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
 #room-view .rv-chips{transform:scale(.92);transform-origin:center top}
 </style>
 <style id="rv-seat-bigger">
-/* ===== تكبير صورة المستخدم على الكرسي (عشان الإطار والإيموشن يبانوا) ===== */
+/* ===== تكبير صورة المستخدم على الكرسي (لكي الإطار والإيموشن يبانوا) ===== */
 #room-view #room-seats .seat.occ .seat-orb{
   width:var(--A)!important;height:var(--A)!important;min-width:0!important;
   margin-top:calc(var(--A)*-.115)!important;margin-bottom:calc(var(--A)*-.10)!important}
@@ -3695,7 +3695,7 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
 #room-view #room-mode-bar .rmb-cnt span{font-size:11px!important}
 #room-view #room-mode-bar .rmb-cnt button{padding:0 7px!important;min-width:26px!important;height:20px;border-radius:8px!important;font-size:10.5px!important;line-height:1;box-shadow:0 3px 0 #1a0a4d,0 5px 8px rgba(10,4,40,.5),inset 0 1px 0 rgba(255,255,255,.35)!important}
 #room-view .room-top .rt-main{max-width:calc(100% - 168px)!important}
-/* لما حد يقعد على المقعد: اخفي شكل المقعد (الكرة) اللي وراه وسيب صورته بس */
+/* لما حد يقعد على المقعد: اخفي شكل المقعد (الكرة) الذي وراه وسيب صورته بس */
 #room-view #room-seats .seat.occ::before{display:none!important;content:none!important}
 #room-view #room-seats .seat.occ .seat-orb{background:transparent!important}
 </style>
@@ -3770,7 +3770,7 @@ button.set3-row:active,label.set3-row:active{background:rgba(255,255,255,.07);tr
 <style id="rv-fix-3">
 /* فقاعات الشات ما تتضغطش فوق بعض */
 #room-view #room-chat>*{flex-shrink:0!important}
-/* الإطار اللي فتحته ضيقة (VIP) يكبر عشان الصورة تبان */
+/* الإطار الذي فتحته ضيقة (VIP) يكبر لكي الصورة تبان */
 #room-view #room-seats .seat-orb.has-profile-frame:not(#_):not(#_):not(#_){--fo:clamp(1.4,calc(.8 / var(--fh)),1.7)}
 </style>
 <style id="rv-home-ranks">
@@ -3821,17 +3821,17 @@ span.rv-vnm{background:linear-gradient(90deg,var(--n1),var(--n2),#fff,var(--n2),
   s.onchange = function () { L.set(s.value); };
 })();
 </script>
-<script src="./script.js?v=312"></script>
-<script src="./recharge.js?v=9"></script>
+<script src="./script.js?v=313"></script>
+<script src="./recharge.js?v=10"></script>
 
 <script src="./promo.js?v=1"></script>
-  <script src="./teenpatti.js?v=8"></script>
-  <script src="./domino.js?v=1"></script>
-  <script src="./olympus.js?v=2"></script>
-  <script src="./roulette.js?v=6"></script>
-<script src="./games.js?v=25"></script>
+  <script src="./teenpatti.js?v=9"></script>
+  <script src="./domino.js?v=2"></script>
+  <script src="./olympus.js?v=3"></script>
+  <script src="./roulette.js?v=7"></script>
+<script src="./games.js?v=26"></script>
 <script src="./crash.js?v=14"></script>
-<script src="./envelopes.js?v=3"></script>
+<script src="./envelopes.js?v=4"></script>
   <script>
 /* ❄️ ثيم الشتاء للصفحة الرئيسية. لإلغائه: احذف سطر winter.js من index.html */
 (function () {
@@ -3918,7 +3918,7 @@ span.rv-vnm{background:linear-gradient(90deg,var(--n1),var(--n2),#fff,var(--n2),
   }
   function loop(t) {
     requestAnimationFrame(loop);
-    /* نوقف الرسم لو المستخدم مش على الرئيسية أو فاتح غرفة/دردشة */
+    /* نوقف الرسم لو المستخدم ليس على الرئيسية أو فاتح غرفة/دردشة */
     if (!on || !page.classList.contains("active") || document.querySelector("#room-view.open,#chat-view.open")) { last = t; return; }
     if (t - last < 32) return; /* ~30 إطار لتوفير البطارية */
     var dt = Math.min((t - last) / 1000, 0.05); last = t;
@@ -3998,7 +3998,7 @@ span.rv-vnm{background:linear-gradient(90deg,var(--n1),var(--n2),#fff,var(--n2),
   window.addEventListener("pointermove", function (e) {
     if (!st || e.pointerId !== st.id) return;
     var dx = e.clientX - st.x, dy = e.clientY - st.y;
-    if (!moved && Math.abs(dx) + Math.abs(dy) < 8) return; /* لمسة عادية مش سحب */
+    if (!moved && Math.abs(dx) + Math.abs(dy) < 8) return; /* لمسة عادية ليس سحب */
     moved = true; place(st.l + dx, st.t + dy);
   });
   function end() { st = null; if (moved) setTimeout(function () { moved = false; }, 80); }

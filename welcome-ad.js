@@ -50,13 +50,13 @@
     img.onerror = function () { if (el === box) close(); };
     img.src = "./welcome-ad.webp";
     document.body.appendChild(el);
-    /* لو النت بطيء ومفيش صورة، مانحبسش المستخدم */
+    /* لو النت بطيء ولا يوجد صورة، مانحبسش المستخدم */
     setTimeout(function () { if (el === box && !img.complete) close(); }, 6000);
   }
 
   function loggedIn() { try { return !!localStorage.getItem("rv_last_uid"); } catch (e) { return false; } }
 
-  /* الرجوع من تطبيق تاني ما بيظهرش البانر؛ لو كان مفتوح وإنت خرجت بيتقفل */
+  /* الرجوع من تطبيق آخر ما بيظهرش البانر؛ لو كان مفتوح وأنت خرجت بيتقفل */
   document.addEventListener("visibilitychange", function () {
     if (document.hidden && el && el.querySelector("img")) close();
   });

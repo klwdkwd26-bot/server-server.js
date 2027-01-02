@@ -37,7 +37,7 @@ async function run() {
     var good = h.agoraAppId === EXPECT_APP && h.agoraCertSet === true;
     r1.className = "row " + (good ? "ok" : "bad");
     r1.innerHTML = "1) السيرفر: App ID = <code>" + esc(h.agoraAppId) + "</code> — الشهادة " + (h.agoraCertSet ? "موجودة ✅" : "<b>ناقصة ❌</b>") +
-      (h.agoraAppId !== EXPECT_APP ? "<br><b>الـ App ID مش الجديد.</b> السيرفر لسه على نسخة قديمة أو في متغير قديم في Vercel (AGORA_REAL_APP_ID)." : "") +
+      (h.agoraAppId !== EXPECT_APP ? "<br><b>الـ App ID ليس الجديد.</b> السيرفر بعد على نسخة قديمة أو في متغير قديم في Vercel (AGORA_REAL_APP_ID)." : "") +
       (!h.agoraCertSet ? "<br>ضيف <code>AGORA_APP_CERTIFICATE</code> في Vercel واعمل Redeploy." : "");
     appId = h.agoraAppId || appId;
   } catch (e) {
@@ -77,7 +77,7 @@ async function run() {
     r3.className = "row bad";
     var code = (e && (e.code || e.message)) || String(e);
     var hint = "";
-    if (/GATEWAY/i.test(code)) hint = "Agora رفضت التوكن أو الـ App ID. أسباب محتملة: الشهادة (Certificate) غلط أو تخص مشروع تاني، أو باقة RTC مش مفعّلة على المشروع (Billing ← RTC).";
+    if (/GATEWAY/i.test(code)) hint = "Agora رفضت التوكن أو الـ App ID. أسباب محتملة: الشهادة (Certificate) غلط أو تخص مشروع آخر، أو باقة RTC ليس مفعّلة على المشروع (Billing ← RTC).";
     else if (/INVALID_VENDOR_KEY/i.test(code)) hint = "الـ App ID غلط.";
     else if (/DYNAMIC_KEY|TOKEN/i.test(code)) hint = "التوكن غير صالح — راجع الشهادة.";
     r3.innerHTML = "3) ❌ فشل الدخول: <code>" + esc(code) + "</code><br>" + hint;

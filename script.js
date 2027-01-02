@@ -16,7 +16,7 @@
   var RTC_TOKEN_ENDPOINT = "https://real-voice-vercel-production.up.railway.app/rtc-token";
   var FALLBACK_TOKEN_URL = "https://real-voice-vercel-production.up.railway.app/rtc-token";
   var ECONOMY_API_BASE = "https://real-voice-vercel-production.up.railway.app";
-  var AGORA_APP_ID = "6f2c4b10f8ef4c66934a76345b4579df"; /* App ID عام (مش سر) — بيمنع مشكلة رجوع Certificate بدله من السيرفر */
+  var AGORA_APP_ID = "6f2c4b10f8ef4c66934a76345b4579df"; /* App ID عام (ليس سر) — بيمنع مشكلة رجوع Certificate بدله من السيرفر */
   var FUNCTIONS_BASE = "https://us-central1-real-voice-aec71.cloudfunctions.net";
 
   var CONFIG = {
@@ -49,7 +49,7 @@
   var DEFAULT_GIFTS = [];
   /* تنسيق العملات: أرقام كاملة */
   function fmtCoins(n) {
-    /* أرقام كاملة بدون اختصار (1000 تفضل 1000 مش 1k) */
+    /* أرقام كاملة بدون اختصار (1000 تفضل 1000 ليس 1k) */
     n = Number(n) || 0; var sign = n < 0 ? "-" : "";
     return sign + String(Math.floor(Math.abs(n)));
   }
@@ -149,7 +149,7 @@
               var nb = [px > 0 ? k - 1 : -1, px < N - 1 ? k + 1 : -1, py > 0 ? k - N : -1, py < N - 1 ? k + N : -1];
               for (var q = 0; q < 4; q++) { var t = nb[q]; if (t >= 0 && !seen[t] && open(t)) { seen[t] = 1; st.push(t); } }
             }
-            var enclosed = minx > 0 && miny > 0 && maxx < N - 1 && maxy < N - 1; /* لو الفتحة بتوصل لحرف الصورة يبقى مش فتحة حقيقية */
+            var enclosed = minx > 0 && miny > 0 && maxx < N - 1 && maxy < N - 1; /* لو الفتحة بتوصل لحرف الصورة يبقى ليس فتحة حقيقية */
             if (enclosed) {
               var w = (maxx - minx + 1) / N, h = (maxy - miny + 1) / N;
               m = { h: Math.max(0.3, Math.min(0.95, Math.min(w, h))), cx: (minx + maxx + 1) / 2 / N, cy: (miny + maxy + 1) / 2 / N };
@@ -304,7 +304,7 @@
       fr.onload = function () { resolve(new Blob([fr.result], { type: file.type || "image/jpeg" })); };
       fr.onerror = function () {
         if (retries > 0) { setTimeout(function () { copyPickedFile(file, retries - 1).then(resolve, reject); }, 700); return; }
-        reject(new Error("تعذر قراءة الصورة — نزّلها على الموبايل أو خد لها سكرين شوت واختارها تاني"));
+        reject(new Error("تعذر قراءة الصورة — نزّلها على الموبايل أو خد لها سكرين شوت واختارها آخر"));
       };
       fr.readAsArrayBuffer(file);
     });
@@ -735,7 +735,7 @@
       spkBtn.textContent = muted ? "\ud83d\udd07 \u0645\u0643\u062a\u0648\u0645" : "\ud83d\udd0a \u0627\u0644\u0633\u0645\u0627\u0639\u0629";
     }
   }
-  /* الصوت يتسمع فقط من اللي قاعد على مقعد (وغير مكتوم). أي حد اتشال من المقعد صوته يتقطع عند الكل */
+  /* الصوت يتسمع فقط من الذي قاعد على مقعد (وغير مكتوم). أي حد اتشال من المقعد صوته يتقطع عند الكل */
   function seatedAgoraMap(room) {
     var m = {};
     if (room && Array.isArray(room.seats)) room.seats.forEach(function (s) { if (s && s.uid && !s.muted) m[uidToAgoraNum(s.uid)] = true; });
@@ -743,7 +743,7 @@
   }
   function isRemoteAllowedToSpeak(user) {
     var room = getRoom(UI.roomId || UI.floatingRoomId);
-    if (!room || !Array.isArray(room.seats)) return true; /* لسه البيانات ماوصلتش: reconcile هيصلحها بعدين */
+    if (!room || !Array.isArray(room.seats)) return true; /* بعد البيانات ماوصلتش: reconcile هيصلحها بعدين */
     return !!seatedAgoraMap(room)[user.uid];
   }
   function reconcileRemoteAudio() {
@@ -859,7 +859,7 @@
     p.catch(function () { if (RTC_CACHE[k] && RTC_CACHE[k].p === p) delete RTC_CACHE[k]; });
     return p;
   }
-  /* تسخين السيرفر + تجهيز التصريح قبل الدخول عشان الصوت يتصل فوراً */
+  /* تسخين السيرفر + تجهيز التصريح قبل الدخول لكي الصوت يتصل فوراً */
   var rtcWarmed = 0;
   function rvWarmApi() {
     if (Date.now() - rtcWarmed < 240000) return; rtcWarmed = Date.now();
@@ -897,7 +897,7 @@
     return data;
   }
 
-  /* ===== 💼 لوحة وكيل الشحن: بيبعت عملات من رصيد الوكالة لأي مستخدم بالـ ID ===== */
+  /* ===== 💼 لوحة وكيل الشحن: يرسل عملات من رصيد الوكالة لأي مستخدم بالـ ID ===== */
   async function openAgentPanel() {
     var old = $("agent-sheet"); if (old) old.remove();
     var o = document.createElement("div"); o.id = "agent-sheet";
@@ -907,7 +907,7 @@
       '<div style="margin:12px 0;padding:14px;border-radius:14px;background:linear-gradient(135deg,#3b2a6b,#6b3fa0);text-align:center"><div style="opacity:.8;font-size:13px">رصيد الوكالة</div><div id="ag-bal" style="font-size:28px;font-weight:800">...</div></div>' +
       '<input id="ag-to" inputmode="numeric" placeholder="ID المستخدم" style="width:100%;padding:12px;border-radius:12px;border:1px solid #444;background:#111;color:#fff;margin-bottom:8px;box-sizing:border-box">' +
       '<div id="ag-who" style="min-height:20px;font-size:13px;opacity:.85;margin-bottom:8px"></div>' +
-      '<input id="ag-n" type="number" inputmode="numeric" placeholder="كمية العملات" style="width:100%;padding:12px;border-radius:12px;border:1px solid #444;background:#111;color:#fff;margin-bottom:10px;box-sizing:border-box">' +
+      '<input id="ag-n" type="text" inputmode="numeric" placeholder="كمية العملات" style="width:100%;padding:12px;border-radius:12px;border:1px solid #444;background:#111;color:#fff;margin-bottom:10px;box-sizing:border-box">' +
       '<button id="ag-go" type="button" style="width:100%;padding:13px;border:0;border-radius:12px;background:#f5b700;color:#222;font-weight:800;font-size:16px">إرسال العملات</button>' +
       '<div style="margin-top:14px;font-weight:700">آخر العمليات</div><div id="ag-log" style="font-size:13px;opacity:.9"></div></div>';
     document.body.appendChild(o);
@@ -919,22 +919,25 @@
       $("ag-log").innerHTML = (d.logs || []).filter(function (l) { return l.type === "send" || l.by === "hostCashout"; }).map(function (l) {
         if (l.by === "hostCashout") return '<div style="padding:7px 0;border-bottom:1px solid #333;color:#5be39a">⬇️ تحويل تارجت من ' + esc(l.fromName || "مضيف") + (l.fromSid ? ' (' + esc(l.fromSid) + ')' : '') + ' — <b>+' + fmtCoins(l.amount) + '</b> 🪙 <span style="opacity:.6">' + new Date(l.t).toLocaleString("ar-EG") + '</span></div>';
         return '<div style="padding:7px 0;border-bottom:1px solid #333">' + esc(l.toName || l.toSid || "") + ' (' + esc(l.toSid || "") + ') — <b>' + fmtCoins(l.amount) + '</b> 🪙 <span style="opacity:.6">' + new Date(l.t).toLocaleString("ar-EG") + '</span></div>';
-      }).join("") || '<div style="opacity:.6;padding:6px 0">مفيش عمليات لسه</div>';
+      }).join("") || '<div style="opacity:.6;padding:6px 0">لا يوجد عمليات بعد</div>';
     }
     var me = await callEconomyApi("agent/me", {});
     if (!me.ok) { toast(me.error || "تعذر تحميل لوحة الوكيل"); close(); return; }
     fillLog(me);
     var tmr = null;
+    /* الأرقام العربي (١٢٣) تتحول لإنجليزي */
+    function enNum(v) { return String(v).replace(/[٠-٩۰-۹]/g, function (c) { var k = c.charCodeAt(0); return k - (k >= 1776 ? 1776 : 1632); }).trim(); }
+    $("ag-n").oninput = function () { this.value = enNum(this.value).replace(/\D/g, ""); };
     $("ag-to").oninput = function () {
       clearTimeout(tmr); $("ag-who").textContent = "";
-      var v = this.value.trim(); if (v.length < 5) return;
+      var v = enNum(this.value); if (!v) return;
       tmr = setTimeout(async function () {
         var r = await callEconomyApi("agent/lookup", { to: v });
-        $("ag-who").textContent = r.ok ? ("✅ " + (r.user.name || "مستخدم") + " — " + r.user.specialId) : ("❌ " + (r.error || "مش لاقيه"));
+        $("ag-who").textContent = r.ok ? ("✅ " + (r.user.name || "مستخدم") + " — " + r.user.specialId) : ("❌ " + (r.error || "ليس لاقيه"));
       }, 400);
     };
     $("ag-go").onclick = async function () {
-      var to = $("ag-to").value.trim(), n = Math.floor(Number($("ag-n").value) || 0);
+      var to = enNum($("ag-to").value), n = Math.floor(Number(enNum($("ag-n").value)) || 0);
       if (!to || n < 1) { toast("اكتب ID وكمية صحيحة"); return; }
       if (!global.confirm("إرسال " + fmtCoins(n) + " عملة إلى " + ($("ag-who").textContent || to) + " ؟")) return;
       var btn = this; btn.disabled = true;
@@ -961,7 +964,7 @@
     var box = hostTask;
     if (Date.now() < box.skip) return;
     var r = (S.rooms || []).filter(function (x) { return x && x.seats && x.seats.some(function (s) { return s && s.uid === uid; }); })[0];
-    if (!r && Date.now() - box.asked < 290000) return; /* مش على المايك: كل 5 دقايق كفاية */
+    if (!r && Date.now() - box.asked < 290000) return; /* ليس على المايك: كل 5 دقايق كفاية */
     box.asked = Date.now();
     callEconomyApi("hostTask", r ? { roomId: r.id } : {}).then(function (res) {
       if (!res || !res.ok) return;
@@ -969,7 +972,7 @@
       if (!res.host) { box.skip = Date.now() + 120000; return; }
       if (res.justPaid) toast("🎉 خلصت مهمة المايك! +" + fmtCoins(res.coins) + " عملة");
       if (res.week.justPaid) toast("🏆 مكافأة الأسبوع! +" + fmtCoins(res.week.coins) + " عملة");
-      if (res.send.justGranted) toast("👑 مبروك! خدت VIP1 لمدة " + res.send.days + " أيام");
+      if (res.send.justGranted) toast("👑 تهانينا! خدت VIP1 لمدة " + res.send.days + " أيام");
     }).catch(function () { /* */ });
   }
   setTimeout(hostTaskTick, 8000); setInterval(hostTaskTick, 60000);
@@ -991,12 +994,12 @@
     callEconomyApi("hostTask", {}).then(function (t) {
       if (!t || !t.ok || !t.host) { body.textContent = (t && t.error) || "المهام للمضيفين بس"; return; }
       var w = t.week, v = t.send, m = Math.floor(t.seconds / 60), h = "";
-      if (t.dailyOn) h += card("🎙️ المايك اليومية", hoursText(t.goal) + " والمايك مفتوح = " + fmtCoins(t.coins) + " 🪙", t.seconds / t.goal * 100, t.done ? "✅ استلمت مكافأة النهارده" : m + " من " + Math.round(t.goal / 60) + " دقيقة", t.done);
+      if (t.dailyOn) h += card("🎙️ المايك اليومية", hoursText(t.goal) + " والمايك مفتوح = " + fmtCoins(t.coins) + " 🪙", t.seconds / t.goal * 100, t.done ? "✅ استلمت مكافأة اليوم" : m + " من " + Math.round(t.goal / 60) + " دقيقة", t.done);
       if (w.on) h += card("🏆 الأسبوعية", hoursText(w.goal) + " كل يوم من الاثنين للأحد = " + fmtCoins(w.coins) + " 🪙 يوم الاثنين", w.days / 7 * 100,
-        "النهارده " + Math.floor(w.todaySeconds / 60) + " من " + Math.round(w.goal / 60) + " دقيقة · أيام مكتملة " + w.days + " من 7" + (w.justPaid ? "<br>✅ استلمت مكافأة الأسبوع اللي فات" : ""), w.justPaid);
-      if (v.on) h += card("👑 هدايا اليوم", "ابعت هدايا بـ " + fmtCoins(v.goal) + " 🪙 وخد VIP1 لمدة " + v.days + " أيام", v.sent / v.goal * 100,
-        v.done ? "✅ استلمت VIP1 النهارده" : v.blocked ? "عندك VIP أعلى بالفعل" : fmtCoins(v.sent) + " من " + fmtCoins(v.goal), v.done);
-      body.innerHTML = h || "مفيش مهام متاحة دلوقتي";
+        "اليوم " + Math.floor(w.todaySeconds / 60) + " من " + Math.round(w.goal / 60) + " دقيقة · أيام مكتملة " + w.days + " من 7" + (w.justPaid ? "<br>✅ استلمت مكافأة الأسبوع الذي فات" : ""), w.justPaid);
+      if (v.on) h += card("👑 هدايا اليوم", "أرسل هدايا بـ " + fmtCoins(v.goal) + " 🪙 وخد VIP1 لمدة " + v.days + " أيام", v.sent / v.goal * 100,
+        v.done ? "✅ استلمت VIP1 اليوم" : v.blocked ? "لديك VIP أعلى بالفعل" : fmtCoins(v.sent) + " من " + fmtCoins(v.goal), v.done);
+      body.innerHTML = h || "لا يوجد مهام متاحة الآن";
     }).catch(function () { body.textContent = "تعذر تحميل المهام"; });
   }
 
@@ -1035,18 +1038,18 @@
         '<div style="flex:1;min-width:0"><b style="display:block;font-size:18px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(me.name || "مضيف") + '</b><span style="color:#c9b27a;font-size:13px">ID: ' + esc(String(me.specialId || "")) + '</span></div>' +
         '<span style="font-size:12px;padding:5px 10px;border-radius:12px;background:' + (member ? "rgba(46,174,114,.2);color:#5be39a" : "rgba(255,255,255,.08);color:#c9b27a") + '">' + (member ? (D.role === "owner" ? "وكيل مضيفين" : "مضيف") : "غير منضم") + '</span></div>';
       if (!member) {
-        h += '<div style="' + CARD + ';text-align:center"><div style="font-size:15px;line-height:1.8;margin-bottom:10px">التارجت بيتحسب للمضيفين المنضمين لوكالة بس.<br>انضم لوكالة وابدأ اقفل التارجت واكسب شهريًا 💰</div>' +
+        h += '<div style="' + CARD + ';text-align:center"><div style="font-size:15px;line-height:1.8;margin-bottom:10px">التارجت بيتحسب للمضيفين المنضمين لوكالة بس.<br>انضم لوكالة وابدأ أغلق التارجت واكسب شهريًا 💰</div>' +
           '<button id="hc-agency" type="button" style="border:0;border-radius:24px;padding:12px 26px;font-weight:800;font-size:15px;background:linear-gradient(180deg,#fff0a8,#ffd400);color:#4a2c00">🏢 مركز الوكالة</button></div>';
       }
       h += '<div style="' + CARD + '"><div style="font-size:17px;font-weight:800;color:' + GOLD + ';margin-bottom:12px">🎯 تارجت الشهر</div>' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0"><span style="color:#c9b27a">قفلت</span><b style="font-size:20px;color:#fff">' + fmtCoins(d) + ' 🪙</b></div>' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0"><span style="color:#c9b27a">المستوى</span><b style="color:#fff">' + (cur ? "المستوى " + cur.level + " (" + money(cur.usd) + ")" : "لسه") + '</b></div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0"><span style="color:#c9b27a">المستوى</span><b style="color:#fff">' + (cur ? "المستوى " + cur.level + " (" + money(cur.usd) + ")" : "بعد") + '</b></div>' +
         '<div style="height:12px;border-radius:8px;background:rgba(255,255,255,.12);margin:12px 0;overflow:hidden;box-shadow:inset 0 2px 4px rgba(0,0,0,.5)"><div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#ffe58a,#ffb800);border-radius:8px"></div></div>' +
         (T.capped ? '<div style="text-align:center;color:#5be39a;margin:6px 0">استلمت أقصى راتب للشهر 👑</div>' : nxt ? '<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0"><span style="color:#c9b27a">باقي على مستوى ' + nxt.level + ' (' + money(nxt.usd) + ')</span><b style="color:' + GOLD + '">' + fmtCoins(nxt.target - d) + ' 🪙</b></div>'
           : '<div style="text-align:center;color:#5be39a;margin:6px 0">وصلت لأعلى مستوى 👑</div>') +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0"><span style="color:#c9b27a">متاح للتحويل</span><b style="font-size:20px;color:#5be39a">' + money(claim) + '</b></div>' +
         '<button id="hc-cash" type="button"' + (claim > 0 ? "" : " disabled") + ' style="width:100%;margin-top:10px;border:0;border-radius:26px;padding:14px;font-weight:800;font-size:16px;background:' + (claim > 0 ? "linear-gradient(180deg,#fff0a8,#ffd400)" : "rgba(255,255,255,.12)") + ';color:' + (claim > 0 ? "#4a2c00" : "#8a7a52") + '">تحويل ' + money(claim) + ' لوكيل شحن</button>' +
-        (claim > 0 ? '<div style="text-align:center;color:#c9b27a;font-size:12px;margin-top:8px">= ' + fmtCoins(coins) + ' عملة بتوصل لرصيد الوكيل اللي تختاره</div>' : '<div style="text-align:center;color:#c9b27a;font-size:12px;margin-top:8px">اقفل ' + fmtCoins((sal[0] || { target: 1000000 }).target) + ' عشان تقدر تحوّل</div>') + '</div>';
+        (claim > 0 ? '<div style="text-align:center;color:#c9b27a;font-size:12px;margin-top:8px">= ' + fmtCoins(coins) + ' عملة بتوصل لرصيد الوكيل الذي تختاره</div>' : '<div style="text-align:center;color:#c9b27a;font-size:12px;margin-top:8px">أغلق ' + fmtCoins((sal[0] || { target: 1000000 }).target) + ' لكي تقدر تحوّل</div>') + '</div>';
       h += '<div style="' + CARD + ';padding:12px"><div style="text-align:center;font-size:17px;font-weight:800;color:' + GOLD + ';margin-bottom:10px">📊 جدول المضيفين</div>' +
         '<div style="display:grid;grid-template-columns:.8fr 1.4fr 1.2fr;gap:6px;text-align:center;font-size:13px;font-weight:800;margin-bottom:6px"><div style="background:#d9607a;border-radius:8px;padding:6px;color:#fff">المستوى</div><div style="background:#2aa7a0;border-radius:8px;padding:6px;color:#fff">التارجت</div><div style="background:#e8708a;border-radius:8px;padding:6px;color:#fff">راتب المضيف</div></div>' +
         sal.map(function (s) {
@@ -1084,7 +1087,7 @@
             '<div style="width:46px;height:46px;border-radius:50%;background:#222 center/cover no-repeat' + (a.photo ? ';background-image:url(' + esc(a.photo) + ')' : '') + ';box-shadow:0 0 0 1.5px ' + GOLD + '"></div>' +
             '<div style="flex:1;min-width:0"><b style="display:block;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(a.name || "وكيل") + '</b><span style="color:#c9b27a;font-size:12px">ID: ' + esc(a.specialId) + '</span></div>' +
             '<span style="font-size:12px;color:#4a2c00;background:linear-gradient(180deg,#fff0a8,#ffd400);padding:5px 12px;border-radius:14px;font-weight:800">اختيار</span></div>';
-        }).join("") : '<div style="text-align:center;padding:30px;color:#c9b27a">' + (agents.length ? "مفيش نتايج" : "مفيش وكلاء شحن متاحين حاليًا") + '</div>';
+        }).join("") : '<div style="text-align:center;padding:30px;color:#c9b27a">' + (agents.length ? "لا يوجد نتايج" : "لا يوجد وكلاء شحن متاحين حاليًا") + '</div>';
       }
       draw(); q.oninput = draw;
       list.onclick = function (e) {
@@ -1208,8 +1211,8 @@
       var m = document.createElement("div"); m.id = "rvw-ask"; m.className = "rvw rvw-wrap"; m.style.zIndex = "10004";
       m.innerHTML = '<div class="rvw-card" role="dialog" aria-modal="true">' +
         '<div class="rvw-box"><button type="button" class="rvw-x" data-no="1" aria-label="إغلاق">✕</button>' +
-        '<h3 class="rvw-title">👑 رقم الواتساب بتاعك</h3>' +
-        '<p>اكتب رقم الواتساب بتاعك علشان وكيل الشحن يبعتلك الفلوس عليه</p>' +
+        '<h3 class="rvw-title">👑 رقم الواتساب الخاص بك</h3>' +
+        '<p>اكتب رقم الواتساب الخاص بك لكي وكيل الشحن يبعتلك الفلوس عليه</p>' +
         '<div class="rvw-sel">' + rvwAvatar(a) + '<div class="rvw-who"><b>' + esc(a.name || "وكيل") + '</b><span class="rvw-id">ID: ' + esc(a.specialId) + '</span></div>' +
         '<span class="rvw-price">$' + (Math.round((Number(usd) || 0) * 100) / 100) + '</span></div>' +
         '<input class="rvw-num" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="+201012345678" aria-label="رقم الواتساب">' +
@@ -1277,7 +1280,7 @@
         '<span style="flex:none;display:flex;align-items:center">' + (function () { try { return RVB.role("ag", "l"); } catch (e) { return ""; } })() + '</span></div>';
       return '<div style="' + CARD + '">' + agentBlock + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:17px">👥 مضيفيني (' + hs.length + ')</b>' +
         (hs.length ? '<button type="button" data-a="go" data-v="manage" style="background:none;border:0;color:#5b9bff;font-weight:700">عرض الكل ›</button>' : '') + '</div>' +
-        (hs.length ? '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px">' + items + '</div>' : '<div style="text-align:center;color:#888;padding:10px 0">مفيش مضيفين مسجلين عندك لسه</div>') + '</div>';
+        (hs.length ? '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px">' + items + '</div>' : '<div style="text-align:center;color:#888;padding:10px 0">لا يوجد مضيفين مسجلين لديك بعد</div>') + '</div>';
     };
     var agRow = function (c, extra) { return '<div style="display:flex;align-items:center;gap:10px;padding:10px 0">' + agPhoto(c, 52) + '<div style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(c.name || "وكالة") + ' ' + flag(c.country) + '</b><span style="color:#777;font-size:13px">ID: ' + (c.agencyId || "-") + ' — المضيفين: ' + (c.hosts || 0) + '</span></div>' + (extra || "") + '</div>'; };
     var setup = { photo: "", name: "", phone: "", country: "" }, fres = null;
@@ -1315,7 +1318,7 @@
       D = r; return true;
     }
     var TITLES = { home: "مركز الوكالة", manage: "مركز الوكالة", flow: "مركز الوكالة", hostacc: "حساب المضيف وسحب المضيف", withdraw: "مبلغ وطريقة السحب", exchange: "مبلغ وطريقة السحب", ledger: "سجل التغييرات", policy: "سياسة الوكالة", hhome: "وكالتي", find: "انضمام لوكالة", setup: "إنشاء وكالة" };
-    /* قفلت قد إيه وباقي قد إيه في تارجت الشهر */
+    /* قفلت قد ماذا وباقي قد ماذا في تارجت الشهر */
     var targetCard = function () {
       var T = D.target; if (!T) return "";
       var list = D.config.salary, done = null, next = null;
@@ -1324,16 +1327,16 @@
       var line = function (a, b, c) { return '<div style="display:flex;justify-content:space-between;margin-top:8px"><span style="color:#cfc4f5">' + a + '</span><b style="color:' + (c || "#fff") + '">' + b + '</b></div>'; };
       return '<div style="background:linear-gradient(#2b1a5e,#4b2a9a);border-radius:18px;padding:16px;color:#fff;margin-bottom:12px"><b style="font-size:16px;color:#ffd979">🎯 تارجت الشهر</b>' +
         line("قفلت", "🪙 " + T.d.toLocaleString("en-US")) +
-        line("المستوى", done ? done.level + " ($" + done.usd + ")" : "لسه") +
+        line("المستوى", done ? done.level + " ($" + done.usd + ")" : "بعد") +
         '<div style="height:14px;border-radius:9px;background:rgba(255,255,255,.18);margin-top:12px;overflow:hidden;direction:rtl"><div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#f0a830,#ffe08a)"></div></div>' +
         (T.capped ? line("استلمت أقصى راتب للشهر", "👑") : next ? line("باقي على مستوى " + next.level + " ($" + next.usd + ")", "🪙 " + (next.target - T.d).toLocaleString("en-US"), "#ffe08a") : line("قفلت أعلى مستوى", "🎉")) +
-        line("متاح للتحويل", money(T.claimable), "#7df0b0") + (T.paid ? line("اتحول الشهر ده", money(T.paid)) : "") + (T.lastDue ? line("منه باقي الشهر اللي فات", money(T.lastDue)) : "") +
+        line("متاح للتحويل", money(T.claimable), "#7df0b0") + (T.paid ? line("اتحول الشهر هذا", money(T.paid)) : "") + (T.lastDue ? line("منه باقي الشهر الذي فات", money(T.lastDue)) : "") +
         '<button type="button" data-a="cashout"' + (T.claimable > 0 ? "" : " disabled") + ' style="' + BTN + 'background:#2eae72;color:#fff;opacity:' + (T.claimable > 0 ? 1 : .45) + '">تحويل ' + money(T.claimable) + ' لوكيل شحن</button>' +
         '<button type="button" data-a="break" style="' + BTN + 'background:#ffd979;color:#4a2c00">💱 فك التارجت لكوينز</button></div>';
     };
     function termsCard() {
       var t = (D.agency || {}).terms || {};
-      return '<div style="' + CARD + '"><b style="font-size:17px">📜 شروط الوكالة</b><p style="color:#888;font-size:13px;margin:6px 0 10px">الشروط دي بتظهر للسوبر أدمن مع بيانات الوكالة.</p>' +
+      return '<div style="' + CARD + '"><b style="font-size:17px">📜 شروط الوكالة</b><p style="color:#888;font-size:13px;margin:6px 0 10px">الشروط هذه بتظهر للسوبر أدمن مع بيانات الوكالة.</p>' +
         '<textarea id="ha-terms" maxlength="600" rows="4" placeholder="اكتب شروط الوكالة للمضيفين" style="' + INP + ';resize:none;font-family:inherit">' + esc(t.text || "") + '</textarea>' +
         '<input id="ha-tmin" type="number" inputmode="numeric" min="0" placeholder="الحد الأدنى للتارجت لكل مضيف في الشهر (ماس)" value="' + (t.minTarget ? esc(String(t.minTarget)) : "") + '" style="' + INP + ';margin-top:8px">' +
         '<button type="button" data-a="terms" style="' + BTN + 'background:#2eae72;color:#fff;margin-top:10px">حفظ الشروط</button></div>';
@@ -1345,9 +1348,9 @@
       if (pg === "policy") {
         /* 📘 شرح مركز الوكالة */
         var box = function (icon, title, color, lines) { return '<div style="background:#fff;border-radius:18px;margin-bottom:12px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.07)"><div style="background:' + color + ';color:#fff;padding:12px 16px;font-weight:800;font-size:16px">' + icon + ' ' + title + '</div><div style="padding:6px 16px">' + lines.map(function (l) { return '<div style="display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f0f0f4;color:#444;line-height:1.7"><span>' + l[0] + '</span>' + (l[1] ? '<b style="white-space:nowrap;color:#222">' + l[1] + '</b>' : '') + '</div>'; }).join("") + '</div></div>'; };
-        h = '<div style="border-radius:20px;padding:20px;margin-bottom:12px;text-align:center;color:#fff;background:linear-gradient(135deg,#2b1a5e,#6a35c8)"><div style="font-size:40px">🏢</div><b style="font-size:20px;color:#ffd979">دليل وكالة المضيفين</b><div style="margin-top:6px;opacity:.9">كل اللي محتاج تعرفه في مكان واحد</div></div>' +
+        h = '<div style="border-radius:20px;padding:20px;margin-bottom:12px;text-align:center;color:#fff;background:linear-gradient(135deg,#2b1a5e,#6a35c8)"><div style="font-size:40px">🏢</div><b style="font-size:20px;color:#ffd979">دليل وكالة المضيفين</b><div style="margin-top:6px;opacity:.9">كل الذي محتاج تعرفه في مكان واحد</div></div>' +
           box("🎯", "تارجت المضيف", "#6a35c8", [["كل مليون يتقفل", "10$"], ["الهدية العادية بتتحسب", "100%"], ["هدية الحظ بتتحسب", "5%"], ["التارجت بيفضل محفوظ ويتجمع", "3 شهور"]]) +
-          box("🤝", "عمولة الوكيل", "#2fae7a", [["على كل مليون يقفله مضيف عندك أو تقفله انت", "2$"], ["العمولة بتنزل تلقائي في الرصيد المتاح"], ["أقصى عدد مضيفين", String(D.config.maxHosts)]]) +
+          box("🤝", "عمولة الوكيل", "#2fae7a", [["على كل مليون يقفله مضيف لديك أو تقفله أنت", "2$"], ["العمولة بتنزل تلقائي في الرصيد المتاح"], ["أقصى عدد مضيفين", String(D.config.maxHosts)]]) +
           box("🏆", "مكافأة كاس روم (لوكيل المضيفين)", "#e59b12", [["غرفتك توصل 7 مليون في الأسبوع", "مليون"], ["غرفتك توصل 14 مليون (الإجمالي)", "2 مليون"]]) +
           box("💵", "السحب والتحويل", "#3b82f6", [["تحويل التارجت أو الرصيد لوكيل شحن مفعّل"], ["السحب إلى حسابك أو استبدال الرصيد بعملات"], ["فك التارجت لكوينز (أقل كمية 1,000)", "50%"]]) +
           box("⚠️", "القوانين", "#ef4444", POLICY.map(function (p) { return [esc(p)]; }));
@@ -1355,7 +1358,7 @@
         h = '<div style="border-radius:20px;padding:18px;color:#fff;background:linear-gradient(135deg,#0a3fd8,#25b9ff);display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div style="display:flex;align-items:center;gap:12px">' + agPhoto(a, 60) + '<div><b style="font-size:22px">' + esc(a.name || "الوكالة") + '</b> ' + flag(a.country) + '<div style="margin-top:6px;opacity:.95">ID: ' + (a.agencyId || "-") + '</div><div>عدد المضيفين: ' + (D.hosts || []).length + '/' + D.config.maxHosts + '</div></div></div>' +
           '<button type="button" data-a="go" data-v="manage" style="border:0;border-radius:24px;padding:12px 26px;background:#ffa726;color:#fff;font-weight:800">إدارة</button></div>' + targetCard() + hostsCard() + termsCard() +
           '<div style="' + CARD + '"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">الرصيد المتاح</b><button type="button" data-a="go" data-v="ledger" style="background:none;border:0;color:#ef4444;text-decoration:underline">سجل التغييرات</button></div>' +
-          '<div style="font-size:34px;font-weight:900;margin:8px 0 14px">' + money(a.balance) + '</div><div style="color:#888;font-size:13px;margin:-8px 0 12px">عمولتك $2 على كل مليون يقفله أي مضيف عندك أو تقفله انت، وبتنزل هنا تلقائي.</div>' +
+          '<div style="font-size:34px;font-weight:900;margin:8px 0 14px">' + money(a.balance) + '</div><div style="color:#888;font-size:13px;margin:-8px 0 12px">عمولتك $2 على كل مليون يقفله أي مضيف لديك أو تقفله أنت، وبتنزل هنا تلقائي.</div>' +
           [["دخل الوكيل لهذا الشهر", money(a.monthIn)], ["إجمالي السحوبات لهذا الشهر", money(a.monthOut)], ["المبلغ بانتظار التأكيد", money(a.pending)]].map(function (r) { return '<div style="display:flex;justify-content:space-between;padding:13px 0;border-top:1px solid #eee;color:#666"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>'; }).join("") +
           [["دخل المضيف وسحب المضيف", "flow"], ["حساب المضيف وسحب المضيف", "hostacc"]].map(function (r) { return '<button type="button" data-a="go" data-v="' + r[1] + '" style="display:flex;justify-content:space-between;width:100%;background:none;border:0;border-top:1px solid #eee;padding:13px 0;color:#666;font-size:inherit"><span>' + r[0] + '</span><span>‹</span></button>'; }).join("") + '</div>' +
           '<button type="button" data-a="toagent" style="' + BTN + 'background:#5b9bff;color:#fff">تحويل لوكيل شحن</button>' +
@@ -1402,11 +1405,11 @@
           '<label style="display:block;color:#666;margin-bottom:6px">اسم الوكالة:</label><input id="ha-sname" maxlength="40" value="' + esc(setup.name) + '" placeholder="اسم الوكالة" style="' + INP + ';margin-bottom:12px">' +
           '<label style="display:block;color:#666;margin-bottom:6px">بلد الوكالة:</label><select id="ha-scountry" style="' + INP + ';margin-bottom:12px">' + opts2 + '</select>' +
           '<label style="display:block;color:#666;margin-bottom:6px">رقم الهاتف:</label><input id="ha-sphone" inputmode="tel" value="' + esc(setup.phone) + '" placeholder="رقم الهاتف" style="' + INP + '">' +
-          '<p style="color:#ef4444;font-size:12px;margin:10px 0 0">*البيانات دي بتظهر للمضيفين اللي بيدوروا على وكالتك، ورقم الهاتف للإدارة بس.</p>' +
+          '<p style="color:#ef4444;font-size:12px;margin:10px 0 0">*البيانات هذه بتظهر للمضيفين الذي بيدوروا على وكالتك، ورقم الهاتف للإدارة بس.</p>' +
           '<button type="button" data-a="savesetup" style="' + BTN + 'background:#5b9bff;color:#fff">حفظ ومتابعة</button></div>';
       } else if (pg === "find") {
         h = ((D.ownerInvites || []).length ? '<div style="' + CARD + '"><b>🏢 دعوة لفتح وكالة مضيفين</b>' + D.ownerInvites.map(function (c) { return '<div style="padding:8px 0;color:#555">من ' + esc(c.roleLabel || "BD") + ': ' + esc(c.name || "") + ' — ' + esc(c.specialId || "") + '</div><div style="display:flex;gap:8px;margin-bottom:8px">' + pill("oaccept", c.uid, "قبول وفتح الوكالة", "#2fae7a") + pill("odecline", c.uid, "رفض", "#9aa3b2") + '</div>'; }).join("") + '</div>' : '') + ((D.invites || []).length ? '<div style="' + CARD + '"><b>دعوات انضمام</b>' + D.invites.map(function (c) { return agRow(c, "") + '<div style="display:flex;gap:8px;margin-bottom:8px">' + pill("accept", c.uid, "قبول", "#2fae7a") + pill("decline", c.uid, "رفض", "#9aa3b2") + '</div>'; }).join("") + '</div>' : '') +
-          '<div style="' + CARD + '"><b style="font-size:17px">ابحث عن وكالة</b><p style="color:#888;font-size:13px;margin:6px 0 10px">اكتب ID الوكالة وابعت طلب انضمام، والوكيل بيوافق عليه.</p><input id="ha-fid" inputmode="numeric" placeholder="ID الوكالة (مثال: 100)" style="' + INP + '"><div id="ha-fres">' + (fres ? agRow(fres.agency, fres.applied ? '<span style="color:#f59e0b;font-size:12px">تم إرسال الطلب</span>' : pill("apply", String(fres.agency.agencyId), "طلب انضمام")) : "") + '</div></div>' +
+          '<div style="' + CARD + '"><b style="font-size:17px">ابحث عن وكالة</b><p style="color:#888;font-size:13px;margin:6px 0 10px">اكتب ID الوكالة وأرسل طلب انضمام، والوكيل بيوافق عليه.</p><input id="ha-fid" inputmode="numeric" placeholder="ID الوكالة (مثال: 100)" style="' + INP + '"><div id="ha-fres">' + (fres ? agRow(fres.agency, fres.applied ? '<span style="color:#f59e0b;font-size:12px">تم إرسال الطلب</span>' : pill("apply", String(fres.agency.agencyId), "طلب انضمام")) : "") + '</div></div>' +
           ((D.applications || []).length ? '<div style="' + CARD + '"><b>طلباتك المرسلة</b>' + D.applications.map(function (c) { return agRow(c, '<span style="color:#f59e0b;font-size:12px">بانتظار الموافقة</span> ' + pill("cancelapply", c.uid, "إلغاء", "#9aa3b2")); }).join("") + '</div>' : '');
       }
       body.innerHTML = h; body.scrollTop = 0;
@@ -1452,7 +1455,7 @@
         box.innerHTML = agents.filter(function (a) { return !t || (a.name + " " + a.specialId).toLowerCase().indexOf(t) >= 0; }).map(function (a) {
           return '<button type="button" class="rvw-ag" data-uid="' + esc(a.uid) + '">' + rvwAvatar(a) +
             '<span class="rvw-who"><b>' + esc(a.name || "وكيل") + '</b><span class="rvw-id">ID: ' + esc(a.specialId) + '</span></span><span class="rvw-go">‹</span></button>';
-        }).join("") || (agents.length ? "مفيش نتايج" : "مفيش وكلاء شحن متاحين حاليًا");
+        }).join("") || (agents.length ? "لا يوجد نتايج" : "لا يوجد وكلاء شحن متاحين حاليًا");
       }
       draw(); q.oninput = draw;
     }
@@ -1493,7 +1496,7 @@
         return chargeAgentList(D.target.claimable);
       }
       if (a === "toagent") {
-        var f2 = await ask("المبلغ اللي هتحوله لوكيل الشحن", [{ ph: "المبلغ بالدولار", type: "number", mode: "decimal" }]); if (!f2) return;
+        var f2 = await ask("المبلغ الذي هتحوله لوكيل الشحن", [{ ph: "المبلغ بالدولار", type: "number", mode: "decimal" }]); if (!f2) return;
         var amt = Math.round(Number(f2[0]) * 100) / 100;
         if (!(amt > 0)) return toast("اكتب مبلغ صحيح");
         if (amt > a0.balance) return toast("المبلغ أكبر من الرصيد المتاح");
@@ -1524,7 +1527,7 @@
         var q = e.target.value.trim(); fres = null; $("ha-fres").innerHTML = ""; clearTimeout(body._t2); if (q.length < 3) return;
         body._t2 = setTimeout(async function () {
           var r = await callEconomyApi("hostAgency/find", { id: q }), box = $("ha-fres"); if (!box) return;
-          if (!r.ok) { box.innerHTML = '<div style="color:#ef4444;padding:12px 0">' + esc(r.error || "مش لاقيها") + '</div>'; return; }
+          if (!r.ok) { box.innerHTML = '<div style="color:#ef4444;padding:12px 0">' + esc(r.error || "ليس لاقيها") + '</div>'; return; }
           fres = r; box.innerHTML = agRow(r.agency, r.applied ? '<span style="color:#f59e0b;font-size:12px">تم إرسال الطلب</span>' : pill("apply", String(r.agency.agencyId), "طلب انضمام"));
         }, 400); return;
       }
@@ -1533,7 +1536,7 @@
       clearTimeout(body._t); if (v.length < 5) return;
       body._t = setTimeout(async function () {
         var r = await callEconomyApi("hostAgency/lookup", { to: v }), box = $("ha-found"); if (!box) return;
-        if (!r.ok) { box.innerHTML = '<div style="color:#ef4444;padding:12px">' + esc(r.error || "مش لاقيه") + '</div>'; return; }
+        if (!r.ok) { box.innerHTML = '<div style="color:#ef4444;padding:12px">' + esc(r.error || "ليس لاقيه") + '</div>'; return; }
         found = r.user; box.style.cssText = CARD + ";margin-top:12px"; box.innerHTML = urow(found, pill("invite", found.uid, "دعوة"));
       }, 400);
     };
@@ -1613,7 +1616,7 @@
       if (tab === "frame" || tab === "ent") {
         var list = tab === "frame" ? me.frames : me.entrances;
         h = '<label style="font-size:12px;opacity:.8">مدة الصلاحية بالأيام (0 = دائم، الحد الأقصى 365)</label><input id="gm-days" type="number" min="0" max="365" value="' + days + '" style="' + inp + ';margin:6px 0 0">' +
-          gridHtml(list, tab === "frame" ? "مفيش إطارات في المكتبة" : "مفيش دخوليات في المكتبة") +
+          gridHtml(list, tab === "frame" ? "لا يوجد إطارات في المكتبة" : "لا يوجد دخوليات في المكتبة") +
           '<button id="gm-send" type="button" style="' + btnCss + '">إرسال ' + (tab === "frame" ? "الإطار" : "الدخولية") + '</button>';
       } else if (tab === "host") {
         h = '<div style="font-size:13px;opacity:.85;line-height:1.7;margin-bottom:8px">افتح وكالة مضيفين للمستخدم (اكتب الـ ID فوق). الدعوة بتوصله على طول، والوكالة بتتفتح لما يقبلها.</div>' +
@@ -1633,7 +1636,7 @@
           '<b style="font-size:14px">👤 موظف BD</b><input id="gm-bd-sa" inputmode="numeric" placeholder="ID السوبر أدمن التابع له" style="' + inp + ';margin:8px 0">' +
           '<div style="display:flex;gap:8px"><button id="gm-bd-on" type="button" style="' + bt + '#2eae72">➕ تعيين BD</button><button id="gm-bd-off" type="button" style="' + bt + '#e5484d">🚫 إزالة BD</button></div>';
       } else if (tab === "agent") {
-        h = '<div style="font-size:13px;opacity:.85;line-height:1.7;margin-bottom:8px">اطلب تفعيل وكيل شحن للمستخدم (اكتب الـ ID فوق). المالك بيراجع الطلب، ولو وافق هو اللي بينزّل العملات للوكيل.</div>' +
+        h = '<div style="font-size:13px;opacity:.85;line-height:1.7;margin-bottom:8px">اطلب تفعيل وكيل شحن للمستخدم (اكتب الـ ID فوق). المالك بيراجع الطلب، ولو وافق هو الذي بينزّل العملات للوكيل.</div>' +
           '<label style="font-size:12px;opacity:.8">شارة الوكيل</label><select id="gm-badge" style="' + inp + ';margin-top:6px">' + (me.badges || ["seller"]).map(function (k) { return '<option value="' + esc(k) + '"' + (k === badge ? " selected" : "") + '>' + esc(BADGE_NAMES[k] || k) + '</option>'; }).join("") + '</select>' +
           '<button id="gm-req-agent" type="button" style="' + btnCss + '">📨 إرسال الطلب للمالك</button>';
       } else {
@@ -1646,7 +1649,7 @@
             (r.status === "approved" && Number(r.coins) > 0 ? '<div style="font-size:12px;color:#34d399;margin-top:4px">اتنزّل ' + esc(String(r.coins)) + ' عملة</div>' : "") +
             (r.status === "pending" ? '<button type="button" data-cancel="' + esc(r.id) + '" style="margin-top:8px;padding:7px 12px;border:0;border-radius:9px;background:#3a2a2a;color:#fff;font-size:12px">إلغاء الطلب</button>' : "") +
             '</div>';
-        }).join("") : '<div style="opacity:.6;text-align:center;padding:14px">لسه مفيش طلبات</div>';
+        }).join("") : '<div style="opacity:.6;text-align:center;padding:14px">بعد لا يوجد طلبات</div>';
       }
       b.innerHTML = h;
     }
@@ -1659,7 +1662,7 @@
         if (my !== lt) return;
         var r = await callEconomyApi("gm/lookup", { to: v });
         if (my !== lt) return;
-        if (!r.ok) { $("gm-who").textContent = r.error || "مش لاقي المستخدم"; return; }
+        if (!r.ok) { $("gm-who").textContent = r.error || "ليس لاقي المستخدم"; return; }
         var u = r.user, tags = [];
         if (u.isSuperAdmin) tags.push("سوبر أدمن"); if (u.isBD) tags.push("BD"); if (u.isAgent) tags.push("وكيل شحن"); if (u.hasAgency) tags.push("وكالة مضيفين"); if (u.isHost) tags.push("مضيف");
         $("gm-who").textContent = "✅ " + (u.name || "مستخدم") + " · " + (u.specialId || "") + (tags.length ? " — " + tags.join("، ") : "");
@@ -1711,11 +1714,11 @@
         if (!to) return toast("اكتب ID المستخدم");
         var isHost = id === "gm-req-host";
         if (isHost) hostName = ($("gm-hname").value || "").trim(); else badge = $("gm-badge").value;
-        if (!confirm(isHost ? "إرسال دعوة فتح الوكالة للمستخدم؟" : "إرسال الطلب للمالك؟ مش هيتفعّل إلا بعد موافقته.")) return;
+        if (!confirm(isHost ? "إرسال دعوة فتح الوكالة للمستخدم؟" : "إرسال الطلب للمالك؟ ليس هيتفعّل إلا بعد موافقته.")) return;
         busy = true; e.target.disabled = true;
         var r2 = await callEconomyApi(isHost ? "gm/requestHostAgency" : "gm/requestAgent", isHost ? { user: to, name: hostName } : { user: to, badge: badge });
         busy = false; e.target.disabled = false;
-        if (r2.ok) { toast(isHost ? "اتبعتت الدعوة للمستخدم ✅" : "اتبعت الطلب للمالك 📨"); await refresh(); if (!isHost) tab = "req"; paint(); } else toast(r2.error || "تعذر إرسال الطلب");
+        if (r2.ok) { toast(isHost ? "اتبعتت الدعوة للمستخدم ✅" : "أُرسل الطلب للمالك 📨"); await refresh(); if (!isHost) tab = "req"; paint(); } else toast(r2.error || "تعذر إرسال الطلب");
       }
     };
     paint();
@@ -1743,7 +1746,7 @@
     var tab = "frame", picked = "", whoBd = null;
     if (!S.me.isSuperAdmin) { $("sa-t-bd").style.display = "none"; $("sa-t-vip").style.display = "none"; }
     var vipLv = 1, vipDays = 7;
-    /* عدّاد الوكالات اللي فتحها الموظف — ظاهر دايماً فوق اللوحة */
+    /* عدّاد الوكالات الذي فتحها الموظف — ظاهر دايماً فوق اللوحة */
     var cntBar = document.createElement("div");
     cntBar.style.cssText = "margin:10px 0 0;padding:8px 10px;border-radius:12px;background:#111;border:1px solid #f5b700;font-size:13px;font-weight:800;color:#ffe08a;text-align:center";
     function setCnt(st, mine) {
@@ -1779,9 +1782,9 @@
       var sm = agData.summary || {}, box1 = function (t, v) { return '<div style="flex:1;background:#111;border:1px solid #333;border-radius:12px;padding:8px 4px;text-align:center"><div style="font-size:11px;opacity:.7">' + t + '</div><b style="font-size:15px">' + v + '</b></div>'; };
       var stt = agData.stats, sH = "";
       if (stt && S.me.isSuperAdmin) {
-        sH = '<div style="background:#111;border:1px solid #f5b700;border-radius:14px;padding:10px;margin-bottom:10px"><div style="font-weight:800;margin-bottom:8px">📊 الوكالات اللي أنت مسؤول عنها</div>' +
+        sH = '<div style="background:#111;border:1px solid #f5b700;border-radius:14px;padding:10px;margin-bottom:10px"><div style="font-weight:800;margin-bottom:8px">📊 الوكالات الذي أنت مسؤول عنها</div>' +
           '<div style="display:flex;gap:6px;margin-bottom:6px">' + box1("فتحتها أنت", stt.own || 0) + box1("فريق BD", stt.team || 0) + box1("الإجمالي", stt.total || 0) + '</div>' +
-          ((stt.bds || []).map(function (m) { return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #333;font-size:12px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">👤 BD: ' + esc(m.name || "مستخدم") + ' — ' + esc(m.specialId || "") + '</span><b style="white-space:nowrap">فتح ' + (m.agencies || 0) + ' وكالة</b></div>'; }).join("") || '<div style="opacity:.6;font-size:12px;border-top:1px solid #333;padding-top:6px">مفيش BD في فريقك لسه</div>') + '</div>';
+          ((stt.bds || []).map(function (m) { return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #333;font-size:12px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">👤 BD: ' + esc(m.name || "مستخدم") + ' — ' + esc(m.specialId || "") + '</span><b style="white-space:nowrap">فتح ' + (m.agencies || 0) + ' وكالة</b></div>'; }).join("") || '<div style="opacity:.6;font-size:12px;border-top:1px solid #333;padding-top:6px">لا يوجد BD في فريقك بعد</div>') + '</div>';
       } else if (stt) {
         sH = '<div style="background:#111;border:1px solid #f5b700;border-radius:14px;padding:10px;margin-bottom:10px;text-align:center"><div style="font-weight:800;font-size:16px">🏢 فتحت ' + (stt.opened || 0) + ' وكالة</div>' +
           ((stt.openedAll || 0) > (stt.opened || 0) ? '<div style="font-size:12px;opacity:.7;margin-top:3px">+ ' + ((stt.openedAll || 0) - (stt.opened || 0)) + ' موقوفة</div>' : '') +
@@ -1798,7 +1801,7 @@
           if (!agDet) det = '<div style="opacity:.7;padding:8px;text-align:center">جاري التحميل...</div>';
           else det = '<div style="margin-top:8px;font-size:12px;opacity:.85">دخل الشهر: <b>' + usdF(agDet.monthIn) + '</b></div>' + ((agDet.hosts || []).map(function (m) {
             return '<div style="display:flex;justify-content:space-between;gap:6px;padding:6px 0;border-top:1px solid #333;font-size:12px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(m.name || "مضيف") + ' — ' + esc(m.specialId || "") + '</span><span style="white-space:nowrap">💎 ' + fmtD(m.month) + ' / ' + fmtD(m.diamonds) + '</span></div>';
-          }).join("") || '<div style="opacity:.6;padding:6px 0;font-size:12px">مفيش مضيفين لسه</div>');
+          }).join("") || '<div style="opacity:.6;padding:6px 0;font-size:12px">لا يوجد مضيفين بعد</div>');
         }
         return '<div style="background:#111;border:1px solid #333;border-radius:14px;padding:12px;margin-bottom:10px">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:15px">' + esc(g.agencyName || g.name || "وكالة") + (g.agencyId ? ' <span style="opacity:.6;font-size:12px">#' + g.agencyId + '</span>' : '') + '</b><span style="font-size:11px;font-weight:800;color:' + st[1] + '">' + st[0] + '</span></div>' +
@@ -1809,10 +1812,10 @@
           '<div style="flex:1;background:#1c1c28;border-radius:10px;padding:6px 2px"><div style="font-size:10px;opacity:.65">الدخل</div><b>' + usdF(g.totalIn) + '</b></div>' +
           '<div style="flex:1;background:#1c1c28;border-radius:10px;padding:6px 2px"><div style="font-size:10px;opacity:.65">تارجت الشهر</div><b>' + fmtD(g.targetMonth) + '</b></div>' +
           '<div style="flex:1;background:#1c1c28;border-radius:10px;padding:6px 2px"><div style="font-size:10px;opacity:.65">إجمالي التارجت</div><b>' + fmtD(g.targetTotal) + '</b></div></div>' +
-          '<div style="margin-top:8px;font-size:12px;background:#1c1c28;border-radius:10px;padding:8px"><b>📜 الشروط:</b> ' + (tm ? (esc(tm.text || "—") + (tm.minTarget ? '<div style="margin-top:4px;color:#ffe08a">الحد الأدنى للمضيف: 💎 ' + fmtD(tm.minTarget) + ' / شهر</div>' : '')) : '<span style="opacity:.6">لسه ما كتبتش شروط</span>') + '</div>' +
+          '<div style="margin-top:8px;font-size:12px;background:#1c1c28;border-radius:10px;padding:8px"><b>📜 الشروط:</b> ' + (tm ? (esc(tm.text || "—") + (tm.minTarget ? '<div style="margin-top:4px;color:#ffe08a">الحد الأدنى للمضيف: 💎 ' + fmtD(tm.minTarget) + ' / شهر</div>' : '')) : '<span style="opacity:.6">بعد ما كتبتش شروط</span>') + '</div>' +
           '<div style="display:flex;gap:6px;margin-top:8px"><button type="button" data-ag-d="' + esc(g.uid) + '" style="flex:1;padding:9px;border:0;border-radius:10px;background:#2a2a38;color:#fff;font-weight:700;font-size:12px">' + (agSel === g.uid ? "إخفاء المضيفين" : "المضيفين والتفاصيل") + '</button>' +
           '' + (S.me.isSuperAdmin ? '<button type="button" data-ag-t="' + esc(g.uid) + '" data-on="' + (g.active ? "0" : "1") + '" style="flex:1;padding:9px;border:0;border-radius:10px;background:' + (g.active ? "#3a2a2a" : "#1f3a2a") + ';color:#fff;font-weight:700;font-size:12px">' + (g.active ? "إيقاف الوكالة" : "تفعيل الوكالة") + '</button>' : '') + '</div>' + det + '</div>';
-      }).join("") : '<div style="opacity:.6;text-align:center;padding:14px">مفيش وكالات لسه — اكتب ID المستخدم فوق وابعتله دعوة</div>';
+      }).join("") : '<div style="opacity:.6;text-align:center;padding:14px">لا يوجد وكالات بعد — اكتب ID المستخدم فوق وابعتله دعوة</div>';
       box.innerHTML = h;
       $("sa-ag-open").onclick = async function () {
         var to = $("sa-to").value.trim(); if (!to) { toast("اكتب ID المستخدم فوق"); return; }
@@ -1849,7 +1852,7 @@
           '<div style="display:flex;gap:8px"><button id="sa-bd-on" type="button" style="flex:1;padding:13px;border:0;border-radius:12px;background:#f5b700;color:#222;font-weight:800;font-size:15px">تفعيل BD</button>' +
           '<button id="sa-bd-off" type="button" style="flex:1;padding:13px;border:0;border-radius:12px;background:#3a2a2a;color:#fff;font-weight:800;font-size:15px">إلغاء BD</button></div>' +
           '<div style="margin-top:14px;font-weight:700">فريقي (' + ((me.team || []).length) + ')</div>' +
-          '<div style="font-size:13px">' + ((me.team || []).map(function (m) { return '<div style="padding:7px 0;border-bottom:1px solid #333;display:flex;justify-content:space-between;gap:8px"><span>' + esc(m.name || "مستخدم") + ' — ' + esc(m.specialId || "") + '</span><b style="color:#ffe08a;white-space:nowrap">🏢 فتح ' + (m.agencies || 0) + ' وكالة</b></div>'; }).join("") || '<div style="opacity:.6;padding:6px 0">مفيش BD في فريقك لسه</div>') + '</div>';
+          '<div style="font-size:13px">' + ((me.team || []).map(function (m) { return '<div style="padding:7px 0;border-bottom:1px solid #333;display:flex;justify-content:space-between;gap:8px"><span>' + esc(m.name || "مستخدم") + ' — ' + esc(m.specialId || "") + '</span><b style="color:#ffe08a;white-space:nowrap">🏢 فتح ' + (m.agencies || 0) + ' وكالة</b></div>'; }).join("") || '<div style="opacity:.6;padding:6px 0">لا يوجد BD في فريقك بعد</div>') + '</div>';
         $("sa-bd-on").onclick = function () { setBd(true); };
         $("sa-bd-off").onclick = function () { setBd(false); };
         return;
@@ -1898,7 +1901,7 @@
       tmr = setTimeout(async function () {
         var r = await callEconomyApi("superadmin/lookup", { to: v });
         if (r.ok) { whoBd = !!r.user.bd; $("sa-who").textContent = "✅ " + (r.user.name || "مستخدم") + " — " + r.user.specialId + (whoBd ? " • BD مفعّل" : ""); }
-        else $("sa-who").textContent = "❌ " + (r.error || "مش لاقيه");
+        else $("sa-who").textContent = "❌ " + (r.error || "ليس لاقيه");
       }, 400);
     };
     async function send() {
@@ -1955,7 +1958,7 @@
       var C = window.Capacitor, native = !!(C && C.isNativePlatform && C.isNativePlatform());
       var asked = ""; try { asked = localStorage.getItem("rv_mic_asked") || ""; } catch (e) { /* */ }
       if (!asked) {
-        var yes = await rvmAsk("السماح باستخدام المايك", "اسمح للتطبيق باستخدام الميكروفون عشان تتكلم وتسمع الناس في الغرف الصوتية 🎙️");
+        var yes = await rvmAsk("السماح باستخدام المايك", "اسمح للتطبيق باستخدام الميكروفون لكي تتكلم وتسمع الناس في الغرف الصوتية 🎙️");
         if (yes) await ensureMicPermission(true); else { try { localStorage.setItem("rv_mic_asked", "1"); } catch (e) { /* */ } }
       }
       if (native) await rvNotifGranted();
@@ -2007,7 +2010,7 @@
       try { await voice.localTrack.setMuted(false); } catch (e) { /* */ }
       applyMicVolume();
       if ((voice.client.localTracks || []).indexOf(voice.localTrack) < 0) await voice.client.publish([voice.localTrack]);
-      /* لو عمل ميوت والمايك لسه بيفتح: اقفله فورًا */
+      /* لو عمل ميوت والمايك بعد بيفتح: اقفله فورًا */
       room = getRoom(UI.roomId || UI.floatingRoomId);
       if (isMyMicMutedNow(room, room ? seatIndexOf(room, S.me.id) : -1)) { await muteLocalMic(); return false; }
       startLocalVoiceMeter();
@@ -2017,14 +2020,14 @@
   }
   /* يُنفَّذ بالتسلسل (قفل) كي لا تتداخل ضغطات الكتم/فك الكتم السريعة */
   var micSyncBusy = false, micSyncAgain = false;
-  /* ===== 🎙️ إشعار "أنت على المايك" (خدمة أندرويد دايمة) — بيظهر طول ما انت قاعد على مقعد ويختفي لما تنزل أو تخرج ===== */
+  /* ===== 🎙️ إشعار "أنت على المايك" (خدمة أندرويد دايمة) — بيظهر طول ما أنت قاعد على مقعد ويختفي لما تنزل أو تخرج ===== */
   var RVMN = { on: false, rid: "", st: 0 };
   function rvMicNotifSync() {
     try {
       var C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
       var P = C.Plugins && C.Plugins.MicService; if (!P) return;
       var room = (S && S.me) ? getRoom(UI.roomId || UI.floatingRoomId) : null;
-      /* الخدمة شغالة طول ما انت جوه أي غرفة (مستمع أو على مقعد) عشان الأندرويد ميوقفش التطبيق/الصوت لما تطلع بره */
+      /* الخدمة شغالة طول ما أنت جوه أي غرفة (مستمع أو على مقعد) لكي الأندرويد ميوقفش التطبيق/الصوت لما تطلع بره */
       var on = !!room, seated = !!(room && seatIndexOf(room, S.me.id) >= 0), st = seated ? 1 : 0;
       var rid = on ? room.id : "";
       if (on === RVMN.on && rid === RVMN.rid && st === RVMN.st) return;
@@ -2055,7 +2058,7 @@
     while (!global.AgoraRTC && Date.now() - t0 < ms) await new Promise(function (ok) { setTimeout(ok, 200); });
     return !!global.AgoraRTC;
   }
-  /* يجرّب كل احتمالات (App ID + توكن) اللي السيرفر رجّعها، وبعدها دخول من غير توكن (لو مشروع Agora في وضع الاختبار) */
+  /* يجرّب كل احتمالات (App ID + توكن) الذي السيرفر رجّعها، وبعدها دخول من غير توكن (لو مشروع Agora في وضع الاختبار) */
   async function rvJoinWithFallbacks(tokenData, channelName, targetUid) {
     var uid = tokenData.uid || targetUid;
     var cands = [{ appId: tokenData.appId || AGORA_APP_ID, token: tokenData.token }].concat(Array.isArray(tokenData.alts) ? tokenData.alts : []);
@@ -2080,7 +2083,7 @@
   }
   async function joinVoiceChannel(channelName, desiredRole, attemptNo) {
     attemptNo = attemptNo || 0;
-    if (voice.joining) { /* دخلت غرفة تانية بسرعة: نستنى المحاولة اللي شغالة بدل ما الصوت يضيع */
+    if (voice.joining) { /* دخلت غرفة تانية بسرعة: نستنى المحاولة الذي شغالة بدل ما الصوت يضيع */
       setTimeout(function () { if (UI.roomId === channelName || UI.floatingRoomId === channelName) joinVoiceChannel(channelName, desiredRole, attemptNo); }, 300);
       return false;
     }
@@ -2118,7 +2121,7 @@
       return false;
     } finally {
       voice.joining = false;
-      /* إعادة محاولة تلقائية (3 مرات) طالما لسه في الغرفة */
+      /* إعادة محاولة تلقائية (3 مرات) طالما بعد في الغرفة */
       if (failed && attemptNo < 5 && (UI.roomId === channelName || UI.floatingRoomId === channelName)) {
         setTimeout(function () { if (UI.roomId === channelName || UI.floatingRoomId === channelName) joinVoiceChannel(channelName, desiredRole, attemptNo + 1); }, 1500 * (attemptNo + 1));
       }
@@ -2410,7 +2413,7 @@
   function canDm(otherId) {
     if (!isValidOtherUid(otherId) || isBlockedEitherWay(otherId)) return false;
     if (isFriendWith(otherId) || isDmVip(S.me)) return true;
-    /* الطرف التاني يقدر يرد بس لو الـ VIP هو اللي بعتله */
+    /* الطرف التاني يقدر يرد بس لو الـ VIP هو الذي بعتله */
     return (S.dms[otherId] || []).some(function (m) { return m.from === otherId; }) && isDmVip(resolveLiveUser(otherId));
   }
 
@@ -2717,7 +2720,7 @@
         var special = /^\d{3,10}$/.test(mine) && !seq; /* IDs مميزة من الأدمن */
         var dup = false;
         if (seq || special) {
-          /* تأكد إن مفيش حد تاني بنفس الـ ID */
+          /* تأكد إن لا يوجد حد آخر بنفس الـ ID */
           var hit = (await cloud.db.ref("publicProfiles").orderByChild("specialId").equalTo(mine).limitToFirst(3).once("value")).val() || {};
           Object.keys(hit).forEach(function (k) { if (k !== userId) dup = true; });
           if (!dup) {
@@ -2726,7 +2729,7 @@
             return mine;
           }
         }
-        /* ID جديد: السيرفر هو اللي بيعيّنه (من 15899806 وبيزيد) — بنحاول كذا مرة عشان يظهر لكل مستخدم جديد */
+        /* ID جديد: السيرفر هو الذي بيعيّنه (من 15899806 وبيزيد) — بنحاول كذا مرة لكي يظهر لكل مستخدم جديد */
         var assigned = null;
         for (var tries = 0; tries < 4 && !assigned; tries++) {
           var r = await callEconomyApi("ensureId", {});
@@ -2735,10 +2738,10 @@
         }
         if (assigned) {
           S.me.specialId = assigned;
-          try { await cloud.db.ref("publicProfiles/" + userId + "/specialId").set(assigned); } catch (e) { /* السيرفر كتبه خلاص */ }
+          try { await cloud.db.ref("publicProfiles/" + userId + "/specialId").set(assigned); } catch (e) { /* السيرفر كتبه انتهى */ }
           return assigned;
         }
-      } catch (e) { /* هنحاول تاني في المرة الجاية، بدون كتابة ID احتياطي */ }
+      } catch (e) { /* هنحاول آخر في المرة الجاية، بدون كتابة ID احتياطي */ }
       finally { delete _sidBusy[userId]; }
       return S.me.specialId || "";
     })();
@@ -2766,7 +2769,7 @@
         }
       }
 
-      /* مفيش إنشاء تلقائي: المستخدم الجديد لازم يعمل "إنشاء غرفة" بنفسه (اسم + صورة) */
+      /* لا يوجد إنشاء تلقائي: المستخدم الجديد لازم يعمل "إنشاء غرفة" بنفسه (اسم + صورة) */
       return null;
       /* eslint-disable no-unreachable */
       var roomId = "room_" + userId;
@@ -2832,7 +2835,7 @@
       if (localMySeatIdx >= 0 && localMySeatIdx < seats.length && !cloudHasMe) {
         var recentLocalAction = (now() - (UI.pendingSeatActionAt || 0)) < 2500;
         var slotFreeInCloud = !seats[localMySeatIdx].uid && !seats[localMySeatIdx].locked;
-        /* لو اتشال من المقعد من حد تاني: لا نرجّعه محلياً (كان ده سبب استمرار الصوت بعد الإزالة) */
+        /* لو اتشال من المقعد من حد آخر: لا نرجّعه محلياً (كان هذا سبب استمرار الصوت بعد الإزالة) */
         if (recentLocalAction) {
           seats[localMySeatIdx].uid = myId;
           seats[localMySeatIdx].muted = !!existing.seats[localMySeatIdx].muted;
@@ -3062,7 +3065,7 @@
     onDb("app", cloud.db.ref("userBadgeHide"), "value", function (bs) { cloud.badgeHideMap = bs.val() || {}; dRenderProfile(); });
     onDb("app", cloud.db.ref("userRoomIndex"), "value", function (bs) { cloud.roomIdxMap = bs.val() || {}; dRoomIdx(); });
     /* كل هدية بتغير xp/charm، فبنجمّع تحديثات البروفايلات بدل معالجة القائمة كلها مع كل كتابة */
-    /* ⚡ البروفايلات: تحديث تدريجي (child) بدل إعادة معالجة كل المستخدمين مع كل تغيير، ومفيش إعادة رسم لو اتغيّرت حالة الاتصال بس */
+    /* ⚡ البروفايلات: تحديث تدريجي (child) بدل إعادة معالجة كل المستخدمين مع كل تغيير، ولا يوجد إعادة رسم لو اتغيّرت حالة الاتصال بس */
     var profTimer = null, profLast = 0, profDirty = false, profInit = false;
     var PRES_KEYS = { online: 1, lastSeen: 1, lastActive: 1, lastSeenAt: 1 };
     cloud.usersMap = {};
@@ -3081,7 +3084,7 @@
         return Object.assign({ id: k }, val[k]);
       });
       saveLocal();
-      if (UI.roomId) { renderTop(); rvRepaintRoom(); } /* الصفحة اللي ورا الغرفة هتترسم عند الخروج */
+      if (UI.roomId) { renderTop(); rvRepaintRoom(); } /* الصفحة الذي ورا الغرفة هتترسم عند الخروج */
       else scheduleRenderAll();
     }
     function profChanged(snap, removed) {
@@ -3120,7 +3123,7 @@
           clearTimeout(t);
           if (since) setTimeout(pull, 30000);
           else if (++fails < 3) setTimeout(pull, 2000); /* نعيد المحاولة قبل التحميل التقيل */
-          else live(); /* السيرفر مش متاح: الطريقة القديمة */
+          else live(); /* السيرفر غير متاح: الطريقة القديمة */
         });
       }
       pull();
@@ -3248,7 +3251,7 @@
     var roomsRaw = {}, roomsNorm = {}, roomsDirty = {}, roomsInit = false, roomsTimer = null, roomsLast = 0, pagesLast = 0;
     function applyRooms() {
       UI.loadingRooms = false; UI.roomsSynced = true;
-      /* تحديث تدريجي: بنعيد معالجة الغرف اللي اتغيرت بس بدل كل الغرف مع كل دخول/خروج (ده كان سبب التهنيج) */
+      /* تحديث تدريجي: بنعيد معالجة الغرف الذي اتغيرت بس بدل كل الغرف مع كل دخول/خروج (هذا كان سبب التهنيج) */
       Object.keys(roomsDirty).forEach(function (rid) {
         var raw = roomsRaw[rid];
         if (raw && typeof raw === "object") roomsNorm[rid] = normalizeRoom(rid, raw); else delete roomsNorm[rid];
@@ -3289,7 +3292,7 @@
         else { syncMicHardwareState(); reconcileRemoteAudio(); syncRoomMusicPlayer(fRoom); }
       }
       renderFloatingOrb();
-      /* الصفحة اللي ورا الغرفة مش ظاهرة، فمش محتاجة تترسم مع كل هدية */
+      /* الصفحة الذي ورا الغرفة ليس ظاهرة، فمش محتاجة تترسم مع كل هدية */
       if (UI.roomId && Date.now() - pagesLast < 5000) return;
       pagesLast = Date.now();
       if (UI.page === "home") renderHome();
@@ -3307,7 +3310,7 @@
     onDb("app", roomsRef, "child_added", roomChanged);
     onDb("app", roomsRef, "child_changed", roomChanged);
     onDb("app", roomsRef, "child_removed", function (snap) { delete roomsRaw[snap.key]; roomsDirty[snap.key] = true; scheduleRooms(); });
-    /* أول تحميل: نستنى كل الغرف توصل ونرسمهم مرة واحدة (نفس الاتصال، مفيش تحميل تاني) */
+    /* أول تحميل: نستنى كل الغرف توصل ونرسمهم مرة واحدة (نفس الاتصال، لا يوجد تحميل آخر) */
     roomsRef.once("value").then(function () { roomsInit = true; scheduleRooms(); startProfiles(); }, function () { roomsInit = true; scheduleRooms(); startProfiles(); });
 
     onDb("app", cloud.db.ref("userDms/" + myId), "value", function (ds) {
@@ -3318,7 +3321,7 @@
           if (!S.dms[peerId]) S.dms[peerId] = [];
           attachDmThreadListener(myId, peerId);
         } else if (!isBlockedEitherWay(peerId)) {
-          /* مش صديق: نعرض المحادثة لو أنا VIP7+ أو الطرف التاني VIP7+ */
+          /* ليس صديق: نعرض المحادثة لو أنا VIP7+ أو الطرف التاني VIP7+ */
           cloud.db.ref("publicProfiles/" + peerId).once("value").then(function (sn) {
             var p = sn.val();
             if (!p || isBlockedEitherWay(peerId) || !(isDmVip(S.me) || isDmVip(p))) return;
@@ -3424,14 +3427,14 @@
   /* يرجّع true لو المستخدم محظور (وبيسجّله خروج ويعرض السبب) */
   function rvSafeGet(ref) { return ref.once("value").catch(function () { return null; }); }
   function rvActive(v) { return !(v && v.until > 0 && v.until <= Date.now()); }
-  /* الحساب المحظور بيربط جهازه تلقائي: أي حساب تاني على نفس الجهاز يتحظر */
+  /* الحساب المحظور بيربط جهازه تلقائي: أي حساب آخر على نفس الجهاز يتحظر */
   function rvBindDevice(uid, dev, rec) {
     try {
       if (!dev || !cloud.db) return Promise.resolve();
       return cloud.db.ref("bannedDevices/" + dev).set({ uid: uid, reasonType: rec.reasonType || "", reason: rec.reason || "", at: rec.at || Date.now(), until: rec.until || 0 }).catch(function () { /* */ });
     } catch (e) { return Promise.resolve(); }
   }
-  /* التليفون مربوط بحساب واحد: يرجّع true لو ده حساب تاني */
+  /* التليفون مربوط بحساب واحد: يرجّع true لو هذا حساب آخر */
   async function rvDeviceLocked(gUser, dev) {
     var j = null, ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 8000);
     try {
@@ -3439,7 +3442,7 @@
       var tok = await gUser.getIdToken();
       var r = await fetch(ECONOMY_API_BASE + "/device-lock", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ dev: dev }), signal: ctl.signal });
       j = await r.json();
-    } catch (e) { return false; /* السيرفر مش متاح: ما نقفلش على الناس */ }
+    } catch (e) { return false; /* السيرفر غير متاح: ما نقفلش على الناس */ }
     finally { clearTimeout(t); }
     if (!j || !j.locked) return false;
     try { cleanupAllListeners(); } catch (e) { /* */ }
@@ -3447,7 +3450,7 @@
     try { var FA = window.Capacitor.Plugins.FirebaseAuthentication; if (FA) await FA.signOut(); } catch (e) { /* */ }
     UI.googleUser = null; UI.authReady = false;
     try { showAuthGate(true, "login"); } catch (e) { /* */ }
-    alert("الجهاز ده مربوط بحساب تاني" + (j.email ? " (" + j.email + ")" : "") + ".\nادخل بنفس الحساب.");
+    alert("الجهاز هذا مربوط بحساب آخر" + (j.email ? " (" + j.email + ")" : "") + ".\nادخل بنفس الحساب.");
     return true;
   }
   async function rvBanCheck(gUser) {
@@ -3478,7 +3481,7 @@
         return true;
       }
       if (await rvDeviceLocked(gUser, dev)) return true;
-      /* مش محظور: سجّل الجهاز والإيميل عشان الأدمن يقدر يحظرهم، وراقب الحظر لحظيًا */
+      /* ليس محظور: سجّل الجهاز والإيميل لكي الأدمن يقدر يحظرهم، وراقب الحظر لحظيًا */
       if (dev) {
         cloud.db.ref("users/" + uid + "/deviceId").set(dev).catch(function () { /* */ });
         cloud.db.ref("userDevices/" + uid + "/" + dev).set(Date.now()).catch(function () { /* */ });
@@ -3526,7 +3529,7 @@
     if (gUser.displayName && !S.me.name) S.me.name = clean(gUser.displayName);
     if (gUser.photoURL && !S.me.photo) S.me.photo = gUser.photoURL;
 
-    rvQuickRooms(); /* من غير await: الغرف تظهر والبروفايل لسه بيتحمّل */
+    rvQuickRooms(); /* من غير await: الغرف تظهر والبروفايل بعد بيتحمّل */
     await syncUserCloudProfile(uidVal);
     if (gUser.isAnonymous && (!S.me.name || !String(S.me.name).trim())) {
       UI.authReady = false;
@@ -3570,7 +3573,7 @@
       if (isNativeApp) {
         var FA = window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseAuthentication;
         if (!FA) throw { code: "native/no-plugin", message: "FirebaseAuthentication plugin missing" };
-        /* نمسح اختيار جوجل المحفوظ عشان قايمة الإيميلات تظهر كل مرة */
+        /* نمسح اختيار جوجل المحفوظ لكي قايمة الإيميلات تظهر كل مرة */
         try { await FA.signOut(); } catch (soErr) { /* */ }
         var nres = await FA.signInWithGoogle({ skipNativeAuth: true, useCredentialManager: false });
         var idToken = nres && nres.credential && nres.credential.idToken;
@@ -3632,7 +3635,7 @@
       if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") { /* المستخدم قفل النافذة */ }
       else if (code === "auth/account-exists-with-different-credential") {
         UI.pendingFbCred = (e && e.credential) || fbCred || null;
-        setAuthError("الإيميل ده مسجل بحساب Google. اضغط تسجيل دخول Google مرة واحدة وهنربط فيسبوك بحسابك تلقائياً، وبعدها تدخل بفيسبوك عادي.");
+        setAuthError("الإيميل هذا مسجل بحساب Google. اضغط تسجيل دخول Google مرة واحدة وهنربط فيسبوك بحسابك تلقائياً، وبعدها تدخل بفيسبوك عادي.");
       }
       else setAuthError("تعذر تسجيل الدخول بحساب Facebook (" + (code || "error") + "): " + (e && e.message ? e.message : "خطأ"));
     } finally {
@@ -4134,7 +4137,7 @@
     room.msgs = room.msgs.concat([m]).slice(-100);
     if (UI.roomId === room.id) renderRoomChat();
   }
-  /* لو عنصر النافذة السفلية مش موجود في الصفحة لأي سبب، بنعمله من جديد بدل ما صندوق الهدايا يقع */
+  /* لو عنصر النافذة السفلية غير موجود في الصفحة لأي سبب، بنعمله من جديد بدل ما صندوق الهدايا يقع */
   function ensureSheetNodes() {
     var sc = $("scrim"), sh = $("sheet");
     if (!sc) { console.warn("[sheet] scrim was missing"); sc = document.createElement("div"); sc.id = "scrim"; sc.addEventListener("click", closeSheet); document.body.appendChild(sc); }
@@ -4155,7 +4158,7 @@
 
   /* ===== زر الرجوع: يقفل أعلى شاشة مفتوحة، ولا يخرج من التطبيق إلا من الرئيسية (ضغطتين) ===== */
   var pageStack = [], backNav = false;
-  /* كل الطبقات المفتوحة دلوقتي (نوافذ/صفحات/ألعاب) — الأعلى في الـ z-index يتقفل الأول */
+  /* كل الطبقات المفتوحة الآن (نوافذ/صفحات/ألعاب) — الأعلى في الـ z-index يتقفل الأول */
   function backLayers() {
     var L = [], e;
     function push(el, close) { if (el) L.push({ el: el, close: close }); }
@@ -4219,7 +4222,7 @@
   function rvExitAsk() {
     if ($("rv-exit-dlg")) return;
     var d = document.createElement("div"); d.id = "rv-exit-dlg";
-    d.innerHTML = "<div class='rvx-card'><div class='rvx-title'>إيه اللي تحب تعمله؟</div><div class='rvx-row'>" +
+    d.innerHTML = "<div class='rvx-card'><div class='rvx-title'>ماذا الذي تحب تعمله؟</div><div class='rvx-row'>" +
       "<button type='button' class='rvx-btn rvx-leave' data-a='leave'><span class='rvx-ring'><span class='rvx-ic'>✕</span></span><span class='rvx-lb'>خروج من الغرفة</span></button>" +
       "<button type='button' class='rvx-btn rvx-min' data-a='min'><span class='rvx-ring'><span class='rvx-ic'>⧉</span></span><span class='rvx-lb'>تصغير الغرفة</span></button>" +
       "</div><button type='button' class='rvx-cancel' data-a='no'>إلغاء</button></div>";
@@ -4232,7 +4235,7 @@
     document.body.appendChild(d);
   }
   var backInit = false, exitArmed = false, exitTimer = null;
-  /* لوحة التحكم بتتفتح فوق التطبيق (مش بتسيب الصفحة) عشان الغرفة والصوت يفضلوا شغالين وتقدر ترجع */
+  /* لوحة التحكم بتتفتح فوق التطبيق (ليس بتسيب الصفحة) لكي الغرفة والصوت يفضلوا شغالين وتقدر ترجع */
   function openAdminPanel() {
     if ($("adm-sheet")) return;
     var o = document.createElement("div"); o.id = "adm-sheet";
@@ -4422,10 +4425,10 @@
   }
   function openJoinSheet() {
     var r = getRoom(UI.roomId); if (!r) return;
-    if (!memSignedIn()) { toast("سجّل الدخول الأول عشان تنضم للغرفة"); return; }
+    if (!memSignedIn()) { toast("سجّل الدخول الأول لكي تنضم للغرفة"); return; }
     openSheet('<div class="rv-join-sheet"><h3>انضم إلى غرفة</h3><div class="rv-join-photo">' +
       (r.roomPhoto ? '<img src="' + esc(r.roomPhoto) + '" alt="">' : "🎙️") + '</div><b>' + esc(r.name || "REAL VOICE") + '</b>' +
-      '<p>بعد الانضمام هتلاقي الغرفة في تبويب «تم الانضمام» في الرئيسية.</p>' +
+      '<p>بعد الانضمام ستجد الغرفة في تبويب «تم الانضمام» في الرئيسية.</p>' +
       '<button type="button" class="rv-join-go" id="rv-join-go">انضم</button></div>');
     var go = $("rv-join-go");
     go.onclick = function () {
@@ -4446,7 +4449,7 @@
       var info = $("home-flag-info"); if (info) info.style.display = "none";
       fillRooms("home-rooms", mineList);
       var box = $("home-rooms");
-      if (box && !mineList.length && UI.roomsSynced) { box.__rvHtml = ""; box.innerHTML = '<div class="gift-showcase-empty">' + (htab === "recent" ? "الغرف اللي هتدخلها هتظهر هنا" : (memSignedIn() ? "لسه ما انضمتش لأي غرفة. ادخل غرفة ودوس على علامة البيت 🏠" : "سجّل الدخول عشان تنضم للغرف")) + '</div>'; }
+      if (box && !mineList.length && UI.roomsSynced) { box.__rvHtml = ""; box.innerHTML = '<div class="gift-showcase-empty">' + (htab === "recent" ? "الغرف الذي هتدخلها ستظهر هنا" : (memSignedIn() ? "بعد ما انضمتش لأي غرفة. ادخل غرفة واضغط على علامة البيت 🏠" : "سجّل الدخول لكي تنضم للغرف")) + '</div>'; }
       updateMyRoomCard();
       renderHomeBanners();
       return;
@@ -4469,12 +4472,12 @@
       else fi.style.display = "none";
     }
     fillRooms("home-rooms", list);
-    if (UI.country && !list.length) { var hr = $("home-rooms"); if (hr) hr.innerHTML = "<div class='hf-empty'><div>" + flagEmoji(UI.country) + "</div>مفيش غرف من " + esc(countryName(UI.country)) + " دلوقتي</div>"; }
+    if (UI.country && !list.length) { var hr = $("home-rooms"); if (hr) hr.innerHTML = "<div class='hf-empty'><div>" + flagEmoji(UI.country) + "</div>لا يوجد غرف من " + esc(countryName(UI.country)) + " الآن</div>"; }
     updateMyRoomCard();
     renderHomeBanners();
   }
 
-  /* شريط الأعلام: بيعرض الدول اللي فيها غرف (بعددها) ثم الدول الشائعة، والضغط على علم بيفلتر الغرف */
+  /* شريط الأعلام: بيعرض الدول الذي فيها غرف (بعددها) ثم الدول الشائعة، والضغط على علم بيفلتر الغرف */
   var FLAG_DEFAULTS = ["EG", "SA", "IQ", "JO", "KW", "AE", "QA", "BH", "OM", "LB", "SY", "PS", "MA", "DZ", "TN", "LY", "SD", "YE"];
   function renderFlagStrip(list) {
     var box = $("home-flags"); if (!box) return;
@@ -4543,7 +4546,7 @@
   }
   function relId(x) { return x && typeof x === "object" ? x.id || x.uid : x; }
 
-  /* 📍 الغرفة اللي اليوزر قاعد فيها (لو موجود فعلاً جوه الغرفة) */
+  /* 📍 الغرفة الذي اليوزر قاعد فيها (لو موجود فعلاً جوه الغرفة) */
   function userRoomOf(id) {
     try {
       var rid = (cloud.roomIdxMap || {})[id]; if (!rid) return "";
@@ -4557,7 +4560,7 @@
     return '<button type="button" class="rv-follow" data-follow="' + esc(id) + '"><i></i><span>تتبع · ' + esc(roomNameOf(rid)) + '</span></button>';
   }
   function goFollow(id) {
-    var rid = userRoomOf(id); if (!rid) { toast("مش موجود في غرفة دلوقتي"); return; }
+    var rid = userRoomOf(id); if (!rid) { toast("غير موجود في غرفة الآن"); return; }
     closeInbox(); closeUserProfile(); if (UI.dmId) closeDM(); closeSheet();
     if (UI.roomId !== rid) openRoom(rid);
   }
@@ -4742,7 +4745,7 @@ function roleBadgesHTML(id, size, wrap) {
 }
 function gmBadgeOf(id) { try { return ((cloud && cloud.gmBadges) || {})[id] === true; } catch (e) { return false; } }
 function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id] || ""; } catch (e) { return ""; } }
-  /* 🏅 الشارة المخصصة (من لوحة التحكم): صورة صغيرة بالحجم اللي اتحدد للنوع */
+  /* 🏅 الشارة المخصصة (من لوحة التحكم): صورة صغيرة بالحجم الذي اتحدد للنوع */
   /* إخفاء الشارات من البروفايل (الشارة نفسها تفضل عند الإدارة) */
   function badgeHidden(id, key) { var h = ((cloud && cloud.badgeHideMap) || {})[id] || {}; return !!h[key]; }
   async function setBadgeHide(key, hide) {
@@ -4754,7 +4757,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       if (hide) mine[key] = true; else delete mine[key];
       cloud.badgeHideMap[S.me.id] = mine;
       renderBadgeBag(); renderProfile();
-      toast(hide ? 'اتخفت الشارة من البروفايل' : 'الشارة ظهرت في البروفايل تاني');
+      toast(hide ? 'اتخفت الشارة من البروفايل' : 'الشارة ظهرت في البروفايل آخر');
     } catch (e) { toast('تعذر تحديث الشارة'); }
   }
   function vipBadgeHTML(id) {
@@ -5318,7 +5321,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       (a.photo ? '<img src="' + esc(a.photo) + '" alt="" style="width:150px;height:150px;flex:none;border-radius:50%;object-fit:cover;border:4px solid #f3d98b;box-shadow:0 12px 34px rgba(0,0,0,.45);margin-top:30px">' : '<div style="font-size:100px;margin-top:30px">🏢</div>') +
       '<h2 style="margin:18px 0 6px;font-size:25px;color:#ffd76a;word-break:break-word">' + esc(a.name) + '</h2>' +
       '<div style="font-size:15px;opacity:.85">' + flag + " ID: " + esc(String(a.agencyId)) + '</div>' +
-      '<p style="margin:26px 0;font-size:14.5px;line-height:1.8;opacity:.85">انضم للوكالة كمضيف. طلبك هيوصل للوكيل في رسائل النظام عشان يقبله أو يرفضه.</p>' +
+      '<p style="margin:26px 0;font-size:14.5px;line-height:1.8;opacity:.85">انضم للوكالة كمضيف. طلبك هيوصل للوكيل في رسائل النظام لكي يقبله أو يرفضه.</p>' +
       '<button type="button" id="haj-go" style="margin-top:auto;flex:none;width:100%;max-width:360px;min-height:54px;border:0;border-radius:99px;font-family:inherit;font-size:17px;font-weight:900;color:#3b0764;background:linear-gradient(180deg,#fde68a,#f59e0b)">' + label + '</button>';
     document.body.appendChild(pg);
     $("haj-back").onclick = function () { pg.remove(); };
@@ -5347,7 +5350,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     if (type === "cbInvite") {
       var cr = await callEconomyApi("cb/respond", { reqId: ref, accept: accept });
       if (!cr.ok) { toast(cr.error || "تعذر التنفيذ"); return false; }
-      toast(accept ? "اتقبل الارتباط 💞 ابعتوا هدية CB عشان القلب يظهر" : "اترفض الطلب");
+      toast(accept ? "اتقبل الارتباط 💞 ابعتوا هدية CB لكي القلب يظهر" : "اترفض الطلب");
       return true;
     }
     var r = type === "agencyOwnerInvite" ? await callEconomyApi("hostAgency/respondOwner", { from: ref, accept: accept })
@@ -5635,7 +5638,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     var list = Object.keys(cat).map(function (id) { var f = cat[id] || {}; return Object.assign({}, f, { id: id }); })
       .filter(function (f) { return f.forSale === true && f.active !== false && f.imageUrl; })
       .sort(function (a, b) { return Number(a.price || 0) - Number(b.price || 0); });
-    if (!list.length) { box.innerHTML = '<div class="meta">المتجر فاضي حالياً — هتظهر الإطارات هنا قريباً 🛍️</div>'; return; }
+    if (!list.length) { box.innerHTML = '<div class="meta">المتجر فاضي حالياً — ستظهر الإطارات هنا قريباً 🛍️</div>'; return; }
     var owned = {}; getOwnedProfileFrames().forEach(function (f) { owned[f.id] = true; });
     box.innerHTML = list.map(function (f) {
       var has = !!owned[f.id], days = Number(f.days || 0);
@@ -5657,7 +5660,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
    * 🚗 الدخوليات — المتجر + الحقيبة (نفس فكرة الإطارات)
    * - الكتالوج: app_settings/entrances/{id} = { name, imageUrl, soundUrl, durationSec, forSale, price, days, active }
    * - الشراء:  سيرفر الرصيد /buyEntrance بيخصم العملات ويكتب users/{uid}/entrances/{id}
-   * - التفعيل: المستخدم يختار من الحقيبة → publicProfiles/{uid}/activeEntrance (عشان يشوفها كل اللي في الغرفة)
+   * - التفعيل: المستخدم يختار من الحقيبة → publicProfiles/{uid}/activeEntrance (لكي يشوفها كل الذي في الغرفة)
    * =================================================================== */
   function getEntranceCatalog() {
     var st = (S && S.appSettings) || {};
@@ -5681,7 +5684,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     var list = Object.keys(cat).map(function (id) { var e = cat[id] || {}; return Object.assign({}, e, { id: id }); })
       .filter(function (e) { return e.forSale === true && e.active !== false && efOkUrl(e.imageUrl); })
       .sort(function (a, b) { return (Number(a.order || 0) - Number(b.order || 0)) || (Number(a.price || 0) - Number(b.price || 0)); });
-    if (!list.length) { box.innerHTML = '<div class="meta">لا توجد دخوليات في المتجر حالياً — هتظهر هنا قريباً 🚗</div>'; return; }
+    if (!list.length) { box.innerHTML = '<div class="meta">لا توجد دخوليات في المتجر حالياً — ستظهر هنا قريباً 🚗</div>'; return; }
     var owned = {}; getOwnedEntrances().forEach(function (e) { owned[e.id] = true; });
     box.innerHTML = list.map(function (e) {
       var days = Number(e.days || 0), has = !!owned[e.id];
@@ -5718,7 +5721,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     var chosen = null;
     if (entId) {
       chosen = getOwnedEntrances().filter(function (e) { return e.id === entId; })[0];
-      if (!chosen) { toast("الدخولية دي مش في حقيبتك أو انتهت صلاحيتها"); return; }
+      if (!chosen) { toast("الدخولية هذه ليس في حقيبتك أو انتهت صلاحيتها"); return; }
     }
     var active = chosen ? { id: chosen.id, name: chosen.name || "دخولية", imageUrl: chosen.imageUrl, soundUrl: chosen.soundUrl || "", durationSec: Number(chosen.durationSec || 5), expiresAt: Number(chosen.expiresAt || 0) } : null;
     if (active) { var cl = getEntranceCatalog()[chosen.id]; var dsp = efDisp(cl || chosen); ["mode", "opacity", "bgDim", "size", "side"].forEach(function (k) { if (dsp[k] != null) active[k] = dsp[k]; }); }
@@ -5730,7 +5733,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       S.me.activeEntrance = active;
       cloud.usersMap[uid] = Object.assign({}, cloud.usersMap[uid] || {}, { activeEntrance: active });
       renderProfile();
-      toast(active ? "تم تفعيل الدخولية 🚗 هتظهر لما تدخل أي غرفة" : "تم إيقاف الدخولية — هتظهر الدخولية الافتراضية");
+      toast(active ? "تم تفعيل الدخولية 🚗 ستظهر لما تدخل أي غرفة" : "تم إيقاف الدخولية — ستظهر الدخولية الافتراضية");
     } catch (e) { toast("تعذر تحديث الدخولية، تحقق من قواعد Firebase"); }
   }
   function previewEntranceById(id, src) {
@@ -5778,7 +5781,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     badgeTypeList().forEach(function (b) {
       if (!own[b.id]) return;
       var on = active === b.id;
-      rows.push('<div class="pf-frame-item"><div class="pf-frame-preview">' + badgeImg(b, 40) + '</div><div class="pf-frame-info"><b>' + esc(b.name) + '</b><small>' + (on ? '✅ مركّبة على بروفايلك' : 'مش مركّبة') + '</small></div>' +
+      rows.push('<div class="pf-frame-item"><div class="pf-frame-preview">' + badgeImg(b, 40) + '</div><div class="pf-frame-info"><b>' + esc(b.name) + '</b><small>' + (on ? '✅ مركّبة على بروفايلك' : 'ليس مركّبة') + '</small></div>' +
         '<button class="btn sm ' + (on ? 'ghost' : 'ok') + '" type="button" data-badge-action="' + (on ? 'remove' : 'equip') + '" data-badge-id="' + b.id + '">' + (on ? 'اخلع ✖' : 'ركّب ✔') + '</button> <button class="btn sm ghost" type="button" data-badge-del="' + b.id + '" title="شيلها من الحقيبة">🗑</button></div>');
     });
     var builtin = [];
@@ -5797,7 +5800,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   /* شيل شارة من الحقيبة (المالك بس، والقاعدة في Firebase بتسمح بالحذف فقط) */
   async function removeOwnedBadge(typeId) {
     if (!S || !S.me || !cloud.on || !cloud.db || UI.isGuest) { toast('سجّل الدخول'); return; }
-    if (!confirm('متأكد إنك عايز تشيل الشارة دي من الحقيبة؟')) return;
+    if (!confirm('متأكد إنك تريد تشيل الشارة هذه من الحقيبة؟')) return;
     try {
       await cloud.db.ref("userBadgeOwn/" + S.me.id + "/" + typeId).remove();
       if (Number((cloud.userBadges || {})[S.me.id]) === typeId) await cloud.db.ref("userBadges/" + S.me.id).remove();
@@ -5807,7 +5810,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   async function setUserBadge(typeId) {
     if (!S || !S.me || !cloud.on || !cloud.db || UI.isGuest) { toast('سجّل الدخول لاستخدام الحقيبة'); return; }
     var own = S.me.badgeOwn || {};
-    if (typeId && !own[typeId]) { toast('الشارة دي مش في حقيبتك'); return; }
+    if (typeId && !own[typeId]) { toast('الشارة هذه ليس في حقيبتك'); return; }
     try {
       await cloud.db.ref("userBadges/" + S.me.id).set(typeId || null);
       cloud.userBadges = Object.assign({}, cloud.userBadges || {}); if (typeId) cloud.userBadges[S.me.id] = typeId; else delete cloud.userBadges[S.me.id];
@@ -5857,7 +5860,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     wireProfileScrollGuard();
     var nowT = Date.now();
     if (nowT < pfScrollUntil) {
-      /* المستخدم بيسكرول: أجّل إعادة الرسم لحد ما يوقف عشان الصفحة ما تهنجش */
+      /* المستخدم بيسكرول: أجّل إعادة الرسم لحد ما يوقف لكي الصفحة ما تهنجش */
       if (pfDeferTimer) clearTimeout(pfDeferTimer);
       pfDeferTimer = setTimeout(function () { pfDeferTimer = null; renderProfile(); }, pfScrollUntil - nowT + 40);
       return;
@@ -5966,7 +5969,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     o.classList.toggle("hidden", !r);
     if (r) $("floating-orb-label").textContent = r.name || "\u063a\u0631\u0641\u0629";
     var av = $("floating-orb-avatar"), ph = (r && r.roomPhoto) || "";
-    /* نغير الصورة بس لو اتغيرت عشان اللفة ماتبدأش من الأول مع كل تحديث */
+    /* نغير الصورة بس لو اتغيرت لكي اللفة ماتبدأش من الأول مع كل تحديث */
     if (r && av && av.__ph !== ph) { av.__ph = ph; av.innerHTML = ph ? "<img src='" + esc(ph) + "' alt=''>" : "<span>\ud83c\udf99\ufe0f</span>"; }
   }
   function msgSig(m) { return String(m && (m.key || ((m.t || 0) + "|" + (m.uid || m.from || "") + "|" + (m.text || "")))); }
@@ -6005,7 +6008,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     var rid = String(m.rid || ""), go = rid && rid !== String(UI.roomId || "");
     return '<div class="rv-lwc' + (go ? " go" : "") + '"' + (go ? ' data-rid="' + esc(rid) + '"' : "") + ' style="--c:' + th[2] + '">' +
       '<img class="bg" alt="" decoding="async" src="' + blobUrl(LW_IMG[tier]) + '">' +
-      '<div class="tx"><div>مبروك لـ <span class="a">' + esc(nm) + '</span></div>' +
+      '<div class="tx"><div>تهانينا لـ <span class="a">' + esc(nm) + '</span></div>' +
       '<div class="w a">' + fmtCoins(Number(m.win) || 0) + ' 🪙</div><div>' + esc(l3) + '</div></div></div>';
   }
   /* ضغط على كارت مكسب جاي من غرفة تانية → تأكيد ثم الانتقال لها */
@@ -6056,7 +6059,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     if (allMsgs.length > (r.msgs || []).length) allMsgs.sort(function (a, b) { return (Number(a.t) || 0) - (Number(b.t) || 0); });
     var body = allMsgs.slice(-40).filter(function (m) {
       if (m.join) return tab !== "gifts";
-      if (base[msgSig(m)]) return false; /* رسائل قبل دخولي مش بتظهر */
+      if (base[msgSig(m)]) return false; /* رسائل قبل دخولي ليس بتظهر */
       if (m.type === "gift" && !m.lw) return false; /* رسائل "أرسل هدية" و"ربحت" اتشالت — بيفضل بس كارت مكسب ×5 فما فوق */
       if (tab === "gifts") return m.type === "gift";
       if (tab === "chat") return m.type !== "gift";
@@ -6244,7 +6247,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       box.innerHTML = '<div class="meta">جاري تحميل السجل...</div>'; return;
     }
     var list = CK.data.history || [];
-    if (!list.length) { box.innerHTML = '<div class="meta">لسه ماستلمتش أي مكافأة يومية — افتح 📅 تسجيل يومي وابدأ 🎁</div>'; return; }
+    if (!list.length) { box.innerHTML = '<div class="meta">بعد ماستلمتش أي مكافأة يومية — افتح 📅 تسجيل يومي وابدأ 🎁</div>'; return; }
     box.innerHTML = list.map(function (r) {
       var ic = r.type === "coins" ? "🪙" : ((r.imageUrl && efOkUrl(r.imageUrl)) ? '<img src="' + esc(r.imageUrl) + '" alt="" referrerpolicy="no-referrer" loading="lazy">' : (r.type === "frame" ? "👑" : "🚗"));
       var when = "";
@@ -6286,7 +6289,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     if (r && r.ok && r.enabled === false) { if (manual) toast("📅 تسجيل الحضور متوقف حالياً"); return; } /* الأدمن قافله */
     if (!r || !r.ok) { if (manual) toast((r && r.error) || "\u062a\u0639\u0630\u0631 \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u064a\u0648\u0645\u064a"); return; }
     if (!manual && (CK.data.claimedToday || ckWasDismissed())) return;
-    if (manual && CK.data.claimedToday) toast("✅ استلمت مكافأة النهارده بالفعل — ارجع بكرة 🌙");
+    if (manual && CK.data.claimedToday) toast("✅ استلمت مكافأة اليوم بالفعل — ارجع غداً 🌙");
     ckRender();
     ov.classList.add("open"); ov.setAttribute("aria-hidden", "false");
     requestAnimationFrame(function () { requestAnimationFrame(function () { ov.classList.add("show"); }); });
@@ -6304,7 +6307,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     var d = Number(r.days || 0);
     return "\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 " + (r.type === "frame" ? "\u0625\u0637\u0627\u0631" : "\u062f\u062e\u0648\u0644\u064a\u0629") + " \u00ab" + (r.name || "") + "\u00bb" + (d ? " \u0644\u0645\u062f\u0629 " + d + " \u0623\u064a\u0627\u0645" : "") + " \ud83c\udf81 \u0647\u062a\u0644\u0627\u0642\u064a\u0647\u0627 \u0641\u064a \ud83c\udf92 \u0627\u0644\u062d\u0642\u064a\u0628\u0629";
   }
-  /* ===== بديل مباشر على Firebase: بيشتغل لو سيرفر Vercel رجّع خطأ 5xx أو مفيش اتصال ===== */
+  /* ===== بديل مباشر على Firebase: بيشتغل لو سيرفر Vercel رجّع خطأ 5xx أو لا يوجد اتصال ===== */
   function ckDayKey(ms) { try { return new Date(ms).toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" }); } catch (e) { return new Date(ms).toISOString().slice(0, 10); } }
   function ckPrevKey(k) { var d = new Date(k + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
   async function ckClaimDirect() {
@@ -6319,7 +6322,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       day = streak + 1; claimed = true;
       return { streak: day, lastDay: today, lastAt: Date.now(), total: (Number(cur && cur.total) || 0) + 1 };
     });
-    if (!tx.committed || !claimed) return { ok: false, code: "ALREADY", error: "استلمت مكافأة النهارده بالفعل" };
+    if (!tx.committed || !claimed) return { ok: false, code: "ALREADY", error: "استلمت مكافأة اليوم بالفعل" };
     var reward = rewards[day - 1];
     try {
       if (!reward) throw new Error("no reward");
@@ -6369,7 +6372,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       } catch (e) { /* */ }
       ckRender(); ckUpdateBadge();
       try { rvSyncCheckinReminder(); } catch (e) { /* */ }
-      var ckMsg = "📅 " + ckRewardText(r.reward) + " — رجّع بكرة للمكافأة اللي بعدها 🌙";
+      var ckMsg = "📅 " + ckRewardText(r.reward) + " — رجّع غداً للمكافأة الذي بعدها 🌙";
       var shown = !(S && S.settings && (S.settings.notif === false || S.settings.sound === false));
       try { pushNotification({ type: "checkin", text: ckMsg }); } catch (e) { shown = false; }
       if (!shown) toast(ckMsg);
@@ -6381,7 +6384,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     if (r && r.code === "ALREADY") { await ckLoad(); ckRender(); toast("\u0627\u0633\u062a\u0644\u0645\u062a \u0645\u0643\u0627\u0641\u0623\u0629 \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629 \u0628\u0627\u0644\u0641\u0639\u0644 \u2014 \u0627\u0631\u062c\u0639 \u0628\u0643\u0631\u0629 \ud83c\udf19"); return; }
     ckRender(); toast((r && r.error) || "\u062a\u0639\u0630\u0631 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062d\u0636\u0648\u0631");
   }
-  /* يتنده بعد تسجيل الدخول: يفتح النافذة تلقائياً لو لسه ماستلمش النهارده */
+  /* يتنده بعد تسجيل الدخول: يفتح النافذة تلقائياً لو بعد ماستلمش اليوم */
   function ckAutoOpen() {
     if (!S || !S.me || !S.me.id || UI.isGuest || CK.autoFor === S.me.id) return;
     CK.autoFor = S.me.id;
@@ -6402,7 +6405,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       var box = document.createElement("div");
       box.style.cssText = "background:#fff;color:#111;border-radius:14px;padding:22px;max-width:340px;width:100%";
       var t = document.createElement("h3"); t.style.cssText = "margin:0 0 10px;font-size:20px"; t.textContent = "تمكين إذن الإشعارات";
-      var p = document.createElement("p"); p.style.cssText = "margin:0 0 18px;line-height:1.7;color:#333"; p.textContent = "اسمح بالإشعارات عشان نفكّرك بمكافأة تسجيل الحضور اليومية وتستلم هديتك كل يوم 🎁";
+      var p = document.createElement("p"); p.style.cssText = "margin:0 0 18px;line-height:1.7;color:#333"; p.textContent = "اسمح بالإشعارات لكي نفكّرك بمكافأة تسجيل الحضور اليومية وتستلم هديتك كل يوم 🎁";
       var row = document.createElement("div"); row.style.cssText = "display:flex;gap:10px;justify-content:flex-start";
       function mk(txt, val, main) {
         var b = document.createElement("button"); b.textContent = txt;
@@ -6564,14 +6567,14 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       box.appendChild(t); box.appendChild(p); box.appendChild(row); o.appendChild(box); document.body.appendChild(o);
     });
   }
-  /* زر "إضافة الموسيقى": على أندرويد يعرض كل أغاني الجهاز؛ غير كده يفتح اختيار الملفات */
+  /* زر "إضافة الموسيقى": على أندرويد يعرض كل أغاني الجهاز؛ غير هكذا يفتح اختيار الملفات */
   async function rvmOpenDevice() {
     var ML = rvmML();
     if (!ML) { rvmPick(); return; }
     try {
       var p = await ML.checkPermission();
       if (!p || !p.granted) {
-        var yes = await rvmAsk("السماح بالوصول للموسيقى", "اسمح للتطبيق يشوف الأغاني اللي على جهازك عشان تضيفها كلها مرة واحدة 🎶");
+        var yes = await rvmAsk("السماح بالوصول للموسيقى", "اسمح للتطبيق يشوف الأغاني الذي على جهازك لكي تضيفها كلها مرة واحدة 🎶");
         if (!yes) return;
         p = await ML.requestPermission();
         if (!p || !p.granted) { toast("لازم تسمح بالوصول للموسيقى من إعدادات الموبايل"); return; }
@@ -6592,7 +6595,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   function rvmDevListHtml() {
     if (!RVM.dev || RVM.dev.loading) return "<div class='rvm-empty'>جاري قراءة موسيقى جهازك... ⏳</div>";
     var L = rvmDevNew();
-    if (!L.length) return "<div class='rvm-empty'>" + (RVM.dev.items.length ? "كل أغانيك اتضافت ✅" : "مفيش موسيقى على الجهاز") + "</div>";
+    if (!L.length) return "<div class='rvm-empty'>" + (RVM.dev.items.length ? "كل أغانيك اتضافت ✅" : "لا يوجد موسيقى على الجهاز") + "</div>";
     return L.slice(0, 400).map(function (it) {
       return "<div class='rvm-it' data-act='devpick' data-id='" + it.id + "'><span class='rvm-ck" + (RVM.dev.sel[it.id] ? " on" : "") + "'>" + (RVM.dev.sel[it.id] ? "✓" : "") + "</span><span class='n'>" + esc(it.title || "أغنية") + (it.artist ? " — " + esc(it.artist) : "") + "</span><span class='d'>" + rvmFmt(it.dur) + "</span></div>";
     }).join("") + (L.length > 400 ? "<div class='rvm-empty'>اعرض أكتر بالبحث (" + L.length + " أغنية)</div>" : "");
@@ -6679,8 +6682,8 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     var m = RVM.tracks[i]; if (!m) return;
     var r = rvmCurRoom();
     if (!r || !canControlRoomMusic(r)) { toast("للمشرفين فقط"); return; }
-    if (!global.AgoraRTC || !voice.client || voice.client.connectionState !== "CONNECTED") { toast("استنى لحد ما الصوت يتصل في الغرفة وجرّب تاني"); return; }
-    if (seatIndexOf(r, S.me.id) < 0) { toast("اطلع على مايك الأول عشان الكل يسمع الموسيقى 🎤"); return; }
+    if (!global.AgoraRTC || !voice.client || voice.client.connectionState !== "CONNECTED") { toast("انتظر لحد ما الصوت يتصل في الغرفة وحاول مرة أخرى"); return; }
+    if (seatIndexOf(r, S.me.id) < 0) { toast("اطلع على مايك الأول لكي الكل يسمع الموسيقى 🎤"); return; }
     RVM.busy = true;
     try {
       await rvMusicHalt();
@@ -6695,7 +6698,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       await voice.client.publish([t]);
       RVM.t = t; RVM.idx = i; RVM.playing = true;
       setRoomMusicRemote(r.id, { url: "", title: m.title, artist: "", playing: true, live: true, positionSec: 0, updatedAt: now() });
-    } catch (e) { toast("تعذر تشغيل الملف ده"); await rvMusicHalt(); }
+    } catch (e) { toast("تعذر تشغيل الملف هذا"); await rvMusicHalt(); }
     RVM.busy = false; rvmRender();
   }
   function rvmNextIdx(dir) {
@@ -6771,7 +6774,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   }
   function rvmListHtml() {
     var ids = rvmFiltered();
-    if (!ids.length) return "<div class='rvm-empty'>" + (RVM.tracks.length ? "مفيش نتايج" : "لسه مفيش موسيقى 🎶<br>دوس \"إضافة الموسيقى\" واختار أغانيك من الجهاز") + "</div>";
+    if (!ids.length) return "<div class='rvm-empty'>" + (RVM.tracks.length ? "لا يوجد نتايج" : "بعد لا يوجد موسيقى 🎶<br>اضغط \"إضافة الموسيقى\" واختار أغانيك من الجهاز") + "</div>";
     return ids.map(function (i) {
       var t = RVM.tracks[i], cur = i === RVM.idx && RVM.t;
       return "<div class='rvm-it" + (cur ? " cur" : "") + "' data-act='pick' data-i='" + i + "'>" +
@@ -6788,7 +6791,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       p.innerHTML = "<div class='rvm-h'></div><div class='rvm-top'><button class='rvm-link' data-act='devback' type='button'>›</button><h3>موسيقى الجهاز</h3><button class='rvm-link' data-act='devall' type='button'>تحديد الكل</button></div>" +
         "<input class='rvm-q' id='rvm-dq' placeholder='🔍 البحث في أغاني الجهاز' value='" + esc(RVM.dev.q) + "'><div class='rvm-list' id='rvm-dlist'>" + rvmDevListHtml() + "</div>" +
         "<button class='rvm-add' id='rvm-devgo' data-act='devgo' type='button'>＋ إضافة المحدد (" + rvmDevCount() + ")</button>" +
-        "<button class='rvm-link' data-act='devfiles' type='button' style='width:100%;margin-top:6px'>📁 اختيار من الملفات بدل كده</button>";
+        "<button class='rvm-link' data-act='devfiles' type='button' style='width:100%;margin-top:6px'>📁 اختيار من الملفات بدل هكذا</button>";
       return;
     }
     if (RVM.view === "list") {
@@ -6803,8 +6806,8 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     var dur = RVM.t ? (RVM.t.duration || (m && m.dur) || 0) : (m ? m.dur : 0);
     p.innerHTML = "<div class='rvm-h'></div><div class='rvm-top'><button class='rvm-link' data-act='close' type='button'>✕</button><h3>🎵 موسيقى الغرفة</h3><button class='rvm-link' data-act='stop' type='button'>" + (RVM.t ? "⏹ إيقاف" : "") + "</button></div>" +
       "<div class='rvm-disc" + (playingNow ? " on" : "") + "'></div>" +
-      "<div class='rvm-ttl'>" + (m && RVM.t ? esc(m.title) : (RVM.tracks.length ? "اختار أغنية للتشغيل" : "مفيش موسيقى لسه")) + "</div>" +
-      "<div class='rvm-sub'>" + (RVM.t ? "بتتسمع لكل اللي في الغرفة 🔊" : "من ملفات جهازك") + "</div>" +
+      "<div class='rvm-ttl'>" + (m && RVM.t ? esc(m.title) : (RVM.tracks.length ? "اختار أغنية للتشغيل" : "لا يوجد موسيقى بعد")) + "</div>" +
+      "<div class='rvm-sub'>" + (RVM.t ? "بتتسمع لكل الذي في الغرفة 🔊" : "من ملفات جهازك") + "</div>" +
       "<div class='rvm-row2'><small id='rvm-cur'>0:00</small><input type='range' id='rvm-seek' min='0' max='1000' value='0'><small id='rvm-dur'>" + rvmFmt(dur) + "</small></div>" +
       "<div class='rvm-row2'><span>🔈</span><input type='range' id='rvm-vol' min='0' max='100' value='" + RVM.vol + "'><small id='rvm-volv'>" + RVM.vol + "%</small></div>" +
       "<div class='rvm-ctl'><button class='rvm-b dim' data-act='list' type='button'>☰</button><button class='rvm-b' data-act='prev' type='button'>⏮</button><button class='rvm-b big' data-act='toggle' type='button'>" + (playingNow ? "⏸" : "▶") + "</button><button class='rvm-b' data-act='next' type='button'>⏭</button><button class='rvm-b dim' data-act='mode' type='button'>" + (RVM.mode === "one" ? "🔂" : RVM.mode === "shuffle" ? "🔀" : "🔁") + "</button></div>" +
@@ -6827,7 +6830,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   function rvMusicBack() { if (RVM.view === "dev") { RVM.dev = null; RVM.view = "list"; rvmRender(); } else if (RVM.view === "list") { RVM.view = "player"; RVM.del = false; RVM.delAsk = false; RVM.sel = {}; rvmRender(); } else rvmClose(); }
   async function rvMusicOpen() {
     rvmCss();
-    if (!window.indexedDB) { toast("الجهاز ده مش بيدعم حفظ الموسيقى"); return; }
+    if (!window.indexedDB) { toast("الجهاز هذا ليس بيدعم حفظ الموسيقى"); return; }
     rvmClose();
     var o = document.createElement("div"); o.id = "rvm";
     o.innerHTML = "<div class='rvm-p'></div>";
@@ -7007,7 +7010,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       hideSplash();
     } catch (e) { /* نكمل بالطريقة العادية */ }
   }
-  /* الضغطة اللي حصلت قبل ما الاتصال يجهز تتنفذ أول ما يجهز */
+  /* الضغطة الذي حصلت قبل ما الاتصال يجهز تتنفذ أول ما يجهز */
   function rvFlushPendingRoom() {
     var id = UI.pendingRoom; if (!id || !UI.authReady) return;
     UI.pendingRoom = "";
@@ -7035,7 +7038,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     } else { hideSplash(); showAuthGate(true, "login"); }
     setTimeout(function () {
       hideSplash();
-      /* المستخدم المسجّل (والنت بطيء) يفضل في مكانه، مش نرجّعه لصفحة الدخول */
+      /* المستخدم المسجّل (والنت بطيء) يفضل في مكانه، ليس نرجّعه لصفحة الدخول */
       var hasSession = !!(UI.googleUser || rvLastUid() || (cloud.auth && cloud.auth.currentUser));
       if (!UI.authReady && hasSession) {
         if (!$("auth-gate") || $("auth-gate").classList.contains("hidden")) toast("الاتصال بطيء… جاري التحميل");
@@ -7062,7 +7065,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     var layer = $("room-bg-layer"); if (!layer) return;
     clearTimeout(RBG.timer);
     var d = RBG.data, ok = !!(d && d.image && Number(d.expiresAt) > Date.now());
-    /* الخلفية الأساسية للغرفة: لو مفيش خلفية مشتراة سارية بتظهر الافتراضية (الإدارة تقدر تغيّرها من app_settings/roomDefaultBackground/image) */
+    /* الخلفية الأساسية للغرفة: لو لا يوجد خلفية مشتراة سارية بتظهر الافتراضية (الإدارة تقدر تغيّرها من app_settings/roomDefaultBackground/image) */
     var img = ok ? String(d.image) : String(RBG.def || RBG_DEFAULT_IMG);
     var rvEl = $("room-view"); if (rvEl) rvEl.classList.toggle("has-bg", !!img);
     if (img) {
@@ -7126,7 +7129,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       if (data.length > 800000) data = await readImageFileAsDataUrl(file, 900, 0.65);
       if (data.length > 900000) { toast("حجم الصورة كبير — اختار صورة أصغر"); return; }
       var prev = (await cloud.db.ref("roomBgRequests").orderByChild("roomId").equalTo(r.id).once("value")).val() || {};
-      if (Object.keys(prev).some(function (k) { return prev[k] && prev[k].status === "pending"; })) { toast("عندك طلب خلفية قيد المراجعة بالفعل — استنى رد الإدارة"); return; }
+      if (Object.keys(prev).some(function (k) { return prev[k] && prev[k].status === "pending"; })) { toast("لديك طلب خلفية قيد المراجعة بالفعل — انتظر رد الإدارة"); return; }
       var ref = cloud.db.ref("roomBgRequests").push(), id = ref.key;
       await cloud.db.ref("roomBgShots/" + id).set(data);
       await ref.set({ roomId: r.id, roomName: String(r.name || ""), uid: S.me.id, name: String(S.me.name || ""), specialId: String(S.me.specialId || ""),
@@ -7138,7 +7141,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       }
       await ref.update({ heldMain: sp.main, heldBonus: sp.bonus });
       rbgSetBalance(sp.balance);
-      toast("تم إرسال الصورة للمراجعة ✅ — هتظهر في الغرفة أول ما الإدارة توافق");
+      toast("تم إرسال الصورة للمراجعة ✅ — ستظهر في الغرفة أول ما الإدارة توافق");
       rbgCloseSheet();
     } catch (e) { toast((e && e.message) || "تعذر إرسال الصورة — راجع قواعد Firebase"); }
   }
@@ -7209,7 +7212,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
         return '<button type="button" class="rbgg-card" data-i="' + i + '"><img src="' + esc(it.image) + '" alt="" loading="lazy"><span class="rbgg-chip">' + rbgCoinChip(it) + '</span>' + (isNew ? '<span class="rbgg-new">جديد</span>' : "") + (cur ? '<span class="rbgg-cur">✓</span>' : '') + '<span class="rbgg-nm">' + esc(it.name) + '</span></button>';
       }).join("") + empties + '</div>';
     body.querySelector(".rbgg-custom").onclick = function () {
-      if (last && last.status === "pending") { toast("عندك صورة قيد المراجعة بالفعل — استنى رد الإدارة"); return; }
+      if (last && last.status === "pending") { toast("لديك صورة قيد المراجعة بالفعل — انتظر رد الإدارة"); return; }
       $("room-bg-input").click();
     };
     var rm = body.querySelector(".rbgg-rm");
@@ -7236,7 +7239,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
         var full = (await roomPrefetch.p).val();
         roomPrefetch = null;
         if (full) { var nr = normalizeRoom(id, full); S.rooms = (S.rooms || []).filter(function (x) { return x.id !== id; }).concat([nr]); }
-      } catch (e) { toast("لسه بنحمّل الغرفة، حاول تاني"); return; }
+      } catch (e) { toast("بعد بنحمّل الغرفة، حاول مرة أخرى"); return; }
     }
     var r = getRoom(id);
     if (!r) { toast("\u0627\u0644\u063a\u0631\u0641\u0629 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d\u0629"); return; }
@@ -7246,7 +7249,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     var me = S.me.id;
     if ((r.bans || []).indexOf(me) >= 0) { toast("\u0623\u0646\u062a \u0645\u062d\u0638\u0648\u0631 \u0645\u0646 \u0647\u0630\u0647 \u0627\u0644\u063a\u0631\u0641\u0629"); return; }
     var kickTs = Number(r.kicks && r.kicks[me]) || 0;
-    if (kickTs && Math.abs(Date.now() - kickTs) < KICK_BLOCK_MS && !isRoomModOrOwner(r, me)) { toast("تم طردك من هذه الغرفة مؤقتاً، حاول بعد شوية"); return; }
+    if (kickTs && Math.abs(Date.now() - kickTs) < KICK_BLOCK_MS && !isRoomModOrOwner(r, me)) { toast("تم طردك من هذه الغرفة مؤقتاً، حاول بعد قليلاً"); return; }
     UI.kickSeenRoom = "";
     if (isBlockedEitherWay(r.owner)) { toast(hasBlockedUser(r.owner) ? "أنت حاظر صاحب الغرفة، الغي الحظر الأول" : "صاحب الغرفة مسجل عنده حظر ليك"); return; }
     if (r.passcode && !isRoomModOrOwner(r, me)) {
@@ -7348,7 +7351,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   }
 
   /* حجز المقعد: بنقرا المقاعد من السيرفر نفسه. القيمة المعلّقة (فاضية، أو أنا، أو شخص متكرر على مقعد قبله
-     والشاشة بتعرض التاني ده فاضي) ما تمنعش القعدة. لو عليه حد فعلاً بنعرضه بدل ما يفضل شكله فاضي. */
+     والشاشة بتعرض التاني هذا فاضي) ما تمنعش القعدة. لو عليه حد فعلاً بنعرضه بدل ما يفضل شكله فاضي. */
   async function claimSeat(r, i, me) {
     var raw = (await roomRef(r.id).child("seats").once("value")).val() || {};
     var cur = raw[i] && raw[i].uid != null ? raw[i].uid : null;
@@ -7408,7 +7411,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
 
   async function leaveSeat() {
     var r = getRoom(UI.roomId), idx = r ? seatIndexOf(r, S.me.id) : -1; if (idx < 0) return;
-    /* لازم يتصفّر: normalizeRoom كان بيرجّعني للمقعد محلياً لو آخر حركة كانت من أقل من 2.5 ثانية (ده كان سبب إني ما أنزلش) */
+    /* لازم يتصفّر: normalizeRoom كان بيرجّعني للمقعد محلياً لو آخر حركة كانت من أقل من 2.5 ثانية (هذا كان سبب إني ما أنزلش) */
     UI.pendingSeatActionAt = 0;
     UI.micMuted = false;
     var seatRef = roomRef(r.id).child("seats/" + idx);
@@ -7417,7 +7420,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       await seatRef.update({ uid: null, muted: false });
     } catch (e) {
       try { seatRef.child("uid").onDisconnect().set(null); } catch (e2) { /* */ }
-      toast("تعذر النزول من المايك — حاول مرة تانية");
+      toast("تعذر النزول من المايك — حاول مرة أخرى");
       return;
     }
     seatRef.child("selfMuted").set(null).catch(function () { /* */ });
@@ -7477,7 +7480,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     var r = getRoom(UI.roomId);
     if (!r || seatIndexOf(r, S.me.id) < 0) { toast("\u0627\u062c\u0644\u0633 \u0639\u0644\u0649 \u0645\u0642\u0639\u062f \u0623\u0648\u0644\u0627\u064b"); return; }
     UI.micMuted = !UI.micMuted; renderRoom(); syncMicHardwareState();
-    /* نبلّغ باقي اللي في الغرفة إني عملت ميوت لنفسي (يظهر على صورتي في المقعد) */
+    /* نبلّغ باقي الذي في الغرفة إني عملت ميوت لنفسي (يظهر على صورتي في المقعد) */
     try { roomRef(r.id).child("seats/" + seatIndexOf(r, S.me.id) + "/selfMuted").set(UI.micMuted ? true : null).catch(function () { /* */ }); } catch (e) { /* */ }
   }
 
@@ -7528,7 +7531,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   function closeRoomCreatePage() { var p = $("rc-page"); if (p && p.parentNode) p.parentNode.removeChild(p); }
   function createRoomSheet() {
     var mine = myOwnedRoom();
-    if (mine) { toast("عندك غرفة بالفعل — دخلناك عليها"); openRoom(mine.id); return; }
+    if (mine) { toast("لديك غرفة بالفعل — دخلناك عليها"); openRoom(mine.id); return; }
     if (UI.isGuest || !cloud.on) { toast("سجّل الدخول لإنشاء غرفة"); return; }
     if (S.appSettings && S.appSettings.allowCreateRoom === false) { toast("إنشاء الغرف متوقف حالياً"); return; }
     ensureRcStyle(); closeRoomCreatePage();
@@ -7540,7 +7543,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       '<input id="rc-name" class="rc-in" maxlength="16" autocomplete="off" placeholder="لا يمكن أكثر من 16 حرف" />' +
       '<div class="rc-cnt" id="rc-cnt">0/16</div>' +
       '<button type="button" class="rc-go" id="rc-go" disabled>إنشاء غرفة</button>' +
-      '<div class="rc-hint">لكل عضو غرفة واحدة فقط، ومش هتقدر تحذفها بعد كده</div>';
+      '<div class="rc-hint">لكل عضو غرفة واحدة فقط، وليس هتقدر تحذفها بعد هكذا</div>';
     document.body.appendChild(pg);
     var photoData = "";
     function refresh() {
@@ -7560,13 +7563,13 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
       var name = clean($("rc-name").value || "").trim();
       if (!name) { toast("اكتب اسم الغرفة"); return; }
       if (!photoData) { toast("اختار صورة للغرفة"); return; }
-      if (myOwnedRoom()) { toast("عندك غرفة بالفعل"); return; }
+      if (myOwnedRoom()) { toast("لديك غرفة بالفعل"); return; }
       var btn = this; btn.disabled = true;
       var n = 10, id = "room_" + S.me.id;
       var payload = { name: name, desc: "", cat: "chat", owner: S.me.id, seatCount: n, seats: makeSeats(n), micApprovalMode: false, priv: false, passcode: "", locked: false, adminOrder: 1000, created: Date.now(), color: Math.floor(Math.random() * COVERS.length), icon: Math.floor(Math.random() * COVER_ICONS.length), roomPhoto: photoData };
       try {
         var res = await roomRef(id).transaction(function (cur) { return cur === null ? payload : undefined; });
-        if (!res || !res.committed) { toast("عندك غرفة بالفعل"); btn.disabled = false; return; }
+        if (!res || !res.committed) { toast("لديك غرفة بالفعل"); btn.disabled = false; return; }
         try { cloud.db.ref("userRoomIndex/" + S.me.id).set(id).catch(function () { /* */ }); } catch (e2) { /* */ }
         S.rooms = dedupeRoomsList([normalizeRoom(id, Object.assign({}, payload, { created: now() }))].concat(S.rooms || []));
         updateMyRoomCard(); closeRoomCreatePage(); openRoom(id);
@@ -7653,9 +7656,9 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   }
 
 
-  /* ===== Gift FX: الهدية تظهر لكل اللي في الغرفة (واحدة لكل مستلم) ===== */
+  /* ===== Gift FX: الهدية تظهر لكل الذي في الغرفة (واحدة لكل مستلم) ===== */
   var giftFxNext = 0;
-  /* الهدية العادية: بتملى الروم كله وشفافة بنسبة بسيطة. غيّر القيم دي لو عايز تظبطها */
+  /* الهدية العادية: بتملى الروم كله وشفافة بنسبة بسيطة. غيّر القيم هذه لو تريد تظبطها */
   var GIFT_FULL_OPACITY = 0.85;   /* 1 = معتمة تماماً — كل ما قلّ الرقم زادت الشفافية */
   var GIFT_FULL_FIT = "cover";  /* cover = الهدية تملى فريم الغرفة كله من غير شرايط فاضية (قص بسيط من الجنب) — contain = كاملة بدون قص مع شرايط */
   function ensureGiftFxStyle() {
@@ -7727,13 +7730,13 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
   var gfUntil = 0, luckyUntil = 0;
   /* أثناء هدايا الحظ: نقفل أي مؤثر كبير شغال ونمنع الجديد لمدة 10 ثواني */
   function startLuckyMode() {
-    /* هدايا الحظ مبقتش تقفل أو تمسح مؤثرات الهدايا العادية */
+    /* هدايا الحظ مبقتش تغلق أو تمسح مؤثرات الهدايا العادية */
   }
   function bigFxBusy() { return efActive === 1 || Date.now() < gfUntil; }
   function clearLuckyFx() {
     Array.prototype.forEach.call(document.querySelectorAll("#rv-lfx-rows,.rv-lfx-i,#rv-lm"), function (n) { n.parentNode.removeChild(n); });
   }
-  /* 🎬 هدية فيديو (mp4) بملء الشاشة — بتظهر لكل اللي في الغرفة وبصوت الفيديو نفسه */
+  /* 🎬 هدية فيديو (mp4) بملء الشاشة — بتظهر لكل الذي في الغرفة وبصوت الفيديو نفسه */
   function playGiftVideoFull(ev) {
     var MAX_MS = 15000;
     gfUntil = Date.now() + MAX_MS;
@@ -7744,7 +7747,7 @@ function agentBadgeOf(id) { try { return ((cloud && cloud.agentBadges) || {})[id
     var fit = ev.fs === 0 ? "contain" : GIFT_FULL_FIT;
     var wrap = document.createElement("div"); wrap.className = "gfull";
     wrap.innerHTML = '<div class="gf-bg"></div><div class="gf-main bleed gf-vid"><video playsinline webkit-playsinline preload="auto" disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="width:100%;height:100%;object-fit:' + fit + ';opacity:1;background:transparent"></video></div>';
-    wrap.style.opacity = "0"; wrap.style.visibility = "hidden"; /* مخفية لحد ما الفيديو يشتغل فعلاً — مفيش زرار play ولا شاشة رمادي */
+    wrap.style.opacity = "0"; wrap.style.visibility = "hidden"; /* مخفية لحد ما الفيديو يشتغل فعلاً — لا يوجد زرار play ولا شاشة رمادي */
     layer.appendChild(wrap);
     var v = wrap.querySelector("video"), done = false, aud = null, shown = false, muted = !!(UI && UI.roomSpeakerMuted);
     function end() {
@@ -7881,7 +7884,7 @@ function playGiftFull(ev) {
     var cfg = LUCKY && LUCKY.gifts && ev.gid != null ? LUCKY.gifts[ev.gid] : null;
     return !!(LUCKY.enabled && cfg && cfg.enabled === true);
   }
-  /* 🎁 كارت الهدية العادية: رسالة محفوظة في دردشة الغرفة اللي اترمت فيها بس (لكل الموجودين فيها) */
+  /* 🎁 كارت الهدية العادية: رسالة محفوظة في دردشة الغرفة الذي اترمت فيها بس (لكل الموجودين فيها) */
   function pushSentGiftMsg(r, g, targets, qty) {
     var img = String(g.image || "");
     pushRoomMsg(r, {
@@ -8109,7 +8112,7 @@ function playGiftFull(ev) {
     if (!cloud.on || !cloud.db) return;
     var q = roomRef(id).child("giftFx").limitToLast(30), ready = false;
     onDb("giftFx", q, "child_added", function (snap) {
-      /* كل حدث يتنفذ مرة واحدة بس — حتى لو Firebase رجّعه تاني لما النافذة اتحركت */
+      /* كل حدث يتنفذ مرة واحدة بس — حتى لو Firebase رجّعه آخر لما النافذة اتحركت */
       if (gfxSeen[snap.key]) return;
       gfxSeen[snap.key] = 1; if (++gfxSeenN > 400) { gfxSeen = {}; gfxSeenN = 0; }
       if (!ready) return;
@@ -8126,13 +8129,13 @@ function playGiftFull(ev) {
   /* ===== مؤثرات هدية الحظ (خفيفة): هدايا فردية طايرة للمقاعد + شرائط كومبو =====
      كله transform/opacity بس (بيشتغل على الـ GPU) وبحد أقصى للعناصر، فمفيش تهنيج. */
   var lfxCombo = {}, lfxLive = 0, lfxRows = {}, LFX_MAX = 24, lastLuckyMsg = 0, lfxFlyAt = {}, lfxBcAt = {};
-  /* cnt = رقم الكومبو الظاهر على الزر (×1 للإرسال الأول، وبيزيد مع كل ضغطة) عشان الشريط والزر يعرضوا نفس الرقم */
+  /* cnt = رقم الكومبو الظاهر على الزر (×1 للإرسال الأول، وبيزيد مع كل ضغطة) لكي الشريط والزر يعرضوا نفس الرقم */
   function broadcastLuckyFx(r, g, to, res, qty, price, nAll, cnt) {
     var k = g.id + ">" + to, now = Date.now(), c = lfxCombo[k];
     var pay0 = Number(res && res.payout) || 0, pc = lfxCombo[k];
     var cw = (Number(cnt) > 1 && pc && now - pc.t < 5000) ? (Number(pc.w) || 0) + pay0 : pay0;
     c = lfxCombo[k] = { n: Math.max(1, Number(cnt) || 1), t: now, w: cw };
-    if (Number(cnt) > 1 && now - (lfxBcAt[k] || 0) < 900 && !(Number(res && res.tier) > 0)) return; /* الكومبو السريع: بث واحد كل نص ثانية بس (الهدية الطايرة) عشان الغرفة ما تتقلش */
+    if (Number(cnt) > 1 && now - (lfxBcAt[k] || 0) < 900 && !(Number(res && res.tier) > 0)) return; /* الكومبو السريع: بث واحد كل نص ثانية بس (الهدية الطايرة) لكي الغرفة ما تتقلش */
     lfxBcAt[k] = now;
     var pay = Number(res && res.payout) || 0;
     var ev = { lc: 1, from: S.me.id, to: to, fromName: S.me.name || "", toName: resolveLiveUser(to).name || "",
@@ -8259,8 +8262,8 @@ function playGiftFull(ev) {
       var hk = ev.from + ">" + ev.to + ">" + ev.gid, hc = Number(ev.c) || 1, hp = lfxHits[hk] || 0; lfxHits[hk] = hc;
       luckyFly(Object.assign({}, ev, { hits: hc > hp ? hc - hp : 1 }));
     } /* أنا طيّرتها فوراً وقت الضغط */
-    if (Number(ev.tr) > 0 && Number(ev.wn) > 0) showBigWin(ev); /* ربح كبير: شكل BIG WIN لكل اللي في الغرفة */
-    lfxRow(ev); /* شريط صغير يمين: مين بيلعب حظ دلوقتي (حد أقصى 3، بيتحدث مكانه) */
+    if (Number(ev.tr) > 0 && Number(ev.wn) > 0) showBigWin(ev); /* ربح كبير: شكل BIG WIN لكل الذي في الغرفة */
+    lfxRow(ev); /* شريط صغير يمين: مين بيلعب حظ الآن (حد أقصى 3، بيتحدث مكانه) */
     /* الشريط التركواز اتشال بطلب صاحب التطبيق — الهدية الطايرة بس */
   }
 
@@ -8348,7 +8351,7 @@ function playGiftFull(ev) {
    * الأحداث في giftBanners (السيرفر بيكتبها للهدايا العادية، والكلاينت للحظ)
    * =================================================================== */
   /* ===== شريط الفوز بهدايا الحظ (Lucky Win Banner) — تصميم CSS احترافي بدون صور ===== */
-  /* صور نافذة هدية الحظ مدمجة جوه الملف (مفيش ملفات صور لوحدها) */
+  /* صور نافذة هدية الحظ مدمجة جوه الملف (لا يوجد ملفات صور لوحدها) */
   var LP_TIGER_SRC = "https://klwdkwd26-bot.github.io/server-server.js/rv-bf07040c88.webp";
   var gbQueue = [], gbBusy = false, gbSeen = {};
   function ensureGiftBannerStyle() {
@@ -8563,7 +8566,7 @@ function playGiftFull(ev) {
     } catch (e) { u = src; }
     return (BLOB_URLS[src] = u);
   }
-  /* مكسب ×5 فما فوق حصل في غرفة تانية → كارت محلي (مش بيتخزن) في شات الغرفة اللي أنا فيها. نفس الغرفة بتاخده من رسايلها. */
+  /* مكسب ×5 فما فوق حصل في غرفة تانية → كارت محلي (ليس بيتخزن) في شات الغرفة الذي أنا فيها. نفس الغرفة بتاخده من رسايلها. */
   function lwLocalAdd(ev) {
     try {
       if (!ev || ev.kind || ev.small || !(Number(ev.win) > 0) || !(Number(ev.tier) > 0) || !UI.roomId) return;
@@ -8620,14 +8623,14 @@ function playGiftFull(ev) {
       if (prev && tn - prev.t < (prev.app !== fromApp ? 15000 : 1500)) return;
       gbSeen["sig:" + sig] = { t: tn, app: fromApp };
     }
-    lwLocalAdd(ev); /* كارت المكسب يظهر في شات أي غرفة مفتوحة، مش بس غرفة الفايز */
+    lwLocalAdd(ev); /* كارت المكسب يظهر في شات أي غرفة مفتوحة، ليس بس غرفة الفايز */
     if (!winBannerOn()) return; /* المستخدم قفل الشريط العلوي */
     if (GW_ID[ev.kind]) { if (gwQueue.length >= 8) gwQueue.shift(); gwQueue.push(ev); gwNext(); return; }
     if (gbQueue.length >= 40) { var si = gbQueue.findIndex(function (q) { return q.small; }); gbQueue.splice(Math.max(0, si), 1); } /* الزحمة: الصغير يتشال الأول */ /* منع التكدس */
     if (!ev.kind && Number(ev.tier) >= 100) gbQueue.unshift(ev); else gbQueue.push(ev);
     gbNext();
   }
-  /* تسخين صور شرائط المستويات في الخلفية (تحويل + فك تشفير مرة واحدة، صورة كل 400ms) عشان أول ظهور لأي مستوى (خصوصاً ×1000) ما يهنّجش */
+  /* تسخين صور شرائط المستويات في الخلفية (تحويل + فك تشفير مرة واحدة، صورة كل 400ms) لكي أول ظهور لأي مستوى (خصوصاً ×1000) ما يهنّجش */
   var gbWarmed = false, GB_WARM = [];
   function warmTierImgs() {
     if (gbWarmed) return; gbWarmed = true;
@@ -8661,8 +8664,8 @@ function playGiftFull(ev) {
    *     app_settings/entrances/{id}        = { id, name, imageUrl, soundUrl, durationSec, active }
    *     app_settings/entranceGrants/{uid}  = { entranceId, expiresAt }   (دخولية خاصة بمستخدم)
    *     app_settings/defaultEntrance       = "builtin" | {id} | "none"
-   * - لو مفيش إعداد: بتشتغل العربية الأساسية من ./assets/room-entry-car.gif و .mp3
-   * - بتظهر لكل اللي في الغرفة من غير أي كتابة جديدة في Firebase (بنسمع على rooms/{id}/listeners)
+   * - لو لا يوجد إعداد: بتشتغل العربية الأساسية من ./assets/room-entry-car.gif و .mp3
+   * - بتظهر لكل الذي في الغرفة من غير أي كتابة جديدة في Firebase (بنسمع على rooms/{id}/listeners)
    * =================================================================== */
   /* الدخولية الأساسية: صورة من Cloudinary + صوت مدمج جوه الملف */
   var EF_CAR_IMG = "https://res.cloudinary.com/plxoihz0/image/upload/v1796174947/file_000000003afc82108c10296724824e61.gif";
@@ -8673,7 +8676,7 @@ function playGiftFull(ev) {
   function efOkUrl(u) { u = String(u || ""); return /^(https:\/\/|\.\/|data:image\/)/.test(u); }
   /* 🎬 دخولية فيديو: mp4 / webm / mov (أو أي رابط Cloudinary تحت /video/upload/) */
   function efIsVid(u) { u = String(u || ""); return /\.(mp4|webm|mov|m4v)(\?[^#]*)?(#.*)?$/i.test(u) || /^https:\/\/res\.cloudinary\.com\/[^/]+\/video\/upload\//i.test(u); }
-  /* صورة مصغّرة خفيفة لفيديو Cloudinary (إطار أول ثانية كـ jpg صغير) — من غير ما نشغّل فيديو في القوائم عشان الموبايل ما يتقلش */
+  /* صورة مصغّرة خفيفة لفيديو Cloudinary (إطار أول ثانية كـ jpg صغير) — من غير ما نشغّل فيديو في القوائم لكي الموبايل ما يتقلش */
   function efThumbUrl(url) {
     var m = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/video\/upload\/)(.+?)\.(mp4|webm|mov|m4v)(\?[^#]*)?(#.*)?$/i.exec(String(url || ""));
     return m ? m[1] + "so_0,w_240,c_limit,q_auto/" + m[2] + ".jpg" : "";
@@ -8701,13 +8704,13 @@ function playGiftFull(ev) {
     return { id: String(e.id || ""), imageUrl: String(e.imageUrl || ""), soundUrl: efOkUrl(e.soundUrl) ? String(e.soundUrl) : "", durationSec: s,
       mode: mode, opacity: op, bgDim: dim, size: size, side: side };
   }
-  /* إعدادات العرض (الشكل/الشفافية/الحجم) بتتقرا دايماً من الكتالوج الحي عشان تعديلات لوحة التحكم تسري على الكل فوراً */
+  /* إعدادات العرض (الشكل/الشفافية/الحجم) بتتقرا دايماً من الكتالوج الحي لكي تعديلات لوحة التحكم تسري على الكل فوراً */
   function efDisp(live) { live = live || {}; return { mode: live.mode, opacity: live.opacity, bgDim: live.bgDim, size: live.size, side: live.side }; }
-  /* يحدد الدخولية الخاصة بمستخدم: (0) اللي فعّلها من الحقيبة (1) المهداة له قديماً من الأدمن (2) الافتراضية من لوحة التحكم (3) العربية الأساسية */
+  /* يحدد الدخولية الخاصة بمستخدم: (0) الذي فعّلها من الحقيبة (1) المهداة له قديماً من الأدمن (2) الافتراضية من لوحة التحكم (3) العربية الأساسية */
   function efResolve(uid) {
     var st = (S && S.appSettings) || {}, cat = (st.entrances && typeof st.entrances === "object") ? st.entrances : {};
     var grants = (st.entranceGrants && typeof st.entranceGrants === "object") ? st.entranceGrants : {};
-    /* (0) الدخولية اللي المستخدم فعّلها بنفسه من الحقيبة (مشتراة أو مهداة) */
+    /* (0) الدخولية الذي المستخدم فعّلها بنفسه من الحقيبة (مشتراة أو مهداة) */
     var ae = (resolveLiveUser(uid) || {}).activeEntrance;
     if (ae && ae.id && efOkUrl(ae.imageUrl) && (!Number(ae.expiresAt) || Number(ae.expiresAt) > Date.now())) return efNorm(Object.assign({}, ae, cat[ae.id] ? efDisp(cat[ae.id]) : {}));
     var g = grants[uid];
@@ -8797,7 +8800,7 @@ function playGiftFull(ev) {
     if (mode !== "classic") { var bgEl = el.querySelector(".rv-ef-bg"); if (bgEl) bgEl.style.background = "rgba(0,0,0," + ((fx.bgDim || 0) / 100) + ")"; }
     return el;
   }
-  /* تحميل الصورة قبل العرض عشان ما تظهرش صورة مكسورة وعشان الـ 5 ثواني كاملة تتحسب من أول ظهور */
+  /* تحميل الصورة قبل العرض لكي ما تظهرش صورة مكسورة ولكي الـ 5 ثواني كاملة تتحسب من أول ظهور */
   function efLoadImg(url, cb) {
     if (efIsVid(url)) { cb(true); return; } /* الفيديو: ما نستناش تحميل مسبق (الموبايل بيتجاهل preload) — الفشل بيتعالج وقت التشغيل */
     var done = false, tm, vid = false, im = new Image();
@@ -8832,7 +8835,7 @@ function playGiftFull(ev) {
       var p = a.play(); if (p && p.catch) p.catch(function () { /* الصوت ما يعطلش العرض */ });
     } catch (e) { /* */ }
   }
-  /* تشغيل فيديو الدخولية: لو فيه soundUrl أو الغرفة مكتومة → الفيديو صامت، غير كده يشتغل بصوته (ولو المتصفح منع الصوت يكمل صامت) */
+  /* تشغيل فيديو الدخولية: لو فيه soundUrl أو الغرفة مكتومة → الفيديو صامت، غير هكذا يشتغل بصوته (ولو المتصفح منع الصوت يكمل صامت) */
   function efPlayVideo(v, withOwnSound) {
     if (!v) return;
     try {
@@ -8847,7 +8850,7 @@ function playGiftFull(ev) {
     var layer = $("rv-ef-layer"); if (layer && layer.parentNode) layer.parentNode.removeChild(layer);
   }
   function efNext() {
-    if (!UI.roomId) { efReset(); return; } /* ما نعرضش لو الغرفة مش مفتوحة */
+    if (!UI.roomId) { efReset(); return; } /* ما نعرضش لو الغرفة ليس مفتوحة */
     if (efActive === 0 && efQueue.length) {
       if (Date.now() < gfUntil) { setTimeout(efNext, gfUntil - Date.now() + 200); return; }
       clearLuckyFx(); efShow(efQueue.shift()); /* واحدة في المرة */
@@ -8855,7 +8858,7 @@ function playGiftFull(ev) {
   }
   function efPreview(fx) {
     if (!fx) return;
-    if (efActive) { toast("استنى لحد ما الدخولية الحالية تخلص"); return; }
+    if (efActive) { toast("انتظر لحد ما الدخولية الحالية تخلص"); return; }
     efShow(S.me.id, fx);
   }
   function efShow(uid, fxOverride) {
@@ -8878,7 +8881,7 @@ function playGiftFull(ev) {
           vEl.onerror = function () { /* الفيديو ما اشتغلش → العربية الأساسية بدله */
             try { var im = document.createElement("img"); im.className = "rv-ef-car"; im.alt = ""; im.src = EF_BUILTIN.imageUrl; vEl.parentNode.replaceChild(im, vEl); vEl = null; } catch (e) { /* */ }
           };
-          /* الفيديو مخفي لحد ما أول فريم يشتغل فعلاً — عشان أيقونة التشغيل الافتراضية بتاعة الـ WebView ما تظهرش */
+          /* الفيديو مخفي لحد ما أول فريم يشتغل فعلاً — لكي أيقونة التشغيل الافتراضية بتاعة الـ WebView ما تظهرش */
           var vShow = function () { try { if (vEl) vEl.style.visibility = "visible"; } catch (e) { /* */ } };
           vEl.addEventListener("playing", vShow, { once: true });
           vEl.addEventListener("timeupdate", function () { if (vEl && vEl.currentTime > 0) vShow(); }, { once: true });
@@ -8896,7 +8899,7 @@ function playGiftFull(ev) {
         efTimer = setTimeout(end, ms);
       }
       if (useUrl) { go(useUrl); return; }
-      /* فشلت صورة الدخولية المخصصة → نجرب العربية الأساسية، ولو فشلت كمان نعرض 🏎️ */
+      /* فشلت صورة الدخولية المخصصة → نجرب العربية الأساسية، ولو فشلت أيضاً نعرض 🏎️ */
       if (fx.imageUrl !== EF_BUILTIN.imageUrl) efLoadImg(EF_BUILTIN.imageUrl, function (ok2) { go(ok2 ? EF_BUILTIN.imageUrl : ""); });
       else go("");
     });
@@ -8915,7 +8918,7 @@ function playGiftFull(ev) {
   function queueEntryFx(uid) {
     if (!uid || !UI.roomId) return;
     var t = Date.now();
-    efWarm(uid); /* نبدأ تحميل صورة/فيديو الدخولية فوراً عشان تظهر من غير تأخير */
+    efWarm(uid); /* نبدأ تحميل صورة/فيديو الدخولية فوراً لكي تظهر من غير تأخير */
     if (efLast[uid] && t - efLast[uid] < EF_DEDUPE_MS) return; /* نفس الشخص يدخل ويطلع بسرعة = دخولية واحدة */
     efLast[uid] = t;
     if (efQueue.length >= EF_QUEUE_MAX) efQueue.shift(); /* منع التكدس لو دخل ناس كتير مرة واحدة */
@@ -8926,9 +8929,9 @@ function playGiftFull(ev) {
     if (!cloud.on || !cloud.db) return;
     var me = S.me && S.me.id, q = roomRef(id).child("listeners"), ready = false;
     onDb("entryFx", q, "child_added", function (snap) {
-      if (!ready || snap.key === me) return; /* اللي موجودين قبلي ما يظهروش، وأنا بيظهرلي محلياً */
+      if (!ready || snap.key === me) return; /* الذي موجودين قبلي ما يظهروش، وأنا بيظهرلي محلياً */
       var J = UI.joins, k = snap.key;
-      if (J && (J.onSeat[k] || Date.now() - J.left[k] < 8000)) return; /* نازل من المايك مش داخل جديد */
+      if (J && (J.onSeat[k] || Date.now() - J.left[k] < 8000)) return; /* نازل من المايك ليس داخل جديد */
       queueEntryFx(k);
     });
     q.once("value").then(function (snap) {
@@ -8938,7 +8941,7 @@ function playGiftFull(ev) {
     try { var bi = new Image(); bi.src = EF_BUILTIN.imageUrl; } catch (e) { /* */ }
   }
 
-  /* هدايا الحظ بتعدي على Cloud Function مش السيرفر ده، فالكلاينت بيكتب الشريط بنفسه */
+  /* هدايا الحظ بتعدي على Cloud Function ليس السيرفر هذا، فالكلاينت بيكتب الشريط بنفسه */
   var gbSentAt = {};
   function pushGiftBanner(g, to, roomId, lr, qty, uq) {
     var won = !!(lr && Number(lr.payout) > 0), key = g.id + ">" + to;
@@ -8998,7 +9001,7 @@ function playGiftFull(ev) {
     return mapLuckyErrorArabic((res && res.error) || "") || "تعذر إرسال الهدية";
   }
 
-  /* صوت المكسب: بصوت واطي عشان ما يغطيش على كلام الغرفة. WebAudio لأن الآيفون بيتجاهل audio.volume */
+  /* صوت المكسب: بصوت واطي لكي ما يغطيش على كلام الغرفة. WebAudio لأن الآيفون بيتجاهل audio.volume */
   var WIN_SOUND_B64 = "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VzLD58coS+J6rpkSi6kXuXaKo5CohnCdhkrCkHiEV1jcDJ0PInCcdrNaOSsQSAXF7m2WpimcLI659WrurUycJ55ISpxeFrKiIHQdGEaiaxCIgdA8gRwtYhGg+NoJ1FEQjQ3/+6DE7IMfwg7mBj2Lw38/1oiWJzmXQTdTDkxBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpMQU1FMy4xMDD/+6LEBIPAAAGkAAAAIAAANIAAAASqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq", WIN_SOUND_VOL = 0.15;
   var winCtx = null, winBuf = null, winSrc = null;
   function winSoundInit() {
@@ -9029,7 +9032,7 @@ function playGiftFull(ev) {
     if (b) b.textContent = "🎞️ الشريط العلوي: " + (winBannerOn() ? "ظاهر" : "مخفي");
   }
   var winLastAt = 0;
-  /* الصوت بيطلع بس مع ظهور شريط فوز (الشريط العلوي أو نافذة "ربحت" اللي في النص) — مش مع كل مكسب */
+  /* الصوت بيطلع بس مع ظهور شريط فوز (الشريط العلوي أو نافذة "ربحت" الذي في النص) — ليس مع كل مكسب */
   function playWinSound(preview) {
     if (!winSndOn() || !winCtx || !winBuf) return;
     if (!preview) { if (UI.roomSpeakerMuted) return; var tn = Date.now(); if (tn - winLastAt < 1200) return; winLastAt = tn; } /* شريط + نافذة في نفس اللحظة = صوت واحد */
@@ -9096,7 +9099,7 @@ function playGiftFull(ev) {
   }
   function refreshMyWalletNow() {
     if (!cloud.on || !cloud.db || !S.me) return Promise.resolve();
-    var wref = cloud.db.ref("economy/wallets/" + S.me.id); /* get() بيجيب الرصيد من السيرفر مش من النسخة المحفوظة */
+    var wref = cloud.db.ref("economy/wallets/" + S.me.id); /* get() بيجيب الرصيد من السيرفر ليس من النسخة المحفوظة */
     return (wref.get ? wref.get() : wref.once("value")).then(function (snap) {
       var w = snap.val(); if (!w || typeof w !== "object") return;
       var bal = Number(w.balance != null ? w.balance : w.coins);
@@ -9132,7 +9135,7 @@ function playGiftFull(ev) {
     if (!job.combo) { try { closeSheet(); } catch (e) { /* */ } } /* الشيت يقفل فوراً من غير ما نستنى السيرفر */
     var lkGross = 0, lkPay = 0, lkBack = 0, lkCost = 0, lkRef = 0, lkWins = 0, lkOk = 0, lkBal = null, lkTier = 0;
     if (lucky) {
-      /* الهدايا تطير فوراً، وكل الطلبات تتبعت مع بعض (مش واحد ورا التاني) = سلاسة حتى مع "الجميع" */
+      /* الهدايا تطير فوراً، وكل الطلبات تتبعت مع بعض (ليس واحد ورا التاني) = سلاسة حتى مع "الجميع" */
       startLuckyMode();
       if (job.targets.length > 1) { try { S.me.coins = Math.max(0, Number(S.me.coins || 0) - Math.min(Number(S.me.coins || 0), price * qty * job.targets.length)); renderTop(); } catch (e) { /* */ } } /* خصم الإجمالي (السعر × المستلمين × الكمية) يظهر فوراً */
       else { try { S.me.coins = Math.max(0, Number(S.me.coins || 0) - Math.min(Number(S.me.coins || 0), price * qty)); renderTop(); } catch (e) { /* */ } } /* مستلم واحد: الرصيد ينزل لحظياً من غير ما نستنى السيرفر (رد السيرفر بيصحّحه) */
@@ -9152,7 +9155,7 @@ function playGiftFull(ev) {
           if (!(res && res.ok)) { if (!failMsg) failMsg = luckyErrorText(res); continue; }
           okCount = qty;
           /* الرصيد والماس الحقيقيين من رد السيرفر (فيهم الجائزة) — يتحدثوا فوراً وبعدها refreshMyWallet يأكدهم */
-          /* لو الردود وصلت بترتيب مختلف (كومبو سريع) نتجاهل أي رد أقدم من اللي اتطبق */
+          /* لو الردود وصلت بترتيب مختلف (كومبو سريع) نتجاهل أي رد أقدم من الذي اتطبق */
           if (res.wt == null || Number(res.wt) >= (S._walletSrvWt || 0)) { /* wt = وقت السيرفر: بناخد أحدث رصيد ونتجاهل الأقدم */
             if (res.wt != null) S._walletSrvWt = Number(res.wt);
             if (res.balance != null) S.me.coins = Math.max(0, Number(res.balance) || 0);
@@ -9163,7 +9166,7 @@ function playGiftFull(ev) {
           lkOk++; if (res.balance != null) lkBal = Number(res.balance); lkPay += Number(res.payout) || 0; lkGross += Number(res.gross) || 0; lkBack += Number(res.stakeBack) || 0; lkCost += price * qty; lkRef += Number(res.refunded) || 0; lkWins += Number(res.wins) || 0; if (Number(res.tier) > lkTier) lkTier = Number(res.tier);
           broadcastLuckyFx(r, g, to, res, qty, price, job.targets.length, job.combo ? job.cbN : 1);
         } else {
-          /* الكمية كلها في طلب واحد (قبل كده كان طلب لكل قطعة = تعليق عند ×100). لو السيرفر قديم ومش بيدعم qty بنكمّل واحد واحد */
+          /* الكمية كلها في طلب واحد (قبل هكذا كان طلب لكل قطعة = تعليق عند ×100). لو السيرفر قديم وليس بيدعم qty بنكمّل واحد واحد */
           var q = 0;
           while (q < qty) {
             res = await sendOneNormal(r, g, to, qty - q);
@@ -9178,7 +9181,7 @@ function playGiftFull(ev) {
         if (okCount > 0) {
           sentTo.push(to);
           if (!lucky) broadcastGiftFx(r, g, to, job.combo ? job.cbN : 1);
-          /* هدايا الحظ: مفيش شريط "أرسل هدية" للخسارة أو المكسب الصغير — الشريط بس لمكسب ×5 فما فوق (بتصميم المستوى) */
+          /* هدايا الحظ: لا يوجد شريط "أرسل هدية" للخسارة أو المكسب الصغير — الشريط بس لمكسب ×5 فما فوق (بتصميم المستوى) */
           if (!useLucky || (res && Number(res.payout) > 0)) pushGiftBanner(g, to, r.id, useLucky && Number(res.payout) > 0 ? res : null, okCount, uq);
           /* 💗 وكأس الروم: العادية بقيمتها كاملة، وهدية الحظ بـ 5% */
           bumpGiftStats(r.id, to, me, lucky ? Math.floor(price * okCount * 5 / 100) : price * okCount);
@@ -9191,10 +9194,10 @@ function playGiftFull(ev) {
       var lmsg;
       if (lkRef > 0) lmsg = luckyMessage({ refunded: lkRef, payout: lkPay });
       else if (lkPay > 0) lmsg = "🍀 ربحت " + fmtCoins(lkPay) + " 🪙";
-      else lmsg = ""; /* الخسارة: مفيش شريط ولا توست */
+      else lmsg = ""; /* الخسارة: لا يوجد شريط ولا توست */
       var tnow = Date.now();
       if (lkTier > 0 && lkPay > 0 && !(lkRef > 0)) {
-        /* مكسب ×5 فما فوق: كارت بتصميم المستوى يظهر لكل اللي في الغرفة (تبويب الجميع + الهدايا) — المبلغ والمقاعد في الكارت */
+        /* مكسب ×5 فما فوق: كارت بتصميم المستوى يظهر لكل الذي في الغرفة (تبويب الجميع + الهدايا) — المبلغ والمقاعد في الكارت */
         lastLuckyMsg = tnow; pushRoomMsg(r, { uid: me, from: me, nm: S.me.name || "", text: "🍀 " + (S.me.name || "") + " ربح ×" + lkTier + " — " + fmtCoins(lkPay) + " 🪙", type: "gift", lw: 1, rid: r.id, tier: lkTier, win: lkPay, cost: price * uq, seats: job.targets.length });
       }
       /* رسالة "ربحت …" اتشالت من الشات والتوست — نافذة الفوز كفاية. التوست فقط لرد الرصيد عند السقف */
@@ -9207,19 +9210,19 @@ function playGiftFull(ev) {
     try { if (!job.combo && !lucky) comboHide(); } catch (e) { /* */ } /* الكومبو لهدايا الحظ بس */
     try { var dk = $("room-dock-input"); if (dk && dk.style.display !== "none") dk.style.display = "none"; } catch (e) { /* */ }
     if (job.combo) return true; /* الكومبو: رسالة النتيجة كفاية، منكتبش رسالة تانية في كل ضغطة */
-    if (!lucky) pushSentGiftMsg(r, g, sentTo, qty); /* كارت 3D في دردشة الغرفة دي بس */
+    if (!lucky) pushSentGiftMsg(r, g, sentTo, qty); /* كارت 3D في دردشة الغرفة هذه بس */
     return true;
   }
 
-  /* زر "إرسال نفس الهدية" اتشال — الدالة دي بس بتنضف أي نسخة قديمة من الزر لو لسه موجودة في الصفحة */
+  /* زر "إرسال نفس الهدية" اتشال — الدالة هذه بس بتنضف أي نسخة قديمة من الزر لو بعد موجودة في الصفحة */
   function hideRepeatButton() { var el = $("rv-repeat"); if (el && el.parentNode) el.parentNode.removeChild(el); }
 
   /* ===================================================================
    * زر الكومبو 3D — بعد أي هدية حظ يظهر زر دائري، كل ضغطة = إرسال نفس الهدية لنفس الأشخاص
    * بيختفي لوحده بعد ٩ ثواني من آخر ضغطة أو لو خرجت من الغرفة
    * =================================================================== */
-  /* 🎯 كومبو خفيف وصغير (64px): مفيش تكرار لعناصر DOM مع كل ضغطة، والعدّاد التنازلي أنيميشن واحد بيتعاد من الصفر،
-     ومفيش ظلال ثقيلة. الضغطة بتحدّث نص العدّاد بس. */
+  /* 🎯 كومبو خفيف وصغير (64px): لا يوجد تكرار لعناصر DOM مع كل ضغطة، والعدّاد التنازلي أنيميشن واحد بيتعاد من الصفر،
+     ولا يوجد ظلال ثقيلة. الضغطة بتحدّث نص العدّاد بس. */
   var CB = { job: null, count: 1, sent: 1, busy: false, iv: null, last: 0, tm: 0, ring: null, beat: null }, CB_MS = 5000, CB_MILES = [5, 10, 20, 30, 50, 100, 200, 250, 1000, 2000];
   function ensureComboStyle() {
     if ($("rv-cb-style")) return;
@@ -9484,7 +9487,7 @@ function playGiftFull(ev) {
   function giftSheetInner() {
     var r = getRoom(UI.roomId); if (!r) return;
     hideRepeatButton(); ensureGiftFxStyle(); ensureGiftSheetStyle();
-    var me = S.me.id, targets = [me]; /* أنت دايماً أول واحد في القائمة — تقدر تبعت لنفسك حتى لو لوحدك في الغرفة */
+    var me = S.me.id, targets = [me]; /* أنت دايماً أول واحد في القائمة — تقدر ترسل لنفسك حتى لو لوحدك في الغرفة */
     getRoomParticipantIds(r).forEach(function (id) { if (id && id !== me && targets.indexOf(id) < 0) targets.push(id); });
     if (UI.giftTarget && targets.indexOf(UI.giftTarget) < 0) targets.push(UI.giftTarget);
     var picked = {};
@@ -9617,7 +9620,7 @@ function playGiftFull(ev) {
   }
   function openGiftCup() { $("gift-cup-page").setAttribute("data-kind", "rooms"); renderGiftCup(); $("gift-cup-page").classList.add("open"); }
 
-  /* كاس الغرفة: ترتيب المستخدمين حسب الهدايا اللي بعتوها جوه الغرفة دي */
+  /* كاس الغرفة: ترتيب المستخدمين حسب الهدايا الذي بعتوها جوه الغرفة هذه */
   function renderRoomCup() {
     var r = getRoom(UI.roomId), box = $("gift-cup-page-content"); if (!r || !box) return;
     var map = r.giftSenders || {}, me = S.me.id;
@@ -9627,7 +9630,7 @@ function playGiftFull(ev) {
     var medals = ["\ud83e\udd47", "\ud83e\udd48", "\ud83e\udd49"];
     var h = '<div class="rc-hero"><div class="rc-ic">\ud83c\udfc6</div><div class="rc-t">كاس ' + esc(r.name || "الغرفة") + '</div>' +
       '<div class="rc-s">أكتر المستخدمين إرسالاً للهدايا داخل الغرفة</div><div class="rc-tot">' + fmtCoins(total) + ' \ud83e\ude99 إجمالي الهدايا</div></div>';
-    if (!list.length) { box.innerHTML = h + '<div class="rc-empty">لسه محدش بعت هدية في الغرفة دي \ud83c\udf81<br>ابعت أول هدية وخلّي اسمك يتصدر الكاس!</div>'; return; }
+    if (!list.length) { box.innerHTML = h + '<div class="rc-empty">بعد محدش بعت هدية في الغرفة هذه \ud83c\udf81<br>أرسل أول هدية وخلّي اسمك يتصدر الكاس!</div>'; return; }
     var top3 = list.slice(0, 3);
     h += '<div class="rc-podium">' + top3.map(function (x, i) {
       var u = resolveLiveUser(x.id);
@@ -9680,7 +9683,7 @@ function playGiftFull(ev) {
     if (!box) return;
     if (!d) { box.innerHTML = '<div class="rk-load">جارِ التحميل…</div>'; me.style.display = "none"; return; }
     if (d.err) { box.innerHTML = '<div class="rk-empty"><span class="e">📡</span>' + esc(d.err) + '<br><span style="text-decoration:underline" id="rk-retry">إعادة المحاولة</span></div>'; me.style.display = "none"; var rt = $("rk-retry"); if (rt) rt.onclick = function () { rkLoad(true); }; return; }
-    if (!d.rows.length) { box.innerHTML = '<div class="rk-empty"><span class="e">🏆</span>مفيش ترتيب لسه في الفترة دي<br>أول هدية هتحط صاحبها في الصدارة!</div>'; }
+    if (!d.rows.length) { box.innerHTML = '<div class="rk-empty"><span class="e">🏆</span>لا يوجد ترتيب بعد في الفترة هذه<br>أول هدية هتحط صاحبها في الصدارة!</div>'; }
     else box.innerHTML = d.rows.map(rkRowHtml).join("");
     if (RK.kind === "room") me.style.display = "none";
     else {
@@ -9757,7 +9760,7 @@ function playGiftFull(ev) {
     if (!d) { box.innerHTML = '<div class="rc-empty">جارِ التحميل…</div>'; $("rc-tot").innerHTML = ""; return; }
     if (d.err) { box.innerHTML = '<div class="rc-empty"><span>📡</span>' + esc(d.err) + "</div>"; return; }
     $("rc-tot").innerHTML = "إجمالي الغرفة " + rkFmt(d.total) + " " + RK_STAR;
-    if (!d.rows.length) { box.innerHTML = '<div class="rc-empty"><span>🎁</span>مفيش مساهمات لسه في الفترة دي<br>ابعت هدية وخلّي اسمك أول واحد!</div>'; return; }
+    if (!d.rows.length) { box.innerHTML = '<div class="rc-empty"><span>🎁</span>لا يوجد مساهمات بعد في الفترة هذه<br>أرسل هدية وخلّي اسمك أول واحد!</div>'; return; }
     var top = d.rows.slice(0, 3), order = [2, 0, 1], h = '<div class="rc-pod">';
     order.forEach(function (i) {
       var x = top[i]; if (!x) { h += '<div class="rc-p"></div>'; return; }
@@ -9884,7 +9887,7 @@ function playGiftFull(ev) {
       var sp = $("ri-spk"); if (sp) sp.onclick = function () { UI.roomSpeakerMuted = !UI.roomSpeakerMuted; applyRoomSpeakerMuteState(); paint(); };
       var ap = $("ri-appr"); if (ap) ap.onclick = function () { var nv = !r.micApprovalMode; Promise.resolve(roomRef(r.id).child("micApprovalMode").set(nv)).then(function () { r.micApprovalMode = nv; paint(); }).catch(function () { toast("تعذر التغيير"); }); };
       var cl = $("ri-clear"); if (cl) cl.onclick = function () {
-        if (!global.confirm("مسح كل الرسائل من الغرفة نهائياً؟ محدش هيشوفها تاني.")) return;
+        if (!global.confirm("مسح كل الرسائل من الغرفة نهائياً؟ محدش هيشوفها آخر.")) return;
         var p = (cloud.on && cloud.db && !UI.isGuest) ? roomRef(r.id).child("msgs").remove() : Promise.resolve();
         Promise.resolve(p).then(function () { r.msgs = []; renderRoomChat(); toast("🧹 تم مسح الدردشة"); saveLocal(); }).catch(function () { toast("تعذر مسح الدردشة"); });
       };
@@ -9893,9 +9896,9 @@ function playGiftFull(ev) {
   }
 
 
-  /* ===== الموشن: إيموجي متحرك بيظهر فوق مقعد اللي ضغط عليه (الكتالوج من لوحة التحكم ← 🎭 الموشن) =====
+  /* ===== الموشن: إيموجي متحرك بيظهر فوق مقعد الذي ضغط عليه (الكتالوج من لوحة التحكم ← 🎭 الموشن) =====
      الكتالوج:  app_settings/emotions/{id} = { id, name, imageUrl, sec, active, order }
-     البث للغرفة: بنستخدم rooms/{id}/giftFx بعلامة emo:1 + lk:1 (النسخ القديمة بتتجاهلها ومفيش تغيير في قواعد Firebase). */
+     البث للغرفة: بنستخدم rooms/{id}/giftFx بعلامة emo:1 + lk:1 (النسخ القديمة بتتجاهلها ولا يوجد تغيير في قواعد Firebase). */
   var emoLast = 0, emoLive = {};
   function emoCatalog() {
     var o = (S && S.appSettings && S.appSettings.emotions) || {}, a = [];
@@ -9933,7 +9936,7 @@ function playGiftFull(ev) {
       ? '<div class="emo-grid">' + list.map(function (e, i) {
           return '<button type="button" class="emo-it" data-emo="' + i + '"><img src="' + esc(e.imageUrl) + '" alt="" decoding="async" draggable="false"><span>' + esc(e.name) + '</span></button>';
         }).join("") + '</div>'
-      : '<div class="emo-empty"><b>🎭</b>لسه مفيش موشن<br>هيتضاف قريباً</div>';
+      : '<div class="emo-empty"><b>🎭</b>بعد لا يوجد موشن<br>هيتضاف قريباً</div>';
     openSheet('<div class="emo-wrap"><div class="emo-h">🎭 الموشن</div>' + body + '</div>');
     var sh = $("sheet"); if (sh) sh.classList.add("gift-sheet");
     var g = sh && sh.querySelector(".emo-grid");
@@ -9944,7 +9947,7 @@ function playGiftFull(ev) {
   }
   function sendEmotion(it) {
     var r = getRoom(UI.roomId); if (!r || !S || !S.me) return;
-    if (seatIndexOf(r, S.me.id) < 0) { toast("اطلع على المايك الأول عشان تستخدم الموشن 🎙️"); return; }
+    if (seatIndexOf(r, S.me.id) < 0) { toast("اطلع على المايك الأول لكي تستخدم الموشن 🎙️"); return; }
     var now = Date.now(); if (now - emoLast < 1200) return; emoLast = now;
     var sec = Math.max(2, Math.min(8, Number(it.sec) || 4));
     var ev = { emo: 1, lk: 1, uid: S.me.id, id: it.id || "", img: it.imageUrl, sec: sec, t: serverTs() };
@@ -10012,7 +10015,7 @@ function playGiftFull(ev) {
     on("chip-presence", presenceSheet); on("chip-guide", giftGuideSheet);
     on("room-grid-btn", function () { if (tbx) tbx.classList.toggle("show"); });
     if (tbx) tbx.addEventListener("click", function (e) { if (e.target.closest(".room-tool-pill, .dock-ic")) setTimeout(function () { tbx.classList.remove("show"); }, 120); });
-    /* أي ضغطة برة القائمة تقفلها بس (من غير ما تضغط على اللي تحتها) */
+    /* أي ضغطة برة القائمة تقفلها بس (من غير ما تضغط على الذي تحتها) */
     if (tbx) document.addEventListener("click", function (e) {
       if (!tbx.classList.contains("show") || tbx.contains(e.target) || (e.target.closest && e.target.closest("#room-grid-btn"))) return;
       var rv = $("room-view"), open = rv && rv.classList.contains("open");
@@ -10044,7 +10047,7 @@ function playGiftFull(ev) {
     }, "change");
     on("room-photo-btn", function () { var r = getRoom(UI.roomId); if (r && isRoomModOrOwner(r, S.me.id)) $("room-photo-input").click(); else toast("\u0644\u0644\u0645\u0634\u0631\u0641\u064a\u0646 \u0641\u0642\u0637"); });
     on("room-bg-btn", rbgOpenSheet);
-    /* 🧹 صاحب الغرفة بيصفّر الأرقام (القلوب) اللي تحت أسماء المقاعد — بتتمسح من الداتا بيز فبتتصفّر عند الكل */
+    /* 🧹 صاحب الغرفة بيصفّر الأرقام (القلوب) الذي تحت أسماء المقاعد — بتتمسح من الداتا بيز فبتتصفّر عند الكل */
     on("room-hearts-reset", function () {
       var r = getRoom(UI.roomId); if (!r) return;
       if (r.owner !== S.me.id) { toast("\u0644\u0635\u0627\u062d\u0628 \u0627\u0644\u063a\u0631\u0641\u0629 \u0641\u0642\u0637"); return; }
@@ -10092,7 +10095,7 @@ function playGiftFull(ev) {
       };
     });
     on("room-presence-btn", presenceSheet);
-    on("room-ent-btn", function () { rvPrefSet("entfx", entFxOn() ? "0" : "1"); rvSyncWinPills(); if (!entFxOn()) { try { efReset(); } catch (e) { /* */ } } toast(entFxOn() ? "🚗 الدخوليات شغالة" : "🚫 الدخوليات مقفولة (مش هتشوف دخول حد)"); });
+    on("room-ent-btn", function () { rvPrefSet("entfx", entFxOn() ? "0" : "1"); rvSyncWinPills(); if (!entFxOn()) { try { efReset(); } catch (e) { /* */ } } toast(entFxOn() ? "🚗 الدخوليات شغالة" : "🚫 الدخوليات مقفولة (ليس هتشوف دخول حد)"); });
     try { rvSyncWinPills(); } catch (e) { /* */ }
     on("room-winsnd-btn", function () { rvPrefSet("winsnd", winSndOn() ? "0" : "1"); rvSyncWinPills(); toast(winSndOn() ? "🏆 صوت المكسب شغال" : "🔇 صوت المكسب مقفول"); if (winSndOn()) { winSoundInit(); playWinSound(true); } });
     on("room-winbn-btn", function () { rvPrefSet("winbn", winBannerOn() ? "0" : "1"); rvSyncWinPills(); toast(winBannerOn() ? "🎞️ الشريط العلوي ظاهر" : "الشريط العلوي مخفي"); });
@@ -10152,7 +10155,7 @@ function playGiftFull(ev) {
       pg.querySelector("p").textContent = mine === n ? "✅ مستواك الحالي" : "";
       var go = pg.querySelector(".vp-go");
       go.disabled = busy || mine > n;
-      go.textContent = mine > n ? "عندك VIP" + mine : (mine === n ? "تجديد VIP" : "شراء VIP") + n;
+      go.textContent = mine > n ? "لديك VIP" + mine : (mine === n ? "تجديد VIP" : "شراء VIP") + n;
     }
     function buy() {
       var n = shown;
@@ -10162,7 +10165,7 @@ function playGiftFull(ev) {
       busy = true; show(n);
       callEconomyApi("buyVip", { level: n }).then(function (res) {
         busy = false;
-        if (res && res.ok) { mine = res.level; toast("مبروك! اشتريت VIP" + res.level + " 👑"); }
+        if (res && res.ok) { mine = res.level; toast("تهانينا! اشتريت VIP" + res.level + " 👑"); }
         else toast((res && res.error) || "تعذر شراء VIP");
         show(shown);
       }).catch(function () { busy = false; show(shown); toast("تعذر شراء VIP"); });
@@ -10278,7 +10281,7 @@ function playGiftFull(ev) {
   function deleteAccountSheet() {
     if (UI.isGuest || !cloud.on || !cloud.auth || !cloud.auth.currentUser) { toast("سجّل الدخول بحسابك الأول"); return; }
     openSheet("<h3>🗑️ حذف الحساب</h3><div style='line-height:1.9;font-size:14px'>" +
-      "⚠️ <b>الحذف نهائي ومش هتقدر ترجّعه.</b> هيتمسح بروفايلك وعملاتك وهداياك ورسائلك وغرفتك.<br>لو متأكد اكتب كلمة <b>حذف</b> في الخانة:</div>" +
+      "⚠️ <b>الحذف نهائي وليس هتقدر ترجّعه.</b> هيتمسح بروفايلك وعملاتك وهداياك ورسائلك وغرفتك.<br>لو متأكد اكتب كلمة <b>حذف</b> في الخانة:</div>" +
       "<input id='del-in' maxlength='10' autocomplete='off' placeholder='حذف' style='margin:10px 0'>" +
       "<button class='set3-out' id='del-go' type='button'>🗑️ حذف حسابي نهائياً</button>" +
       "<button class='btn' id='del-no' type='button' style='width:100%;margin-top:10px'>إلغاء</button>");
@@ -10336,7 +10339,7 @@ function playGiftFull(ev) {
     document.querySelectorAll("[data-lang]").forEach(function (b) { b.onclick = function () { L.set(b.getAttribute("data-lang")); }; });
   }
 
-  /* ===== 🔗 ربط الحساب: اربط Google و Facebook بنفس الحساب عشان تدخل بأي واحد فيهم ===== */
+  /* ===== 🔗 ربط الحساب: اربط Google و Facebook بنفس الحساب لكي تدخل بأي واحد فيهم ===== */
   function linkAccountSheet() {
     var u = cloud.auth && cloud.auth.currentUser;
     if (!u || u.isAnonymous) { toast("سجّل الدخول بحساب Google أو Facebook الأول"); return; }
@@ -10383,7 +10386,7 @@ function playGiftFull(ev) {
       linkAccountSheet();
     } catch (e) {
       var code = e && e.code ? e.code : "";
-      if (code === "auth/credential-already-in-use" || code === "auth/email-already-in-use") toast("الحساب ده مربوط بحساب تاني في التطبيق");
+      if (code === "auth/credential-already-in-use" || code === "auth/email-already-in-use") toast("الحساب هذا مربوط بحساب آخر في التطبيق");
       else if (code === "auth/provider-already-linked") { toast("مربوط بالفعل ✅"); linkAccountSheet(); }
       else if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request" || /cancel/i.test(String(e && e.message))) { /* المستخدم لغى */ }
       else toast("تعذر الربط (" + (code || "error") + ")");
@@ -10605,7 +10608,7 @@ function playGiftFull(ev) {
     }).catch(function () { /* */ });
     navigator.serviceWorker.addEventListener("controllerchange", function () {
       if (!hadController || global.__rvReloading) return;
-      /* ما نعملش ريلود وانت في روم/لعبة — بيطلّعك ويرجّعك روم تاني. التحديث بيتطبق لما تخرج من الروم */
+      /* ما نعملش ريلود وأنت في روم/لعبة — بيطلّعك ويرجّعك روم آخر. التحديث بيتطبق لما تخرج من الروم */
       if (UI.roomId || UI.floatingRoomId) {
         var rt = setInterval(function () { if (!UI.roomId && !UI.floatingRoomId && !global.__rvReloading) { clearInterval(rt); global.__rvReloading = true; location.reload(); } }, 3000);
         return;
@@ -10667,7 +10670,7 @@ function playGiftFull(ev) {
   /* =====================================================================
      YouTube watch-party: شاشة فوق + 10 مقاعد تحت، والكل يشوف نفس الفيديو
      الحالة بتتخزن في Firebase: rooms/{id}/yt = {on, videoId, playing, positionSec, updatedAt, by}
-     المالك/المشرفين بس هما اللي بيتحكموا، وباقي الناس بيتابعوا تلقائي.
+     المالك/المشرفين بس هما الذي بيتحكموا، وباقي الناس بيتابعوا تلقائي.
      ===================================================================== */
   var YT_SEATS = 10;
   var yt = { player: null, ready: false, apiLoading: false, cbs: [], videoId: "", roomId: "", offset: 0, offsetBound: false, timer: null, stuck: 0, dragging: false, localMuted: false, volume: 100, offsetReady: false, volTimer: null };
@@ -10709,7 +10712,7 @@ function playGiftFull(ev) {
   }
   function ytCanControl(r) { return !!r && canControlRoomMusic(r); }
 
-  /* ----- تعديل عدد المقاعد (مع إنزال اللي كان قاعد على مقعد هيتشال) ----- */
+  /* ----- تعديل عدد المقاعد (مع إنزال الذي كان قاعد على مقعد هيتشال) ----- */
   function ytSeatsPatch(r, n) {
     var ups = {}, cur = (r.seats || []).length;
     ups["seatCount"] = n;
@@ -10727,7 +10730,7 @@ function playGiftFull(ev) {
     var ups = {}; /* عدد المايكات بيحدده المالك من شريط وضع الغرفة */
     ups["yt"] = { on: true, videoId: videoId, playing: true, positionSec: Math.max(0, Number(startSec) || 0), updatedAt: serverTs(), by: S.me.id };
     roomRef(r.id).update(ups).catch(function () { toast("تعذر تشغيل الفيديو — راجع قواعد Firebase"); });
-    /* لو في موسيقى شغالة نوقفها عشان ما تتداخلش مع الفيديو */
+    /* لو في موسيقى شغالة نوقفها لكي ما تتداخلش مع الفيديو */
     if (r.music && r.music.url && r.music.playing) setRoomMusicRemote(r.id, { url: "", title: "", artist: "", playing: false, positionSec: 0, updatedAt: now() });
   }
   function ytStop(r) {
@@ -10778,7 +10781,7 @@ function playGiftFull(ev) {
             yt.ready = true;
             var r = getRoom(yt.roomId);
             if (r && r.yt) {
-              /* بث مباشر: أول ما المشغل يجهز نروح للنقطة الحالية الفعلية مش آخر نقطة كنت واقف عندها */
+              /* بث مباشر: أول ما المشغل يجهز نروح للنقطة الحالية الفعلية ليس آخر نقطة كنت واقف عندها */
               if (r.yt.playing) { try { yt.player.seekTo(ytTarget(r.yt), true); yt.player.playVideo(); } catch (x) { /* */ } }
               ytApply(r.yt);
             }
@@ -10793,7 +10796,7 @@ function playGiftFull(ev) {
           },
           onError: function () {
             var r = getRoom(yt.roomId);
-            toast(ytCanControl(r) ? "الفيديو ده مش بيسمح بالتشغيل داخل التطبيقات — جرّب فيديو تاني" : "تعذر تشغيل الفيديو");
+            toast(ytCanControl(r) ? "الفيديو هذا ليس بيسمح بالتشغيل داخل التطبيقات — جرّب فيديو آخر" : "تعذر تشغيل الفيديو");
           }
         }
       });
@@ -10972,7 +10975,7 @@ function playGiftFull(ev) {
       (on ? "<button class='danger' id='yt-off' type='button'>✖ إغلاق وضع اليوتيوب</button>" : "") + "</div>");
     $("yt-go").onclick = function () {
       var p = ytParse($("yt-url").value);
-      if (!p) { toast("الرابط ده مش رابط يوتيوب صحيح"); return; }
+      if (!p) { toast("الرابط هذا ليس رابط يوتيوب صحيح"); return; }
       closeSheet(); ytStart(getRoom(r.id) || r, p.id, p.start);
     };
     if ($("yt-off")) $("yt-off").onclick = function () { closeSheet(); ytStop(getRoom(r.id) || r); };
@@ -11000,7 +11003,7 @@ function playGiftFull(ev) {
       if (dur) ytWrite({ positionSec: Number($("yt-seek").value) / 1000 * dur, playing: !!r.yt.playing });
     }, "change");
     on("yt-mute", function () { yt.localMuted = !yt.localMuted; ytApplyMute(); });
-    /* زر الصوت الصغير جنب الفيديو: ضغطة = يفتح شريط الصوت، والسحب لـ 0 = كتم (عندك إنت بس) */
+    /* زر الصوت الصغير جنب الفيديو: ضغطة = يفتح شريط الصوت، والسحب لـ 0 = كتم (لديك أنت بس) */
     function volPop(show) {
       var p = $("yt-vol-pop"); if (!p) return;
       p.classList.toggle("hidden", !show);
@@ -11029,7 +11032,7 @@ function playGiftFull(ev) {
   }
 
 
-  /* ===== بقاء الغرفة والمقعد عند الخروج لتطبيق تاني + منع انطفاء الشاشة ===== */
+  /* ===== بقاء الغرفة والمقعد عند الخروج لتطبيق آخر + منع انطفاء الشاشة ===== */
   (function () {
     var KEY = "rv_last_room_v1", wl = null, wantSeat = -1, lastResume = 0, hooked = false, bootTried = false;
     function inRoomId() { return UI.roomId || UI.floatingRoomId || ""; }
@@ -11115,7 +11118,7 @@ function playGiftFull(ev) {
     }, 4000);
   })();
 
-  /* ===== ⚡ أداء الرجوع للتطبيق: مفيش رسم ثقيل وانت بره التطبيق، ورسمة واحدة بس لما ترجع (بدل عشرات الرسمات المتراكمة اللي كانت بتهنّج) ===== */
+  /* ===== ⚡ أداء الرجوع للتطبيق: لا يوجد رسم ثقيل وأنت بره التطبيق، ورسمة واحدة بس لما ترجع (بدل عشرات الرسمات المتراكمة الذي كانت بتهنّج) ===== */
   (function () {
     var dirty = false, calmUntil = 0;
     /* أول 3 ثواني بعد الرجوع: التحديثات المتراكمة بتوصل ورا بعض، فبنجمع كل نوع رسم في رسمة واحدة */
@@ -11140,7 +11143,7 @@ function playGiftFull(ev) {
       calmUntil = Date.now() + 3000;
       if (!dirty) return;
       dirty = false;
-      /* بنرسم اللي ظاهر بس، مش كل الصفحات */
+      /* بنرسم الذي ظاهر بس، ليس كل الصفحات */
       setTimeout(function () { if (UI.roomId) renderRoom(); else renderCurrentPage(); if (UI.dmId) renderDM(); }, 350);
     });
     /* الخدمة لازم تتأكد لما ندخل/نخرج من أي غرفة */
@@ -11185,7 +11188,7 @@ function playGiftFull(ev) {
       seats.forEach(function (s, i) { if (s && s.uid && pairs[s.uid]) pairsSig.push(i + ":" + s.uid + ">" + pairs[s.uid]); });
       var sig = pairsSig.join("|") + "#" + els.length;
       var hasFx = !!grid.querySelector(".cb-mid, .cb-flow");
-      if (grid.__cbSig === sig && (hasFx || !pairsSig.length)) return; /* مفيش تغيير: ما نعيدش الرسم (عشان الخفة) */
+      if (grid.__cbSig === sig && (hasFx || !pairsSig.length)) return; /* لا يوجد تغيير: ما نعيدش الرسم (لكي الخفة) */
       grid.__cbSig = sig;
       var old = grid.querySelectorAll(".cb-flow, .cb-mid"); Array.prototype.forEach.call(old, function (x) { x.parentNode.removeChild(x); });
       seats.forEach(function (s, i) {
@@ -11256,11 +11259,11 @@ function playGiftFull(ev) {
     var html = "";
     if (s.partner) {
       html += "<div class='cb-card'><h4>💞 مرتبط بـ " + cbEsc(s.partner.name || "حبيبك") + "</h4><div class='cb-pair'>" + cbAvHtml(cbMe()) + "<span style='font-size:26px'>💗</span>" + cbAvHtml(s.partner) + "</div>" +
-        "<div class='cb-note'>💞 هدايا CB اللي اتبعتت: <b>" + (Number(s.days) || 0) + "</b></div><div class='cb-note'>لو فكيت الارتباط، مش هيرجع الـ 5000 عملة.</div><button class='cb-btn ghost' type='button' data-cb='unlink'>فك الارتباط</button></div>";
+        "<div class='cb-note'>💞 هدايا CB الذي اتبعتت: <b>" + (Number(s.days) || 0) + "</b></div><div class='cb-note'>لو فكيت الارتباط، ليس هيرجع الـ 5000 عملة.</div><button class='cb-btn ghost' type='button' data-cb='unlink'>فك الارتباط</button></div>";
     } else {
       if (s.incoming) html += "<div class='cb-card'><h4>💌 طلب ارتباط من " + cbEsc(s.incoming.name || "مستخدم") + "</h4><div class='cb-pair'>" + cbAvHtml(s.incoming) + "</div><div class='cb-row'><button class='cb-btn ok' type='button' data-cb='accept' data-req='" + cbEsc(s.incoming.reqId) + "'>✅ قبول</button><button class='cb-btn ghost' type='button' data-cb='reject' data-req='" + cbEsc(s.incoming.reqId) + "'>✖ رفض</button></div></div>";
       if (s.outgoing) html += "<div class='cb-card'><h4>⏳ طلبك مستني رد</h4><div class='cb-note'>لو لغيته، الـ 5000 عملة بتتردّ لك.</div><button class='cb-btn ghost' type='button' data-cb='cancel'>إلغاء الطلب</button></div>";
-      else html += "<div class='cb-card'><h4>ابعت طلب ارتباط</h4><input class='cb-in' id='cb-user' type='text' inputmode='numeric' placeholder='ID الشخص اللي عايز ترتبط بيه'><div class='cb-note'>الطلب بيكلف <b>" + s.price + " عملة</b>، ويتخصم منك دلوقتي. لو الطرف الثاني رفض، بيتردّ لك. الارتباط لشخص واحد بس.</div><button class='cb-btn' type='button' data-cb='send'>تأكيد — " + s.price + " 🪙</button></div>";
+      else html += "<div class='cb-card'><h4>أرسل طلب ارتباط</h4><input class='cb-in' id='cb-user' type='text' inputmode='numeric' placeholder='ID الشخص الذي تريد ترتبط بيه'><div class='cb-note'>الطلب بيكلف <b>" + s.price + " عملة</b>، ويتخصم منك الآن. لو الطرف الثاني رفض، بيتردّ لك. الارتباط لشخص واحد بس.</div><button class='cb-btn' type='button' data-cb='send'>تأكيد — " + s.price + " 🪙</button></div>";
     }
     b.innerHTML = html;
   }
@@ -11276,14 +11279,14 @@ function playGiftFull(ev) {
       var r = await cbApi("request", { user: v });
       if (!r.ok) return toast(r.error || "تعذر الإرسال");
       if (typeof r.balance === "number") B.setCoins(r.balance);
-      toast("اتبعت طلب الارتباط 💞"); cbLoad();
+      toast("أُرسل طلب الارتباط 💞"); cbLoad();
     } catch (e) { toast("تعذر إرسال الطلب"); }
   }
   async function cbRespond(reqId, accept) {
     try { var r = await cbApi("respond", { reqId: reqId, accept: accept }); if (!r.ok) return toast(r.error || "تعذر تنفيذ الرد"); toast(accept ? "اتقبل الارتباط 💞" : "اترفض الطلب واتردّ الـ 5000"); cbLoad(); } catch (e) { toast("تعذر تنفيذ الرد"); }
   }
   async function cbCancel() { try { var r = await cbApi("cancel", {}); if (!r.ok) return toast(r.error || "تعذر الإلغاء"); toast("اتلغى الطلب واتردّ الـ 5000"); cbLoad(); } catch (e) { toast("تعذر الإلغاء"); } }
-  async function cbUnlink() { if (!confirm("متأكد إنك عايز تفك الارتباط؟")) return; try { var r = await cbApi("unlink", {}); if (!r.ok) return toast(r.error || "تعذر فك الارتباط"); toast("اتفك الارتباط"); cbLoad(); } catch (e) { toast("تعذر فك الارتباط"); } }
+  async function cbUnlink() { if (!confirm("متأكد إنك تريد تفك الارتباط؟")) return; try { var r = await cbApi("unlink", {}); if (!r.ok) return toast(r.error || "تعذر فك الارتباط"); toast("اتفك الارتباط"); cbLoad(); } catch (e) { toast("تعذر فك الارتباط"); } }
   function openCb() { ensureCbPage(); $("cb-ov").classList.add("on"); cbLoad(); }
   /* كارت الصفحة الرئيسية */
   function ensureHomeCard() {

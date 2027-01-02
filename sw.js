@@ -2,12 +2,12 @@
 // - الصفحات وملفات الكود (js/css): الشبكة أولاً (مع تحقق سريع من التغيير) ولو النت بطيء/مقطوع نرجع للكاش.
 // - الصور/الخطوط/الأصوات: من الكاش فوراً + تحديث في الخلفية.
 const CACHE = "rv-static-v47";
-const MEDIA = "rv-media-v1";                 /* الصور ثابتة: مش بتتمسح مع التحديثات */
+const MEDIA = "rv-media-v1";                 /* الصور ثابتة: ليس بتتمسح مع التحديثات */
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("rv-static-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())
 ));
-const keyOf = r => { const u = new URL(r.url); return u.origin + u.pathname; };   /* نتجاهل ?v= عشان نسخة واحدة بس في الكاش */
+const keyOf = r => { const u = new URL(r.url); return u.origin + u.pathname; };   /* نتجاهل ?v= لكي نسخة واحدة بس في الكاش */
 self.addEventListener("fetch", e => {
   const r = e.request;
   if (r.method !== "GET") return;
@@ -42,7 +42,7 @@ self.addEventListener("fetch", e => {
   const isMedia = /\.(png|webp|gif|jpe?g|svg|ico|mp3|woff2?)$/i.test(u.pathname);
   const isAdmin = /\/admin[^/]*$|envelopes-admin/i.test(u.pathname);
   if (r.mode === "navigate" || isCode || !isMedia) {
-    /* افتح من الكاش فوراً وحدّث في الخلفية (التحديث يظهر في الفتحة اللي بعدها). لوحة التحكم: الشبكة أولاً */
+    /* افتح من الكاش فوراً وحدّث في الخلفية (التحديث يظهر في الفتحة الذي بعدها). لوحة التحكم: الشبكة أولاً */
     const key = isCode ? r.url : keyOf(r);                        /* رقم ?v= جديد = ملف جديد */
     const work = caches.open(CACHE).then(async c => {
       const hit = await c.match(key);

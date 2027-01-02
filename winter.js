@@ -83,7 +83,7 @@
   }
   function loop(t) {
     requestAnimationFrame(loop);
-    /* نوقف الرسم لو المستخدم مش على الرئيسية أو فاتح غرفة/دردشة */
+    /* نوقف الرسم لو المستخدم ليس على الرئيسية أو فاتح غرفة/دردشة */
     if (!page.classList.contains("active") || document.querySelector("#room-view.open,#chat-view.open")) { last = t; return; }
     if (t - last < 32) return; /* ~30 إطار لتوفير البطارية */
     var dt = Math.min((t - last) / 1000, 0.05); last = t;

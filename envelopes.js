@@ -1,6 +1,6 @@
 (function () {
   var room = null, ref = null, items = {}, offset = 0;
-  var cur = null;                 /* المغلف اللي شغال دلوقتي في الغرفة */
+  var cur = null;                 /* المغلف الذي شغال الآن في الغرفة */
   var done = {};                  /* مغلفات خلص عرضها */
   var live = [], closedBar = {}, lastPoll = 0;
   var RAIN_MAX = 40, FINAL = 4;
@@ -93,14 +93,14 @@
   }
   setInterval(spawn, 220);
 
-  /* كل مستخدم له نصيب واحد؛ السيرفر هو اللي بيحدده */
+  /* كل مستخدم له نصيب واحد؛ السيرفر هو الذي بيحدده */
   function claim(c) {
     if (!c || c.pending || c.amount != null || c.error) return;
     c.pending = true;
     window.RV.api("envelope/open", { id: c.id }).then(function (r) {
       c.pending = false;
       if (r.ok) c.amount = r.amount;
-      else if (!r.network && clean(r.error).indexOf("استنى") < 0) c.error = clean(r.error);
+      else if (!r.network && clean(r.error).indexOf("انتظر") < 0) c.error = clean(r.error);
     }, function () { c.pending = false; });
   }
   /* ====== 4) النتيجة ====== */
@@ -155,7 +155,7 @@
     if (!id || !db) { room = null; return; }
     room = id;
     db.ref(".info/serverTimeOffset").once("value", function (s) { offset = s.val() || 0; });
-    /* الترتيب بوقت الانتهاء، مش بالمفتاح، عشان أحدث المغلفات هي اللي تيجي */
+    /* الترتيب بوقت الانتهاء، ليس بالمفتاح، لكي أحدث المغلفات هي الذي تيجي */
     ref = db.ref("envelopes/" + id).orderByChild("endAt").limitToLast(5);
     ref.on("value", function (s) { items = s.val() || {}; });
   }

@@ -27,7 +27,7 @@
   function analyse(im) {
     var c = document.createElement("canvas"); c.width = N; c.height = N;
     var x = c.getContext("2d");
-    /* بنرسمها بنفس منطق object-fit:contain عشان القياس يطابق اللي على الشاشة */
+    /* بنرسمها بنفس منطق object-fit:contain لكي القياس يطابق الذي على الشاشة */
     var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
     if (!w || !h) return null;
     var k = Math.min(N / w, N / h), dw = w * k, dh = h * k;
@@ -40,7 +40,7 @@
 
     /* 1) مركز الفتحة: flood-fill من نص الصورة لو هو شفاف */
     var cx = N / 2, cy = N / 2, mid = (N >> 1) * N + (N >> 1);
-    if (d[mid * 4 + 3] >= ALPHA) return null;     /* نص الإطار مصمت → مفيش فتحة */
+    if (d[mid * 4 + 3] >= ALPHA) return null;     /* نص الإطار مصمت → لا يوجد فتحة */
     var seen = new Uint8Array(N * N), st = [mid], minx = N, maxx = 0, miny = N, maxy = 0, enclosed = true;
     seen[mid] = 1;
     while (st.length) {
@@ -60,7 +60,7 @@
       for (r = 1; r < maxR; r += 0.5) {
         if (solid(Math.round(cx + dx * r), Math.round(cy + dy * r))) { hit = r; break; }
       }
-      if (hit < 0) continue;                      /* الاتجاه ده مفتوح (مفيش حلقة) */
+      if (hit < 0) continue;                      /* الاتجاه هذا مفتوح (لا يوجد حلقة) */
       var th = 0;
       for (var r2 = hit; r2 < hit + N * 0.16; r2 += 0.5) {
         if (!solid(Math.round(cx + dx * r2), Math.round(cy + dy * r2))) break;
@@ -71,9 +71,9 @@
     if (rs.length < RAYS * 0.5) return null;      /* إطار مفتوح أغلبه: نستخدم الافتراضي */
     rs.sort(function (p, q2) { return p - q2; });
     ts.sort(function (p, q2) { return p - q2; });
-    var r0 = rs[Math.floor(rs.length * 0.1)];     /* شعاع رقم 10% عشان شرارة صغيرة ما تصغّرش الصورة */
+    var r0 = rs[Math.floor(rs.length * 0.1)];     /* شعاع رقم 10% لكي شرارة صغيرة ما تصغّرش الصورة */
     var thick = ts[Math.floor(ts.length * 0.5)];
-    var ov = Math.max(1.5, Math.min(thick * 0.55, N * 0.035)); /* قد إيه الصورة تدخل تحت الحلقة */
+    var ov = Math.max(1.5, Math.min(thick * 0.55, N * 0.035)); /* قد ماذا الصورة تدخل تحت الحلقة */
     var hole = (2 * r0) / N;
     return {
       h: Math.max(0.25, Math.min(0.95, hole)),
@@ -109,7 +109,7 @@
       measure(url, function (m) { if (par.__rvFit === url) put(par, m); });
     } catch (e) { /* */ }
   }
-  global.rvFrameFit = fit;                        /* بيستبدل النسخة القديمة اللي في script.js */
+  global.rvFrameFit = fit;                        /* بيستبدل النسخة القديمة الذي في script.js */
 
   /* أي إطار يتضاف للصفحة يتظبط فورًا (قبل أول رسم) من غير ما نستنى onload */
   function scan(node) {
@@ -137,7 +137,7 @@
     "height:calc(var(--fo,1.4)*var(--fh,.58)*var(--fp,1.05)*100%)!important;" +
     "aspect-ratio:1/1;border-radius:50%!important;object-fit:cover!important;object-position:center;" +
     "background:#2a2147;z-index:2!important}",
-    /* لو مفيش صورة (حروف الاسم): دايرة بنفس المقاس بدل حروف طايرة */
+    /* لو لا يوجد صورة (حروف الاسم): دايرة بنفس المقاس بدل حروف طايرة */
     ".has-profile-frame:not(#_):not(#_):not(#_):not(#_)>span{" +
     "position:absolute!important;left:50%;top:50%;transform:translate(-50%,-50%);" +
     "width:calc(var(--fo,1.4)*var(--fh,.58)*var(--fp,1.05)*100%);" +

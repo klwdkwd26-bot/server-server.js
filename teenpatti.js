@@ -1,7 +1,7 @@
 /* REAL VOICE — TEEN PATTI 🃏 (3 خانات كوتشينة — لعب أونلاين جماعي)
    - بيتحمّل بعد script.js وبيستخدم RV_BRIDGE. بيتفتح من قسم الألعاب (BUILTIN.teenpatti في games.js).
    - الأوراق والنتيجة والرصيد من السيرفر (/teenpatti/state و /teenpatti/bet) — الواجهة بتعرض وبس.
-   - تصميم الكروت (وش/ضهر) مرسوم بالكامل بـ CSS — مفيش صور خارجية. */
+   - تصميم الكروت (وش/ضهر) مرسوم بالكامل بـ CSS — لا يوجد صور خارجية. */
 (function () {
   "use strict";
   var B = window.RV_BRIDGE;
@@ -273,7 +273,7 @@
     if (mt) st.push("margin-top:" + mt + "px");
     return '<div class="tpc ' + (cls || "") + (up ? " up" : "") + '"' + (st.length ? ' style="' + st.join(";") + '"' : "") + '><div class="in"><div class="f' + (red ? " r" : "") + '"><b>' + RANKS[r] + "</b><i>" + sy + "</i><u>" + sy + '</u></div><div class="k"></div></div></div>';
   }
-  /* تراكب الكروت زي الفيديو: كل ما العدد يزيد التراكب يزيد عشان الكل يفضل جوه الخانة */
+  /* تراكب الكروت زي الفيديو: كل ما العدد يزيد التراكب يزيد لكي الكل يفضل جوه الخانة */
   function fanMl(host, n) {
     var W = (host && host.clientWidth ? host.clientWidth : 104) - 8, step = n > 1 ? Math.min(23, (W - 38) / (n - 1)) : 0;
     return Math.round(step - 38);
@@ -407,7 +407,7 @@
   }
   function renderHist() {
     var h = $("tp-hist"); if (!h) return;
-    if (!G.hist.length) { h.innerHTML = '<span style="color:#cdb6f5;font-size:11.5px;font-weight:700;margin:auto">النتائج السابقة هتظهر هنا</span>'; return; }
+    if (!G.hist.length) { h.innerHTML = '<span style="color:#cdb6f5;font-size:11.5px;font-weight:700;margin:auto">النتائج السابقة ستظهر هنا</span>'; return; }
     h.innerHTML = G.hist.slice(0, 11).map(function (x, i) { return '<i class="' + (i === 0 ? "nw" : "") + '" style="background:' + SLOT[x.win].c2 + '" title="' + SLOT[x.win].name + '">' + (x.win + 1) + "</i>"; }).join("");
   }
   function renderPeople() {
@@ -466,9 +466,9 @@
 
   function placeBet(s, silent, chipOverride) {
     var ri = roundInfo();
-    if (ri.el >= BET - 600) { if (!silent) B.toast("⏳ انتهى وقت الاختيار — استنى الجولة الجاية"); return Promise.resolve(false); }
+    if (ri.el >= BET - 600) { if (!silent) B.toast("⏳ انتهى وقت الاختيار — انتظر الجولة الجاية"); return Promise.resolve(false); }
     var chip = chipOverride || G.sel; if (!chip) return Promise.resolve(false);
-    if (spendable() < chip) { if (!silent) B.toast("🪙 رصيدك مش كفاية"); return Promise.resolve(false); }
+    if (spendable() < chip) { if (!silent) B.toast("🪙 رصيدك غير كافٍ"); return Promise.resolve(false); }
     G.my[s] += chip; G.pots[s] += chip; G.pend++; flyChip(s, chip); renderAmounts(); snd(520, 0.07);
     var ce = null; setTimeout(function () { ce = tossChip(s, chip, true, false); }, 430);
     return B.api("teenpatti/bet", { slot: s, amount: chip }).then(function (r) {
@@ -483,7 +483,7 @@
     G.autoId = ri.id;
     var tot = G.prevMy.reduce(function (a, b) { return a + b; }, 0);
     if (!tot) return;
-    if (spendable() < tot) { G.auto = false; $("tp-auto").classList.remove("on"); B.toast("🪙 رصيدك مش كفاية للعب التلقائي"); return; }
+    if (spendable() < tot) { G.auto = false; $("tp-auto").classList.remove("on"); B.toast("🪙 رصيدك غير كافٍ للعب التلقائي"); return; }
     var chips = G.chips.slice().sort(function (a, b) { return b - a; }), jobs = [];
     G.prevMy.forEach(function (amt, s) { chips.forEach(function (c) { while (amt >= c && jobs.length < 24) { jobs.push([s, c]); amt -= c; } }); });
     jobs.reduce(function (p, j) { return p.then(function () { return placeBet(j[0], true, j[1]); }); }, Promise.resolve());
@@ -522,11 +522,11 @@
   }
 
   /* ---------- القائمة ---------- */
-  var RULES = "<h4>🎯 فكرة اللعبة</h4><p>3 خانات (الذهبية والفضية والبرونزية). كل خانة بتاخد ورقة كوتشينة واحدة بس، وإنت بتختار الخانة اللي هتطلع فيها أكبر ورقة.</p>" +
-    "<h4>🏆 إزاي بنحدد الفايز؟</h4><ol><li>الخانة اللي فيها أكبر ورقة هي الفايزة (A هي الأكبر، بعدها K ثم Q ثم J ثم 10 … لحد 2).</li><li>لو الرقم اتساوى: الشكل الأقوى ♠ ثم ♥ ثم ♦ ثم ♣.</li></ol>" +
-    "<h4>💰 المكسب ×3</h4><p>لو الخانة اللي راهنت عليها فازت بتاخد رهانك × 3 — مثلاً رهان 10K بيكسب 30K وبيدخل على طول في محفظتك.</p>" +
+  var RULES = "<h4>🎯 فكرة اللعبة</h4><p>3 خانات (الذهبية والفضية والبرونزية). كل خانة بتاخد ورقة كوتشينة واحدة بس، وأنت بتختار الخانة الذي هتطلع فيها أكبر ورقة.</p>" +
+    "<h4>🏆 كيف بنحدد الفايز؟</h4><ol><li>الخانة الذي فيها أكبر ورقة هي الفايزة (A هي الأكبر، بعدها K ثم Q ثم J ثم 10 … لحد 2).</li><li>لو الرقم اتساوى: الشكل الأقوى ♠ ثم ♥ ثم ♦ ثم ♣.</li></ol>" +
+    "<h4>💰 المكسب ×3</h4><p>لو الخانة الذي راهنت عليها فازت بتاخد رهانك × 3 — مثلاً رهان 10K بيكسب 30K وبيدخل على طول في محفظتك.</p>" +
     "<h4>🕹️ طريقة اللعب</h4><ul><li>اختار قيمة الرقاقة، وبعدين اضغط على الخانة (ينفع تراهن على أكتر من خانة).</li><li>الرهان بيتقفل بعد 20 ثانية، وبعدها الأوراق بتتكشف.</li></ul>" +
-    "<h4>⚖️ النزاهة</h4><p>الأوراق عشوائية من كوتشينة كاملة 52 ورقة، والسيرفر هو اللي بيحسب النتيجة ومحدش يقدر يغيّرها. فرصة كل خانة متساوية.</p>";
+    "<h4>⚖️ النزاهة</h4><p>الأوراق عشوائية من كوتشينة كاملة 52 ورقة، والسيرفر هو الذي بيحسب النتيجة ومحدش يقدر يغيّرها. فرصة كل خانة متساوية.</p>";
   function openMenu() {
     var d = $("tp-menu");
     if (!d) { d = document.createElement("div"); d.id = "tp-menu"; d.className = "tp-ov"; document.body.appendChild(d);
@@ -542,7 +542,7 @@
     sc.innerHTML = '<p style="text-align:center">جاري التحميل…</p>';
     B.api("teenpatti/myHistory", {}).then(function (r) {
       if (!r || !r.ok) { sc.innerHTML = '<p style="text-align:center">' + esc((r && r.error) || "تعذر تحميل السجل") + "</p>"; return; }
-      if (!r.list.length) { sc.innerHTML = '<p style="text-align:center">لسه ماراهنتش في أي جولة 🎲</p>'; return; }
+      if (!r.list.length) { sc.innerHTML = '<p style="text-align:center">بعد ماراهنتش في أي جولة 🎲</p>'; return; }
       sc.innerHTML = r.list.map(function (x) {
         var dt = x.t ? new Date(x.t) : null, tm = dt ? dt.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }) : "";
         return '<div class="tp-hl"><div class="tp-hist hm"><i style="background:' + SLOT[x.win].c2 + '">' + (x.win + 1) + "</i></div><div>الجولة " + (x.id % 1000000) + " — فازت " + SLOT[x.win].name + "<small>رهان " + fmt(x.bet) + " · " + tm + "</small></div>" +
@@ -579,7 +579,7 @@
   }
 
   function openGame() {
-    if (B.isGuest && B.isGuest()) { B.toast("🔒 سجّل دخول بحسابك عشان تلعب"); return; }
+    if (B.isGuest && B.isGuest()) { B.toast("🔒 سجّل دخول بحسابك لكي تلعب"); return; }
     build(); renderMe(); G.midTxt = ""; G.on = true; G.rid = 0; G.seen = {}; G.feedInit = false; G.dealtId = 0; G.beat = 0; G.hl = -1; G.my = [0, 0, 0]; G.pots = [0, 0, 0];
     $("tp-game").classList.add("on"); setU(); renderAmounts(); renderChips(); renderHist(); renderPeople();
     clearInterval(G.tmr); G.tmr = setInterval(tick, 200); tick();

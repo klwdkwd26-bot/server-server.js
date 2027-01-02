@@ -93,7 +93,7 @@ function reveal(){
  $("pop").className=stake&&!win?"lose":"";
  $("pop").innerHTML='<h2 style="margin:0">'+title+'</h2><div class="'+color(n)+'" style="margin:8px auto;width:64px;height:64px;border-radius:50%;border:3px solid #ffd23f;font:900 30px/64px sans-serif">'+n+'</div>'+(stake?'<div>رهانك: '+fm(stake)+'</div>':'')+(S.winners||[]).map(function(p,i){return '<p style="margin:4px">'+(i+1)+". "+who(p)+" 👑 "+fm(p.win)+'</p>'}).join("");
  $("pop").style.display="block";holdUntil=Date.now()+4500;
- var top=(S.winners||[])[0];if(top){var b=$("ban");b.innerHTML="🎉 مبروك "+who(top)+" كسب "+fm(top.win);b.style.display="block";if(b.animate)b.animate([{transform:"translateX(110%)"},{transform:"none",offset:.12},{transform:"none",offset:.85},{transform:"translateX(-110%)"}],{duration:4500}).onfinish=function(){b.style.display="none"}}
+ var top=(S.winners||[])[0];if(top){var b=$("ban");b.innerHTML="🎉 تهانينا "+who(top)+" كسب "+fm(top.win);b.style.display="block";if(b.animate)b.animate([{transform:"translateX(110%)"},{transform:"none",offset:.12},{transform:"none",offset:.85},{transform:"translateX(-110%)"}],{duration:4500}).onfinish=function(){b.style.display="none"}}
  if(win){beep(600,.2);setTimeout(function(){beep(900,.4)},180);if(navigator.vibrate)navigator.vibrate(120)}
 }
 function spin(n,dur){cancelAnimationFrame(raf);
@@ -118,7 +118,7 @@ function apply(r){
 }
 function poll(){
  if(!on||busy||sending)return;busy=true;var c=chain;
- B().api("roulette/state",{}).then(function(r){busy=false;if(!on||sending||c!==chain)return;if(r&&r.ok)apply(r);else msg((r&&r.error)||"تعذر الاتصال")}).catch(function(){busy=false;if(on)msg("تعذر الاتصال… بنحاول تاني")});
+ B().api("roulette/state",{}).then(function(r){busy=false;if(!on||sending||c!==chain)return;if(r&&r.ok)apply(r);else msg((r&&r.error)||"تعذر الاتصال")}).catch(function(){busy=false;if(on)msg("تعذر الاتصال… بنحاول آخر")});
 }
 function tick(){
  if(next&&!raf&&Date.now()>=holdUntil){var q=next;next=null;apply(q)}
@@ -137,7 +137,7 @@ function send(){
 }
 function bet(box){
  if(B().isGuest())return B().toast("سجّل دخولك الأول");
- if(!S||elapsed()>=BET-500)return B().toast("الرهانات مقفولة، استنى الجولة الجاية");
+ if(!S||elapsed()>=BET-500)return B().toast("الرهانات مقفولة، انتظر الجولة الجاية");
  var w=queue.reduce(function(a,q){return a+q.amount},0);
  if(S.balance-w<chip)return B().toast("رصيدك غير كافٍ");
  if((mine()[box]||0)+chip>S.cfg.maxBet||sum(mine())+chip>S.cfg.maxRound)return B().toast("تعديت حد الرهان");
@@ -148,7 +148,7 @@ function bet(box){
 function click(e){var t=e.target.closest("button");if(!t)return;var d=t.dataset;
  if(d.a==="close")return close();
  if(d.a==="mute"){mute=!mute;t.textContent=mute?"🔇":"🔊";return}
- if(d.a==="help")return B().toast("اختر رقاقة ثم خانة. الرهان بيتخصم من محفظتك ومينفعش يتلغي، والأرباح بتنزل تلقائي.");
+ if(d.a==="help")return B().toast("اختر رقاقة ثم خانة. الرهان بيتخصم من محفظتك ولا يمكن يتلغي، والأرباح بتنزل تلقائي.");
  if(d.c){chip=+d.c;return paint()}
  if(d.b)bet(d.b);
 }
