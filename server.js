@@ -1918,38 +1918,60 @@ app.post("/agent/lookup", auth, async (req, res) => {
   } catch (e) { res.status(500).json({ ok: false, error: "تعذر البحث" }); }
 });
 /* 👑 عرش الشحن: كل مستوى بيتصرف مرة في الفترة. [الفترة, المطلوب, النوع, رقم الملف] — المدة 15 يوم */
-/* VIP4 لـ VIP8 لمدة 7 أيام */
-const RC_VIP_DAYS = 7;
-const RC_TIERS = [["d",2000000,"frame",4],["d",2500000,"frame",5], ["d",500000,"vip",4],["d",1000000,"vip",5],["d",2500000,"vip",6],["d",5000000,"vip",7],["d",10000000,"vip",8],["w",3000000,"vip",4],["w",7000000,"vip",5],["w",15000000,"vip",6],["w",30000000,"vip",7],["w",50000000,"vip",8],["m",15000000,"vip",4],["m",30000000,"vip",5],["m",60000000,"vip",6],["m",100000000,"vip",7],["m",200000000,"vip",8], ["d",500000,"frame",1],["d",2000000,"entrance",1],["w",3000000,"frame",2],["w",10000000,"entrance",2],["m",15000000,"frame",3],["m",40000000,"entrance",3]];
+/* المدة بتزيد مع الفترة: يومي 7 أيام، أسبوعي 15، شهري 30. كل مبلغ فيه مجموعة مكافآت. */
+const RC_DAYS = { d: 7, w: 15, m: 30 };
+const RC_SETS = [["vip4","frame1"],["vip5","frame2"],["frame4","entrance1"],["vip6","frame5"],["vip7","frame3","entrance2"],["vip8","entrance3"]];
+const RC_AMOUNTS = { d: [500000,1000000,2000000,2500000,5000000,10000000], w: [3000000,7000000,10000000,15000000,30000000,50000000], m: [15000000,30000000,40000000,60000000,100000000,200000000] };
+const RC_TIERS = [];
+for (const p of ["d","w","m"]) RC_SETS.forEach((set, i) => set.forEach((k) => {
+  const [, type, n] = k.match(/^([a-z]+)(\d)$/);
+  /* الإطارين 4 و5 في اليومي مدتهم 14 يوم */
+  RC_TIERS.push([p, RC_AMOUNTS[p][i], type, Number(n), p === "d" && type === "frame" && Number(n) > 3 ? 14 : RC_DAYS[p]]);
+}));
 async function rechargeAdd(uid, coins) {
   const keys = rankKeys(), tot = {};
   for (const p of ["d", "w", "m"]) tot[p] = Number((await db.ref("rechargeStats/" + uid + "/" + keys[p]).transaction((v) => (Number(v) || 0) + coins)).snapshot.val()) || 0;
-  for (const [p, need, type, n] of RC_TIERS) {
+  for (const p of ["d", "w", "m"]) await db.ref("rechargeRank/" + keys[p] + "/" + uid).set(tot[p]);
+  for (const [p, need, type, n, days] of RC_TIERS) {
     if (tot[p] < need) continue;
-    const claim = db.ref("rechargeClaims/" + uid + "/" + keys[p] + "_" + type + (type === "vip" || n > 3 ? n : ""));
+    const claim = db.ref("rechargeClaims/" + uid + "/" + keys[p] + "_" + type + n);
     if (!(await claim.transaction((v) => (v ? undefined : true))).committed) continue;
     if (type === "vip") {
       const pp = (await db.ref("publicProfiles/" + uid).once("value")).val() || {};
-      const cur = Number(pp.vip) || 0, until = Number(pp.vipExpiresAt) || 0, exp = Date.now() + RC_VIP_DAYS * 86400000;
+      const cur = Number(pp.vip) || 0, until = Number(pp.vipExpiresAt) || 0, exp = Date.now() + days * 86400000;
       /* مانقللش VIP موجود: لا مستوى أعلى ولا نفس المستوى بمدة أطول */
       if (cur && (!until || until > Date.now()) && (cur > n || (cur === n && (!until || until > exp)))) continue;
       await db.ref().update(await vipUpdates(uid, n, exp));
-      await db.ref("systemMessages/" + uid).push({ type: "info", title: "مبروك! وصلك VIP" + n + " 👑", body: "من عرش الشحن لمدة " + RC_VIP_DAYS + " أيام 🎉", createdAt: Date.now() });
+      await db.ref("systemMessages/" + uid).push({ type: "info", title: "مبروك! وصلك VIP" + n + " 👑", body: "من عرش الشحن لمدة " + days + " يوم 🎉", createdAt: Date.now() });
       continue;
     }
-    const id = "recharge_" + type + n, expiresAt = Date.now() + (!ent && n > 3 ? 14 : 15) * 86400000, ent = type === "entrance";
+    const id = "recharge_" + type + n, ent = type === "entrance";
+    /* لو عنده نفس المكافأة لمدة أطول ماتتقصّرش */
+    const had = (await db.ref("users/" + uid + (ent ? "/entrances/" : "/profileFrames/") + id + "/expiresAt").once("value")).val();
+    const expiresAt = Math.max(Number(had) || 0, Date.now() + days * 86400000);
     const item = { id, name: (ent ? "دخولية" : "إطار") + " عرش الشحن", imageUrl: "./assets/recharge/" + (ent ? "entry" + n + ".mp4" : "frame" + n + ".webp") };
     if (ent) Object.assign(item, { soundUrl: "", durationSec: 15 });
     const act = Object.assign({ expiresAt }, item), field = ent ? "activeEntrance" : "activeProfileFrame";
     await db.ref().update({ ["users/" + uid + (ent ? "/entrances/" : "/profileFrames/") + id]: Object.assign({ grantedAt: Date.now(), source: "recharge" }, act), ["users/" + uid + "/" + field]: act, ["publicProfiles/" + uid + "/" + field]: act });
-    await db.ref("systemMessages/" + uid).push({ type: "info", title: "مبروك! 👑 " + item.name, body: "وصلك من عرش الشحن لمدة " + (!ent && n > 3 ? 14 : 15) + " يوم 🎉", createdAt: Date.now() });
+    await db.ref("systemMessages/" + uid).push({ type: "info", title: "مبروك! 👑 " + item.name, body: "وصلك من عرش الشحن لمدة " + days + " يوم 🎉", createdAt: Date.now() });
   }
 }
 app.post("/recharge/me", auth, async (req, res) => {
   try {
     const keys = rankKeys(), tot = {};
     for (const p of ["d", "w", "m"]) tot[p] = Number((await db.ref("rechargeStats/" + req.uid + "/" + keys[p]).once("value")).val()) || 0;
-    res.json({ ok: true, tot, tiers: RC_TIERS });
+    const top = {};
+    for (const p of ["d", "w", "m"]) {
+      const rows = [];
+      (await db.ref("rechargeRank/" + keys[p]).orderByValue().limitToLast(3).once("value")).forEach((c) => { rows.unshift({ uid: c.key, coins: Number(c.val()) || 0 }); });
+      top[p] = await Promise.all(rows.map(async (x) => {
+        const u = (await db.ref("publicProfiles/" + x.uid).once("value")).val() || {};
+        const sid = u.specialId || (await db.ref("users/" + x.uid + "/specialId").once("value")).val() || "";
+        return { coins: x.coins, name: u.name || "مستخدم", photo: u.photo || "", id: String(sid) };
+      }));
+    }
+    const mine = (await db.ref("users/" + req.uid + "/specialId").once("value")).val() || "";
+    res.json({ ok: true, tot, tiers: RC_TIERS, top, myId: String(mine) });
   } catch (e) { res.status(500).json({ ok: false, error: "تعذر التحميل" }); }
 });
 
