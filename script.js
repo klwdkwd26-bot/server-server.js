@@ -3777,6 +3777,7 @@
       ups["users/" + S.me.id + "/friendRequestsSent/" + otherId] = { uid: otherId, status: "pending", createdAt: ts };
       ups["users/" + otherId + "/friendRequestsReceived/" + S.me.id] = { uid: S.me.id, status: "pending", createdAt: ts };
       await cloud.db.ref().update(ups);
+      callEconomyApi("notifyFriendReq", { to: otherId }).catch(function () { /* */ });
       if (S.sentReq.indexOf(otherId) < 0) S.sentReq.push(otherId);
       saveLocal(); scheduleRenderAll(); toast("\u062a\u0645 \u0625\u0631\u0633\u0627\u0644 \u0637\u0644\u0628 \u0627\u0644\u0635\u062f\u0627\u0642\u0629 \u0628\u0646\u062c\u0627\u062d \u2705");
       return true;
@@ -11081,7 +11082,9 @@ function playGiftFull(ev) {
     }
     async function resume() {
       var t = Date.now(); if (t - lastResume < 1500) return; lastResume = t;
-      try { if (cloud.db) cloud.db.goOnline(); } catch (e) { /* */ }
+      /* بعد غياب طويل برا الغرفة: نجدد الاتصال عشان الطلبات والرسائل توصل فوراً */
+      var away = hiddenAt ? t - hiddenAt : 0; hiddenAt = 0;
+      try { if (cloud.db) { if (away > 30000 && !inRoomId()) cloud.db.goOffline(); cloud.db.goOnline(); } } catch (e) { /* */ }
       keepAwake();
       var id = inRoomId(); if (!id || !S || !S.me) return;
       try { await reclaim(id); } catch (e) { /* */ }
@@ -11090,7 +11093,8 @@ function playGiftFull(ev) {
         resumeAllRemoteAudioTracks(); syncMicHardwareState();
       } catch (e) { /* */ }
     }
-    document.addEventListener("visibilitychange", function () { if (document.hidden) save(); else setTimeout(resume, 400); });
+    var hiddenAt = 0;
+    document.addEventListener("visibilitychange", function () { if (document.hidden) { hiddenAt = Date.now(); save(); } else setTimeout(resume, 400); });
     global.addEventListener("pagehide", save);
     global.addEventListener("online", function () { setTimeout(resume, 600); });
     try {

@@ -4569,6 +4569,20 @@ app.post("/notifyDm", auth, async (req, res) => {
     res.json({ ok: true });
   } catch (e) { console.error("[notifyDm]", e.message); res.status(500).json({ ok: false }); }
 });
+/* إشعار طلب صداقة: بيتأكد إن الطلب موجود فعلاً، ومرة كل 10 دقايق لنفس الشخص */
+app.post("/notifyFriendReq", auth, async (req, res) => {
+  try {
+    const to = String((req.body || {}).to || "");
+    if (!to || to === req.uid || /[.#$\[\]\/]/.test(to)) return res.status(400).json({ ok: false });
+    if (!(await db.ref("users/" + to + "/friendRequestsReceived/" + req.uid).once("value")).exists()) return res.status(403).json({ ok: false });
+    const now = Date.now();
+    const once = await db.ref("friendPushed/" + to + "/" + req.uid).transaction((v) => (v && now - v < 600000 ? undefined : now));
+    if (!once.committed) return res.json({ ok: true });
+    const name = (await db.ref("users/" + req.uid + "/name").once("value")).val() || "مستخدم";
+    await pushToUser(to, "طلب صداقة جديد 👋", name + " بعتلك طلب صداقة");
+    res.json({ ok: true });
+  } catch (e) { console.error("[notifyFriendReq]", e.message); res.status(500).json({ ok: false }); }
+});
 /* يرسل إشعار جوال لمستخدم واحد (لا يوقف العملية الأساسية لو فشل) */
 async function pushToUser(uid, title, body) {
   try {
