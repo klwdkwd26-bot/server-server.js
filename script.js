@@ -8690,7 +8690,9 @@ function playGiftFull(ev) {
     if (efIsVid(url)) {
       var t = efThumbUrl(url);
       return '<span style="position:absolute;inset:0;display:grid;place-items:center;font-size:38px;opacity:.85">🎬</span>' +
-        (t ? '<img class="' + cls + '" src="' + esc(t) + '" alt="' + esc(alt || "") + '" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">' : "");
+        (t ? '<img class="' + cls + '" src="' + esc(t) + '" alt="' + esc(alt || "") + '" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">' :
+          /* فيديو محلي بلا صورة مصغّرة: نعرض الفيديو نفسه بدون صوت */
+          '<video class="' + cls + '" src="' + esc(url) + '" autoplay loop muted playsinline preload="metadata" style="position:relative;width:100%;height:100%;object-fit:contain;pointer-events:none"></video>');
     }
     return '<img class="' + cls + '" src="' + esc(url) + '" alt="' + esc(alt || "") + '" loading="lazy" decoding="async">';
   }
@@ -8784,7 +8786,10 @@ function playGiftFull(ev) {
   function efBuild(uid, imgUrl, ms, fx) {
     var u = resolveLiveUser(uid) || {}, nm = u.name || "مستخدم جديد", photo = u.photo || "";
     var hasPhoto = /^(https?:|data:image\/)/.test(String(photo));
-    fx = fx || {}; var mode = fx.mode || "classic";
+    fx = fx || {};
+    /* دخولية الفيديو دائماً بملء الشاشة */
+    if (imgUrl && efIsVid(imgUrl)) fx = { mode: "full", opacity: 100, bgDim: 0 };
+    var mode = fx.mode || "classic";
     var el = document.createElement("div"); el.className = "rv-ef m-" + mode + (mode === "side" ? " s-" + (fx.side === "left" ? "left" : "right") : ""); el.style.setProperty("--ms", ms + "ms");
     el.style.setProperty("--op", String((fx.opacity || 100) / 100)); el.style.setProperty("--sz", (fx.size || 55) + "vw");
     el.innerHTML =
